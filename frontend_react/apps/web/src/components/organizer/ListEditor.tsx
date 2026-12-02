@@ -37,6 +37,9 @@ interface FieldSpec {
   label: string;
   placeholder?: string;
   multiline?: boolean;
+  /** Label on the left, input on the right, at every width. Side fields must
+   *  come FIRST in `fields`: they share one row (two on a phone) above the rest. */
+  side?: boolean | "fromSm";
   /** Blank on save = a field error. An all-blank ROW is dropped instead. */
   required?: boolean;
   max: number;
@@ -73,8 +76,8 @@ export const SPEC: Record<
     reorderable: true,
     intro: "The running order of the programme, as attendees will read it.",
     fields: [
-      { key: "time", label: "When", placeholder: "10:00 AM", required: true, max: 40 },
-      { key: "title", label: "What", placeholder: "Doors open and welcome", required: true, max: 120 },
+      { key: "time", label: "When", side: true, placeholder: "10:00 AM", required: true, max: 40 },
+      { key: "title", label: "What", side: "fromSm", placeholder: "Doors open and welcome", required: true, max: 120 },
       // "(optional)" used to be part of the label text here and on the
       // announcement headline below. It is the `optional` annotation now — one
       // system for every field, and the label goes back to being a label.
@@ -344,20 +347,23 @@ export function ListEditor({
                 type="button"
                 disabled={disabled}
                 onClick={() => onChange(rows.filter((r) => r.id !== row.id))}
-                className={`px-2.5 py-1 rounded-lg text-meta font-bold ${REMOVE_BUTTON}`}
+                className={`nf-btn-sm px-2.5 py-1 rounded-lg text-meta font-bold ${REMOVE_BUTTON}`}
               >
                 Remove
               </button>
             </div>
           </div>
 
-          {spec.fields.map((f) => {
+          {(() => {
+            const renderField = (f: FieldSpec) => {
             const value = row.values[f.key] ?? "";
             const err = errors?.[`${row.id}:${f.key}`];
             return (
               <FormField
                 key={f.key}
                 label={f.label}
+                side={f.side === "fromSm" ? "fromSm" : f.side ? "always" : undefined}
+                narrowLabel
                 /* The spec already knows which of a row's fields block a save —
                    `rowErrors` reads the same flag — so the row says so on the
                    label rather than only in an error after the fact. Every
@@ -383,12 +389,27 @@ export function ListEditor({
                     disabled={disabled}
                     placeholder={f.placeholder}
                     onChange={(e) => setValue(row.id, f.key, e.target.value, f.max)}
-                    className={`${inputCls(!!err)} disabled:opacity-60`}
+                    className={`${inputCls(!!err)} disabled:opacity-60 ${f.key === "time" ? "sm:max-lg:w-32" : ""}`}
                   />
                 )}
               </FormField>
             );
-          })}
+            };
+            const sideFields = spec.fields.filter((f) => f.side);
+            const rest = spec.fields.filter((f) => !f.side);
+            return (
+              <>
+                {sideFields.length > 0 && (
+                  // Tablet: When hugs its short input and What takes the rest of
+                  // the row (Gautham, 2026-12-02); laptop keeps the 2:3 split.
+                  <div className="grid grid-cols-1 sm:max-lg:grid-cols-[auto_minmax(0,1fr)] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4">
+                    {sideFields.map(renderField)}
+                  </div>
+                )}
+                {rest.map(renderField)}
+              </>
+            );
+          })()}
         </div>
       ))}
 
@@ -402,7 +423,7 @@ export function ListEditor({
              hover fill, which is what the Remove control beside it does too.
              The edge and both colours are the shared `OUTLINE_BUTTON`; only the
              geometry is this button's own. */
-          className={`w-full py-3 rounded-lg text-small font-bold ${OUTLINE_BUTTON}`}
+          className={`nf-btn-sm w-full py-3 rounded-lg text-small font-bold ${OUTLINE_BUTTON}`}
         >
           {/* ⚠️ "Add more", NOT `spec.addLabel` (Gautham, 2026-09-11) — the
               control that opened this dialog already said "Add an item", and
@@ -479,7 +500,7 @@ function IconStep({
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
+      className={`nf-hit w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
         disabled
           ? "opacity-35 cursor-not-allowed"
           : "text-[var(--brand-text)] hover:bg-[var(--brand-green)] hover:text-[var(--brand-on-green)]"

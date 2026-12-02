@@ -15,8 +15,8 @@ export function LocationSelector({value,onChange}:{value:City;onChange:(city:Cit
   const results=places.data?.length?places.data:fallback;
   return <div className="space-y-3 min-w-0">
     <p className="font-semibold break-words">{value.name}{value.country?` · ${value.country}`:''}</p>
-    <div className="flex gap-2"><label className="flex-1 min-w-0"><span className="sr-only">Town or city</span><input className={`${inputCls(false)} w-full`} value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();setSearch(query.trim());}}} placeholder="Search town or city" maxLength={100}/></label><button type="button" className={`px-3 py-2 rounded-lg ${OUTLINE_BUTTON}`} onClick={()=>setSearch(query.trim())}>Find</button></div>
-    <button type="button" className={`w-full px-3 py-2 rounded-lg ${OUTLINE_BUTTON}`} onClick={()=>{
+    <div className="flex gap-2"><label className="flex-1 min-w-0"><span className="sr-only">Town or city</span><input className={`${inputCls(false)} w-full`} value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();setSearch(query.trim());}}} placeholder="Search town or city" maxLength={100}/></label><button type="button" className={`nf-btn-sm px-3 py-2 rounded-lg ${OUTLINE_BUTTON}`} onClick={()=>setSearch(query.trim())}>Find</button></div>
+    <button type="button" className={`nf-btn-sm w-full px-3 py-2 rounded-lg ${OUTLINE_BUTTON}`} onClick={()=>{
       if(!navigator.geolocation){setMessage('Location is unavailable. Choose a town instead.');return;}
       setMessage('Requesting your location…');navigator.geolocation.getCurrentPosition(position=>{onChange({name:'Current location',country:'',lat:Number(position.coords.latitude.toFixed(3)),lng:Number(position.coords.longitude.toFixed(3)),timezone:Intl.DateTimeFormat().resolvedOptions().timeZone});setMessage('Location selected. It is used to search nearby events.');},()=>setMessage('Location permission was declined or unavailable. You can choose a town instead.'),{enableHighAccuracy:false,timeout:10000,maximumAge:300000});
     }}>Use my location</button>

@@ -60,7 +60,7 @@ export default function CommunityDetailPage({ params }: { params: Promise<{ slug
       <div className="min-h-screen" style={{ backgroundColor: BG }}>
         <Navbar />
       {joinError&&<p role="alert" className="p-4">{joinError}</p>}
-        <div className="flex justify-center py-16">
+        <div className="flex justify-center py-10 lg:py-16">
           <div className="w-10 h-10 rounded-full border-4 border-t-transparent animate-spin"
             style={{ borderColor: `${GREEN} transparent transparent transparent` }} />
         </div>
@@ -72,11 +72,11 @@ export default function CommunityDetailPage({ params }: { params: Promise<{ slug
     return (
       <div className="min-h-screen" style={{ backgroundColor: BG }}>
         <Navbar />
-        <div className="flex flex-col items-center py-16 gap-4">
+        <div className="flex flex-col items-center py-10 lg:py-16 gap-4">
           <p className="text-body font-semibold" style={{ color: HINT }}>Community not found</p>
           <button
             onClick={() => router.push("/communities")}
-            className="text-meta font-semibold px-4 py-2 rounded-lg text-[var(--brand-on-green)]"
+            className="nf-btn text-meta font-semibold px-4 py-2 rounded-lg text-[var(--brand-on-green)]"
             style={{ backgroundColor: GREEN }}
           >
             Explore Communities
@@ -130,7 +130,7 @@ export default function CommunityDetailPage({ params }: { params: Promise<{ slug
         </div>
 
         {/* Title block */}
-        <div className={`relative z-10 pb-12 pt-6 ${GUTTERS}`}>
+        <div className={`relative z-10 pb-8 lg:pb-12 pt-6 ${GUTTERS}`}>
           <h1
             className="hero-title font-extrabold text-white leading-[1.05] text-center whitespace-nowrap overflow-hidden text-ellipsis"
             style={{ fontSize: heroTitleSize(community.name) }}
@@ -147,13 +147,13 @@ export default function CommunityDetailPage({ params }: { params: Promise<{ slug
       {/* ── Main content ──
           Same container as /event/[id]'s body (GUTTERS inside a 1400 cap), so
           "About this community" starts on the same line as "About this event". */}
-      <div className={`py-10 ${GUTTERS}`} style={{ maxWidth: 1400, margin: "0 auto" }}>
+      <div className={`py-6 lg:py-10 ${GUTTERS}`} style={{ maxWidth: 1400, margin: "0 auto" }}>
 
         {/* Two columns on lg+, stacked below it. The 2.4fr ratio and the order
             swap are the event page's — stacked, the join card comes FIRST so the
             next event date and the CTA are visible without scrolling past the
             description. */}
-        <div className="grid grid-cols-1 lg:grid-cols-[2.4fr_1fr] gap-10 lg:gap-16 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[2.4fr_1fr] gap-6 lg:gap-16 items-start">
 
           {/* ── Left column ── */}
           <div className="order-2 lg:order-1" style={{ textAlign: "left" }}>
@@ -178,7 +178,7 @@ export default function CommunityDetailPage({ params }: { params: Promise<{ slug
               </a>
             )}
 
-            <div className="my-12 h-px" style={{ backgroundColor: BRAND.border }} />
+            <div className="my-8 lg:my-12 h-px" style={{ backgroundColor: BRAND.border }} />
 
             {/* Reviews. A community has none of its own, so these are aggregated
                 from its past events — see CommunityReviews. */}

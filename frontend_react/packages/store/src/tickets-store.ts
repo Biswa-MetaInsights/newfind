@@ -16,7 +16,11 @@ export interface StoredTicket {
    *  localStorage before this field existed have no value; those fall back to
    *  the platform default when rendered. */
   currency?: string;
-  seat_info: string;
+  /** The event's venue name, so the ticket card can show it beside date and time. Optional:
+   *  tickets persisted before this field existed have none. */
+  venue?: string;
+  // PARKED 2026-12-01: display-only placeholder ("General Admission"), no ticket-type data behind it.
+  // seat_info: string;
   qr_hash: string;
   claimed_at: string;
 }

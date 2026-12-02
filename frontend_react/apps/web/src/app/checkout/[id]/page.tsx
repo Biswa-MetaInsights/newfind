@@ -52,9 +52,9 @@ export default function CheckoutPage({
 
   if (isError) {
     return <div className="min-h-screen bg-[var(--brand-bg)] text-[var(--brand-text)]"><Navbar />
-      <main className={`py-12 ${GUTTERS}`}><h1 className="text-heading font-bold">Event could not be loaded</h1>
+      <main className={`py-8 lg:py-12 ${GUTTERS}`}><h1 className="text-heading font-bold">Event could not be loaded</h1>
         <p role="alert" className="mt-4 text-body">The event may be unavailable, or the connection was interrupted.</p>
-        <button onClick={() => void refetch()} className="mt-6 px-5 py-3 rounded-lg bg-[var(--brand-green)] text-[var(--brand-on-green)]">Try again</button>
+        <button onClick={() => void refetch()} className="nf-btn mt-6 px-5 py-3 rounded-lg bg-[var(--brand-green)] text-[var(--brand-on-green)]">Try again</button>
       </main></div>;
   }
 
@@ -69,17 +69,17 @@ export default function CheckoutPage({
 
   if (!registration.available) {
     return <div className="min-h-screen bg-[var(--brand-bg)] text-[var(--brand-text)]"><Navbar />
-      <main className={`py-12 ${GUTTERS}`}><h1 className="text-heading font-bold">{registration.label}</h1>
+      <main className={`py-8 lg:py-12 ${GUTTERS}`}><h1 className="text-heading font-bold">{registration.label}</h1>
         <p className="mt-4 text-body">This event is not accepting new bookings.</p>
-        <button onClick={() => router.push(`/event/${id}`)} className="mt-6 px-5 py-3 rounded-lg bg-[var(--brand-green)] text-[var(--brand-on-green)]">View event details</button>
+        <button onClick={() => router.push(`/event/${id}`)} className="nf-btn mt-6 px-5 py-3 rounded-lg bg-[var(--brand-green)] text-[var(--brand-on-green)]">View event details</button>
       </main></div>;
   }
 
   if (isExternalEvent(event)) {
-    return <div className="min-h-screen bg-[var(--brand-bg)]"><Navbar /><main className={`py-12 ${GUTTERS}`}>
+    return <div className="min-h-screen bg-[var(--brand-bg)]"><Navbar /><main className={`py-8 lg:py-12 ${GUTTERS}`}>
       <h1 className="text-heading font-bold">Book with the original ticket provider</h1>
       <p className="mt-4 text-body">NewFind does not issue tickets for this external listing.</p>
-      <button className="mt-6 px-5 py-3 rounded-lg bg-[var(--brand-green)] text-[var(--brand-on-green)]" onClick={() => router.push(`/event/${id}`)}>View event details</button>
+      <button className="nf-btn mt-6 px-5 py-3 rounded-lg bg-[var(--brand-green)] text-[var(--brand-on-green)]" onClick={() => router.push(`/event/${id}`)}>View event details</button>
     </main></div>;
   }
 
@@ -121,20 +121,20 @@ export default function CheckoutPage({
     <div className="min-h-screen" style={{ backgroundColor: "var(--brand-bg)" }}>
       <Navbar />
 
-      <div className={`py-10 ${GUTTERS}`}>
-        <h1 className="text-heading font-bold text-[var(--brand-text)] mb-8">Checkout</h1>
+      <div className={`py-6 lg:py-10 ${GUTTERS}`}>
+        <h1 className="text-heading font-bold text-[var(--brand-text)] mb-5 lg:mb-8">Checkout</h1>
 
         {/* Two columns on lg+, stacked below. Order summary stays first when stacked
             — you confirm what you are buying before you pay for it. */}
-        <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-10 lg:gap-12 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-6 lg:gap-12 items-start">
 
           {/* ── Left: Order summary ── */}
           <div>
             <h2 className="text-subhead font-bold text-[var(--brand-text)] mb-6">Your Order</h2>
 
-            <div className="bg-[var(--brand-bg)] rounded-lg p-5 sm:p-8" style={{ border: "1px solid var(--brand-border)" }}>
+            <div className="bg-[var(--brand-bg)] rounded-lg p-4 lg:p-8" style={{ border: "1px solid var(--brand-border)" }}>
               {/* Event row */}
-              <div className="flex items-center gap-4 sm:gap-6 pb-6" style={{ borderBottom: "1px solid var(--brand-border)" }}>
+              <div className="flex items-center gap-4 lg:gap-6 pb-6" style={{ borderBottom: "1px solid var(--brand-border)" }}>
                 <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-lg flex items-center justify-center shrink-0"
                   style={{ backgroundColor: `color-mix(in srgb, var(--brand-green) 8%, transparent)` }}>
                   <svg className="w-7 h-7 sm:w-10 sm:h-10" fill="none" viewBox="0 0 24 24" stroke={GREEN} strokeWidth={1.5}>
@@ -191,7 +191,7 @@ export default function CheckoutPage({
               {isFree ? "Confirm Registration" : "Payment Method"}
             </h2>
 
-            <div className="bg-[var(--brand-bg)] rounded-lg p-5 sm:p-8"
+            <div className="bg-[var(--brand-bg)] rounded-lg p-4 lg:p-8"
               style={{ border: "1px solid var(--brand-border)", boxShadow: "0 10px 40px rgba(0,0,0,0.05)" }}>
 
               {isFree ? (
@@ -221,7 +221,7 @@ export default function CheckoutPage({
               <button
                 onClick={handlePay}
                 disabled={isProcessing || !isFree}
-                className="mt-6 w-full py-3 rounded-lg text-[var(--brand-on-green)] text-control font-bold transition-colors disabled:opacity-60"
+                className="nf-btn mt-6 w-full py-3 rounded-lg text-[var(--brand-on-green)] text-control font-bold transition-colors disabled:opacity-60"
                 style={{ backgroundColor: GREEN }}
                 onMouseEnter={(e) => !isProcessing && (e.currentTarget.style.backgroundColor = "var(--brand-green-hover)")}
                 onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = GREEN)}
@@ -252,7 +252,7 @@ export default function CheckoutPage({
         // and overflow-y-auto lets a short landscape viewport scroll to it.
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto"
           style={{ backgroundColor: "rgba(0,0,0,0.4)" }}>
-          <div className="bg-[var(--brand-bg)] rounded-lg p-6 sm:p-10 max-w-md w-full my-auto text-center shadow-2xl">
+          <div className="bg-[var(--brand-bg)] rounded-lg p-4 lg:p-10 max-w-md w-full my-auto text-center shadow-2xl">
             <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6"
               style={{ backgroundColor: `color-mix(in srgb, var(--brand-green) 8%, transparent)` }}>
               <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke={GREEN} strokeWidth={2.5}>
@@ -262,14 +262,14 @@ export default function CheckoutPage({
             <h2 className="text-subhead font-bold text-[var(--brand-text)] mb-3">
               {isFree ? "You're registered!" : "Order Confirmed!"}
             </h2>
-            <p className="text-[var(--brand-hint)] mb-8 leading-relaxed">
+            <p className="text-[var(--brand-hint)] mb-5 lg:mb-8 leading-relaxed">
               {isFree
                 ? "Your booking is saved. View your tickets in My Dashboard."
                 : "Paid bookings are currently unavailable."}
             </p>
             <button
               onClick={() => router.push("/dashboard")}
-              className="w-full py-4 rounded-lg text-[var(--brand-on-green)] text-small font-bold"
+              className="nf-btn w-full py-4 rounded-lg text-[var(--brand-on-green)] text-small font-bold"
               style={{ backgroundColor: GREEN }}
             >
               Go to My Tickets

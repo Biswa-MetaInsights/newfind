@@ -45,11 +45,16 @@ export function cardDateTime(iso: string, timeZone?: string): { date: string; ti
   };
 }
 
+/** The venue string an event card shows. Also used by the ticket cards (lib/bookings.ts). */
+export function cardVenue(location: Event["location"] | undefined | null): string {
+  return (location as Record<string, string> | undefined | null)?.name ?? "Venue TBC";
+}
+
 // Adapts an API Event into the home-page CarouselEvent card shape.
 export function toCarouselEvent(event: Event): CarouselEvent {
   const start = new Date(event.start_date);
   const { date, time } = cardDateTime(event.start_date,event.timezone || "UTC");
-  const venue = (event.location as Record<string, string>)?.name ?? "Venue TBC";
+  const venue = cardVenue(event.location);
   const price = Number(event.price);
   const external = isExternalEvent(event);
   const isFree = !external && price === 0;

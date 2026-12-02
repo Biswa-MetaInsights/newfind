@@ -115,6 +115,59 @@ const INLINE_WIDTH: Record<FieldWidth, string> = {
   lg: "lg:w-[560px]",
 };
 
+/**
+ * Label on the LEFT, control on the right ("side" layout) — the three ranges a
+ * field can opt into. Every class is spelt out in full because Tailwind finds
+ * classes by scanning for whole strings; a `${prefix}flex` would never be
+ * emitted. Outside its range a field renders exactly as it always did.
+ *
+ * `phone` = below 640, `touch` = below 1024, `always` = every width,
+ * `fromSm` = 640 and up (stacked on phones). `always`/`fromSm` hug the label on
+ * tablets so the control takes the row (the agenda dialog, Gautham 2026-12-02).
+ */
+export type FieldSide = "phone" | "touch" | "always" | "fromSm";
+
+const SIDE: Record<FieldSide, { wrap: string; label: string; heading: string; note: string; track: string }> = {
+  phone: {
+    wrap: "max-sm:grid max-sm:grid-cols-[7.5rem_minmax(0,1fr)] max-sm:items-center max-sm:gap-x-3 max-sm:space-y-0",
+    label: "max-sm:flex max-sm:flex-col max-sm:justify-center max-sm:min-h-11",
+    heading: "max-sm:flex-col max-sm:flex-nowrap max-sm:items-start max-sm:gap-y-0",
+    note: "max-sm:opacity-80",
+    track: "max-sm:max-w-none",
+  },
+  touch: {
+    // Tablet: the label column hugs the label, so a label sits next to ITS
+    // control and the gap between two side-by-side fields is the larger one
+    // (EditEventModal's Category/Language, Gautham 2026-12-01).
+    wrap: "max-lg:grid max-sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:max-lg:grid-cols-[auto_minmax(0,1fr)] max-lg:items-center max-lg:gap-x-3 max-lg:space-y-0",
+    label: "max-lg:flex max-lg:flex-col max-lg:justify-center max-lg:min-h-11",
+    heading: "max-lg:flex-col max-lg:flex-nowrap max-lg:items-start max-lg:gap-y-0",
+    note: "max-lg:opacity-80",
+    track: "",
+  },
+  always: {
+    wrap: "grid grid-cols-[7.5rem_minmax(0,1fr)] sm:max-lg:grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3",
+    label: "flex flex-col justify-center min-h-11",
+    heading: "flex-col flex-nowrap items-start gap-y-0",
+    note: "opacity-80",
+    track: "",
+  },
+  fromSm: {
+    wrap: "max-sm:space-y-2 sm:grid sm:max-lg:grid-cols-[auto_minmax(0,1fr)] lg:grid-cols-[7.5rem_minmax(0,1fr)] sm:items-center sm:gap-x-3",
+    label: "sm:flex sm:flex-col sm:justify-center sm:min-h-11",
+    // No gap-y-0 here: `always`'s unprefixed one loses to the base gap-y-1, so
+    // a prefixed one would change the laptop label by 4px.
+    heading: "sm:flex-col sm:flex-nowrap sm:items-start",
+    note: "sm:opacity-80",
+    track: "",
+  },
+};
+
+/** `narrowLabel`: the phone label column drops from 7.5rem to 5rem, so the
+ *  control takes the width (onboarding, the agenda dialog; Gautham 2026-12-01).
+ *  5rem still fits "(required)" and "Registration" on one line each. */
+const NARROW_PHONE_COLS = "max-sm:grid-cols-[5rem_minmax(0,1fr)]";
+
 export function FormField({
   label,
   hint,
@@ -125,6 +178,9 @@ export function FormField({
   inline,
   labelColumn,
   width,
+  side,
+  stack,
+  narrowLabel,
   children,
 }: {
   label: string;
@@ -190,6 +246,19 @@ export function FormField({
    *  width when inline. Omit for a control that should take the rest of its line
    *  — a band of chips, a description box. See `FieldWidth`. */
   width?: FieldWidth;
+  /**
+   * Label on the LEFT of the control, input on the right — below 640
+   * (`"phone"`), below 1024 (`"touch"`) or at every width (`"always"`). The
+   * "(required)/(optional)/hint" note sits UNDER the label in the same column so
+   * label + note is about as tall as the 44px input. Outside the range the field
+   * renders exactly as it did. An `inline` field defaults to `"phone"`; pass
+   * `stack` to keep it stacked there.
+   */
+  side?: FieldSide;
+  /** Opt out of the side layout entirely (including the `inline` default). */
+  stack?: boolean;
+  /** Side layout on phones only: a 5rem label column instead of 7.5rem. */
+  narrowLabel?: boolean;
   children: React.ReactNode;
 }) {
   /* "(required)" / "(optional)" leads, then the hint — the one thing that
@@ -218,17 +287,23 @@ export function FormField({
    * the page. So it rides beside the label on phones and tablets and drops
    * underneath on a full screen. **Do not "simplify" this back to one
    * unconditional `flex-col`.** */
+  const sideKey: FieldSide | undefined = stack ? undefined : (side ?? (inline ? "phone" : undefined));
+  const sc = sideKey ? SIDE[sideKey] : null;
+  const wrap = !sc ? "" : narrowLabel
+    ? `${sc.wrap.replace("max-sm:grid-cols-[7.5rem_minmax(0,1fr)]", "")} ${NARROW_PHONE_COLS}`
+    : sc.wrap;
+
   const heading = (
     <div
       className={`flex flex-wrap items-baseline gap-x-2 gap-y-1 ${
         below ? "lg:flex-col lg:flex-nowrap lg:items-start" : ""
-      }`}
+      } ${sc ? sc.heading : ""}`}
     >
       <label className="text-meta font-semibold" style={{ color: "var(--brand-text)" }}>
         {label}
       </label>
       {notes.length > 0 && (
-        <span className="flex flex-wrap gap-x-2 text-meta" style={{ color: "var(--brand-terracotta)" }}>
+        <span className={`flex flex-wrap gap-x-2 text-meta ${sc ? sc.note : ""}`} style={{ color: "var(--brand-terracotta)" }}>
           {notes.map((n) => (
             <span key={n}>({n})</span>
           ))}
@@ -239,6 +314,20 @@ export function FormField({
 
   const message = error && <p className="text-meta" style={{ color: "#EF4444" }}>{error}</p>;
   const capped = width ? WIDTH[width] : "";
+
+  /* `always`: a label-left grid at every width. It ignores `inline` — the lg
+     inline row would fight it — so it is for fields in a column of their own. */
+  if (sideKey === "always" || sideKey === "fromSm") {
+    return (
+      <div className={wrap}>
+        <div className={sc!.label}>{heading}</div>
+        <div className={`min-w-0 space-y-1 ${capped}`}>
+          {children}
+          {message}
+        </div>
+      </div>
+    );
+  }
 
   if (inline) {
     /* No `width` means "take what is left of the line" — the description, the
@@ -268,16 +357,16 @@ export function FormField({
       <div
         className={`grid grid-cols-1 gap-x-2.5 gap-y-2 lg:items-start ${
           labelColumn ? "lg:grid-cols-[180px_minmax(0,1fr)]" : `lg:flex ${field}`
-        }`}
+        } ${wrap}`}
       >
         {/* Capped so that one long label ("Capacity (max attendees)") wraps to a
             second line instead of pushing its own input off the row. */}
-        <div className={`lg:pt-3 ${labelColumn ? "" : "lg:shrink-0 lg:max-w-[240px]"}`}>
+        <div className={`lg:pt-3 ${labelColumn ? "" : "lg:shrink-0 lg:max-w-[240px]"} ${sc ? sc.label : ""}`}>
           {heading}
         </div>
         {/* min-w-0: without it a long placeholder or a `datetime-local` widens
             this track past its share and pushes the field out of the card. */}
-        <div className={`min-w-0 space-y-1 w-full ${capped} ${labelColumn ? "" : track}`}>
+        <div className={`min-w-0 space-y-1 w-full ${capped} ${labelColumn ? "" : track} ${sc ? sc.track : ""}`}>
           {children}
           {message}
         </div>
@@ -286,9 +375,9 @@ export function FormField({
   }
 
   return (
-    <div className="space-y-2">
-      {heading}
-      <div className={`min-w-0 space-y-1 ${capped}`}>
+    <div className={`space-y-2 ${wrap}`}>
+      {sc ? <div className={sc.label}>{heading}</div> : heading}
+      <div className={`min-w-0 space-y-1 ${capped} ${sc ? sc.track : ""}`}>
         {children}
         {message}
       </div>
@@ -326,7 +415,7 @@ export function FormSection({
 }) {
   return (
     <div
-      className="rounded-lg p-5 sm:p-6 space-y-5"
+      className="rounded-lg p-4 lg:p-6 space-y-5"
       style={{ backgroundColor: "var(--brand-bg)", border: "2px solid var(--brand-control-border)" }}
     >
       <h2 className="text-body font-bold" style={{ color: "var(--brand-text)" }}>
@@ -371,7 +460,7 @@ export function FormSection({
  * Lifted out of `/organizer/create` with `FormSection`, for the same reason.
  */
 export const formRow = (sm: "sm:grid-cols-2" | "sm:grid-cols-3" = "sm:grid-cols-2") =>
-  `grid grid-cols-1 ${sm} gap-x-5 gap-y-6 lg:flex lg:flex-wrap lg:gap-x-8`;
+  `grid grid-cols-1 ${sm} gap-x-4 gap-y-6 lg:flex lg:flex-wrap lg:gap-x-8`;
 
 /**
  * ⚠️ 2px `--brand-control-border`, NOT 1px `--brand-border` (Gautham,
@@ -387,7 +476,7 @@ export const formRow = (sm: "sm:grid-cols-2" | "sm:grid-cols-3" = "sm:grid-cols-
  */
 export function inputCls(hasError: boolean): string {
   return (
-    "w-full px-4 py-3 rounded-lg text-meta transition-colors border-2 " +
+    "nf-input w-full px-4 py-3 rounded-lg text-meta transition-colors border-2 " +
     "placeholder:text-[var(--brand-muted)] focus:outline-none focus:ring-2 resize-none " +
     (hasError
       ? "border-red-400 bg-red-50 focus:ring-red-200"

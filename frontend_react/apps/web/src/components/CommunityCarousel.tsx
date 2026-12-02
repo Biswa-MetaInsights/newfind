@@ -451,7 +451,7 @@ export function CommunityCardItem({
             onClick={(e) => { if (onJoin) { e.preventDefault(); e.stopPropagation(); onJoin(community.id) } }}
             aria-label={`View details for ${community.title}`}
             disabled={community.isSoldOut}
-            className="shrink-0 px-4 py-1.5 rounded-lg text-control font-bold transition-all duration-150 active:scale-[0.98]"
+            className="nf-btn-sm shrink-0 px-4 py-1.5 rounded-lg text-control font-bold transition-all duration-150 active:scale-[0.98]"
             style={{
               backgroundColor: community.isSoldOut ? MUTED_FILL : GREEN,
               color: ON_GREEN,
@@ -562,7 +562,7 @@ function OnlineCommunityCard({
             onClick={(e) => { if (onJoin) { e.preventDefault(); e.stopPropagation(); onJoin(community.id) } }}
             aria-label={`View details for ${community.title}`}
             disabled={community.isSoldOut}
-            className="shrink-0 px-4 py-1.5 rounded-lg text-control font-bold transition-all duration-150 active:scale-[0.98]"
+            className="nf-btn-sm shrink-0 px-4 py-1.5 rounded-lg text-control font-bold transition-all duration-150 active:scale-[0.98]"
             style={{
               backgroundColor: community.isSoldOut ? MUTED_FILL : GREEN,
               color: ON_GREEN,
@@ -610,16 +610,16 @@ function OnlineCommunitiesRow({
   const visible = showSeeAll ? filtered.slice(0, GRID_LIMIT - 1) : filtered
 
   return (
-    <section aria-label="Online Communities" className="pb-10">
+    <section aria-label="Online Communities" className="pb-6 lg:pb-10">
       {/* Header */}
       <div className="flex items-center justify-between px-4 sm:px-6 lg:px-12 mb-4">
-        <h2 className="font-extrabold tracking-[-0.5px]" style={{ fontSize: "clamp(20px, 3vw, 26px)", color: TEXT }}>
+        <h2 className="text-section font-extrabold tracking-[-0.5px]" style={{ color: TEXT }}>
           Online Communities
         </h2>
         <Link
           href={seeAllHref}
           aria-label="View all online communities"
-          className="hidden sm:flex items-center gap-1.5 text-body font-semibold transition-opacity hover:opacity-70"
+          className="nf-hit hidden sm:flex items-center gap-1.5 text-body font-semibold transition-opacity hover:opacity-70"
           style={{ color: GREEN }}
         >
           View all
@@ -639,7 +639,7 @@ function OnlineCommunitiesRow({
                 key={tab}
                 onClick={() => setActiveTab(tab)}
                 aria-pressed={active}
-                className="flex-none px-4 py-1.5 rounded-lg text-control font-semibold whitespace-nowrap transition-all duration-150"
+                className="nf-btn-sm flex-none px-4 py-1.5 rounded-lg text-control font-semibold whitespace-nowrap transition-all duration-150"
                 style={
                   active
                     ? { backgroundColor: GREEN, color: ON_GREEN, border: `2px solid ${GREEN}` }
@@ -655,21 +655,21 @@ function OnlineCommunitiesRow({
 
       <div className="px-4 sm:px-6 lg:px-12 pb-3">
         {isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-5">
             {Array.from({ length: GRID_LIMIT }).map((_, i) => <SkeletonCard key={i} />)}
           </div>
         ) : onlineCommunities.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-14 gap-3" style={{ color: MUTED }}>
+          <div className="flex flex-col items-center justify-center py-9 lg:py-14 gap-3" style={{ color: MUTED }}>
             <VideoCallIcon color={MUTED} />
             <p className="text-body">No online communities right now. Check back soon.</p>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-14 gap-3" style={{ color: MUTED }}>
+          <div className="flex flex-col items-center justify-center py-9 lg:py-14 gap-3" style={{ color: MUTED }}>
             <VideoCallIcon color={MUTED} />
             <p className="text-body">No online communities in this category yet.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-5">
             {visible.map((c) => (
               <OnlineCommunityCard key={c.id} community={c} onJoin={onJoin} />
             ))}
@@ -697,7 +697,7 @@ function SeeAllTile({ communities, href }: { communities: CommunityItem[]; href:
       aria-label="View all communities"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className="rounded-lg flex flex-col items-center justify-center gap-5"
+      className="rounded-lg flex flex-col items-center justify-center gap-4 lg:gap-5"
       style={{
         backgroundColor: tileBg,
         // Borderless at rest, exactly like CommunityCardItem — see the matching
@@ -782,11 +782,11 @@ export function CommunityCarousel({
   const visible = showSeeAll ? filtered.slice(0, GRID_LIMIT - 1) : filtered
 
   return (
-    <section aria-label={`Communities in ${location}`} className="py-8">
+    <section aria-label={`Communities in ${location}`} className="py-5 lg:py-8">
 
       {/* ── Section header ── */}
       <div className="flex items-center justify-between px-4 sm:px-6 lg:px-12 mb-5">
-        <h2 className="font-extrabold tracking-[-0.5px] flex items-center gap-1" style={{ fontSize: "clamp(20px, 3vw, 26px)", color: TEXT }}>
+        <h2 className="text-section font-extrabold tracking-[-0.5px] flex items-center gap-1" style={{ color: TEXT }}>
           Communities in{' '}
           <span className="relative inline-flex items-center gap-2">
             <span style={{ color: GREEN }}>{location}</span>
@@ -796,7 +796,7 @@ export function CommunityCarousel({
         <Link
           href={seeAllHref}
           aria-label={`View all communities in ${location}`}
-          className="hidden sm:flex items-center gap-1.5 text-body font-semibold transition-opacity hover:opacity-70"
+          className="nf-hit hidden sm:flex items-center gap-1.5 text-body font-semibold transition-opacity hover:opacity-70"
           style={{ color: GREEN }}
         >
           View all
@@ -816,7 +816,7 @@ export function CommunityCarousel({
                 key={tab}
                 onClick={() => setActiveTab(tab)}
                 aria-pressed={active}
-                className="flex-none px-4 py-1.5 rounded-lg text-control font-semibold whitespace-nowrap transition-all duration-150"
+                className="nf-btn-sm flex-none px-4 py-1.5 rounded-lg text-control font-semibold whitespace-nowrap transition-all duration-150"
                 style={
                   active
                     ? { backgroundColor: GREEN, color: ON_GREEN, border: `2px solid ${GREEN}` }
@@ -831,13 +831,13 @@ export function CommunityCarousel({
       </div>
 
       {/* ── Community grid ── */}
-      <div className="px-4 sm:px-6 lg:px-12 pb-8">
+      <div className="px-4 sm:px-6 lg:px-12 pb-5 lg:pb-8">
         {isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-5">
             {Array.from({ length: GRID_LIMIT }).map((_, i) => <SkeletonCard key={i} />)}
           </div>
         ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-14 gap-3" style={{ color: MUTED }}>
+          <div className="flex flex-col items-center justify-center py-9 lg:py-14 gap-3" style={{ color: MUTED }}>
             <svg className="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
               <path strokeLinecap="round" strokeLinejoin="round"
                 d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z" />
@@ -845,7 +845,7 @@ export function CommunityCarousel({
             <p className="text-body">No communities in this category yet.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-5">
             {visible.map((c) => (
               <CommunityCardItem key={c.id} community={c} onJoin={onJoin} />
             ))}
