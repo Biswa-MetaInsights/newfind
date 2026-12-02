@@ -644,7 +644,7 @@ function ExploreContent() {
           </div>
          </div>
 
-         <div className="flex items-center gap-3 lg:contents max-sm:w-full">
+         <div className="flex items-center gap-3 lg:contents max-sm:w-full max-sm:flex-wrap">
           {/* Sort by */}
           <label className="flex items-center gap-2 px-3 py-2.5 rounded-lg text-meta shrink-0 max-sm:px-2 max-sm:gap-1.5 max-sm:flex-1 max-sm:justify-center"
             style={{ border: "2px solid var(--brand-control-border)", backgroundColor: "var(--brand-bg)", color: "var(--brand-text)" }}>
