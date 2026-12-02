@@ -58,7 +58,7 @@ export function CancelEventModal({
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 py-3 rounded-lg text-small font-bold transition-colors"
+            className="nf-btn-sm flex-1 py-3 rounded-lg text-small font-bold transition-colors"
             style={{ border: "2px solid var(--brand-control-border)", color: "var(--brand-text)" }}
           >
             Keep it
@@ -67,7 +67,7 @@ export function CancelEventModal({
             type="button"
             onClick={() => { setError(null); cancel.mutate(); }}
             disabled={cancel.isPending}
-            className="flex-[2] py-3 rounded-lg text-small font-bold transition-colors disabled:opacity-60"
+            className="nf-btn flex-[2] py-3 rounded-lg text-small font-bold transition-colors disabled:opacity-60"
             style={{ backgroundColor: "var(--brand-terracotta)", color: "var(--brand-on-terracotta)" }}
           >
             {cancel.isPending ? "Cancelling…" : "Yes, cancel this event"}

@@ -70,11 +70,11 @@ export function ModalShell({
       >
         {/* px-4 below sm: on a 320px phone the panel is 288px wide, and 48px of
             side padding left the form only 240px. */}
-        <div className="flex items-center justify-between gap-3 px-4 sm:px-6 pt-5 pb-4 shrink-0">
+        <div className="flex items-center justify-between gap-3 px-4 lg:px-6 pt-5 pb-4 shrink-0">
           <h2 className="text-body font-bold text-[var(--brand-text)]">{title}</h2>
           <button
             onClick={onClose}
-            className="w-9 h-9 shrink-0 rounded-full flex items-center justify-center hover:bg-[color-mix(in_srgb,var(--brand-green)_8%,transparent)] transition-colors"
+            className="nf-hit w-9 h-9 shrink-0 rounded-full flex items-center justify-center hover:bg-[color-mix(in_srgb,var(--brand-green)_8%,transparent)] transition-colors"
             aria-label="Close"
           >
             <svg className="w-5 h-5 text-[var(--brand-hint)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -83,9 +83,9 @@ export function ModalShell({
           </button>
         </div>
 
-        <div className="px-4 sm:px-6 pb-2 overflow-y-auto">{children}</div>
+        <div className="px-4 lg:px-6 pb-2 overflow-y-auto">{children}</div>
 
-        {footer && <div className="p-4 sm:p-6 pt-4 shrink-0">{footer}</div>}
+        {footer && <div className="p-4 lg:p-6 pt-4 shrink-0">{footer}</div>}
       </div>
     </div>,
     document.body,

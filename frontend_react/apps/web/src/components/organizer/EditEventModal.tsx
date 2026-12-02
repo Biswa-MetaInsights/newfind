@@ -394,7 +394,7 @@ export function EditEventModal({
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 py-3 rounded-lg text-small font-bold transition-colors"
+            className="nf-btn-sm flex-1 py-3 rounded-lg text-small font-bold transition-colors"
             style={{ border: "2px solid var(--brand-control-border)", color: "var(--brand-text)" }}
           >
             Discard
@@ -403,7 +403,7 @@ export function EditEventModal({
             type="button"
             onClick={submit}
             disabled={save.isPending}
-            className="flex-[2] py-3 rounded-lg text-small font-bold text-[var(--brand-on-green)] transition-colors disabled:opacity-60"
+            className="nf-btn flex-[2] py-3 rounded-lg text-small font-bold text-[var(--brand-on-green)] transition-colors disabled:opacity-60"
             style={{ backgroundColor: "var(--brand-green)" }}
           >
             {save.isPending ? "Saving…" : "Save changes"}
@@ -420,23 +420,24 @@ export function EditEventModal({
           />
 
           {/* Category and Language sit side by side, same pairing and same
-              order as `/organizer/create`'s Event Basics. */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <FormField label="Category">
+              order as `/organizer/create`'s Event Basics. Tablet: a flex row
+              with a wide gap, each label hugging its own select. */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-6 sm:max-lg:flex sm:max-lg:gap-x-12">
+            <FormField label="Category" side="touch">
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className={inputCls(false)}
+                className={`${inputCls(false)} max-lg:w-44`}
               >
                 {categoryOptions.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             </FormField>
 
-            <FormField label="Language">
+            <FormField label="Language" side="touch">
               <select
                 value={language}
                 onChange={(e) => setLanguage(e.target.value)}
-                className={inputCls(false)}
+                className={`${inputCls(false)} max-lg:w-44`}
               >
                 {languageOptions.map((l) => <option key={l} value={l}>{l}</option>)}
               </select>
@@ -468,7 +469,7 @@ export function EditEventModal({
           </FormField>
 
           <FormField label="Target Audience" hint="Select all that apply">
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5 sm:gap-2">
               {audienceOptions.map((a) => (
                 <AudienceChip
                   key={a}
@@ -502,7 +503,7 @@ export function EditEventModal({
         </Group>
 
         <Group title="When">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-6">
             <FormField label="Start Date & Time" error={fieldErrors.startDate}>
               <DateTimeInput
                 type="datetime-local"
@@ -577,7 +578,7 @@ export function EditEventModal({
         )}
 
         <Group title="Tickets">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-6">
             {/* ⚠️ ONE read-only row for BOTH price and currency — they are one
                 decision, taken once on the create form. `formatPrice` renders
                 the code alongside the symbol so it is unambiguous which

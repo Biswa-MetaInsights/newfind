@@ -4,14 +4,16 @@ import { isDummyMode } from "@/lib/data-source";
 import { useEffect, useState, Suspense, type MouseEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { loadBookings } from "@/lib/bookings";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { ModalShell } from "@/components/ModalShell";
 import { avatarFor, useAuthStore, useProfileStore, useWishlistStore } from "@eventmind/store";
 import type { StoredTicket, WishlistItem } from "@eventmind/store";
 import { Navbar } from "@/components/navbar/Navbar";
 import { ParticipantProfile } from "@/components/ParticipantProfile";
 import { privateImage } from "@/lib/operations";
 import { ProfilePictureModal } from "@/components/ProfilePictureModal";
-import type { BadgeType } from "@/components/EventBadges";
+import { BADGE_CONFIG, TAG_SHAPE, type BadgeType } from "@/components/EventBadges";
 import { CARD_CTA, CARD_GRID, EventCardItem, SkeletonCard, type CarouselEvent } from "@/components/EventsCarousel";
 import { useOrganiser, useOrganiserEvents } from "@/components/organizer/useOrganiser";
 import { cardDateTime, toCarouselEvent } from "@/lib/card-adapters";
@@ -134,39 +136,48 @@ function DashboardContent() {
       <Navbar />
 
       {/* ── Page header ── */}
-      <div className={`pt-10 pb-0 ${GUTTERS}`}>
+      <div className={`pt-6 lg:pt-10 pb-0 ${GUTTERS}`}>
         <h1 className="text-heading font-bold text-[var(--brand-text)]">My Dashboard</h1>
       </div>
 
       {/* ── Tabs ── */}
       {/* The three tabs plus a wishlist count do not fit across a 375px phone, so
           the row scrolls instead of the labels wrapping mid-word. */}
-      <div className={`mt-6 flex gap-1 border-b border-[var(--brand-border)] overflow-x-auto scrollbar-hide ${GUTTERS}`}>
+      {/* Phone (<640): a 2x2 (or 1x3) segmented control instead — the border wraps
+          the whole control, inset by the gutter via mx-4 (px-1 replaces GUTTERS'
+          px-4 there), and the active segment is filled green. */}
+      <div className={`mt-6 flex gap-1 border-b border-[var(--brand-border)] overflow-x-auto scrollbar-hide ${GUTTERS} max-sm:grid ${tabs.length === 4 ? "max-sm:grid-cols-2" : "max-sm:grid-cols-3"} max-sm:overflow-visible max-sm:mx-4 max-sm:p-1 max-sm:gap-1 max-sm:rounded-lg max-sm:border-2 max-sm:border-[var(--brand-control-border)]`}>
         {tabs.map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
-            className="px-5 py-3 text-meta font-semibold transition-colors relative whitespace-nowrap shrink-0"
-            style={{ color: activeTab === tab ? GREEN : "var(--brand-hint)" }}
+            // Colour is classes, not inline style, so the phone segment can override it.
+            className={`nf-hit px-5 py-3 text-meta font-semibold transition-colors relative whitespace-nowrap shrink-0 max-sm:justify-center max-sm:rounded-md max-sm:px-2 max-sm:py-2.5 max-sm:whitespace-normal ${
+              activeTab === tab
+                ? "text-[var(--brand-green)] max-sm:bg-[var(--brand-green)] max-sm:text-[var(--brand-on-green)]"
+                : "text-[var(--brand-hint)]"
+            }`}
           >
             {TAB_LABELS[tab]}
             {tab === "wishlist" && wishlistItems.length > 0 && (
               <span
-                className="ml-1.5 px-1.5 py-0.5 rounded-full text-meta font-bold"
-                style={{ backgroundColor: GREEN, color: "var(--brand-on-green)" }}
+                // Classes so the badge can invert on the phone's green active segment.
+                className={`ml-1.5 px-1.5 py-0.5 rounded-full text-meta font-bold bg-[var(--brand-green)] text-[var(--brand-on-green)] ${
+                  activeTab === tab ? "max-sm:bg-[var(--brand-on-green)] max-sm:text-[var(--brand-green)]" : ""
+                }`}
               >
                 {wishlistItems.length}
               </span>
             )}
             {activeTab === tab && (
-              <div className="absolute bottom-0 left-0 right-0 h-0.5 rounded-full" style={{ backgroundColor: GREEN }} />
+              <div className="absolute bottom-0 left-0 right-0 h-0.5 rounded-full max-sm:hidden" style={{ backgroundColor: GREEN }} />
             )}
           </button>
         ))}
       </div>
 
       {/* ── Tab content ── */}
-      <div className={`py-8 ${GUTTERS}`}>
+      <div className={`py-5 lg:py-8 ${GUTTERS}`}>
         {activeTab === "tickets" ? (
           bookingQuery.isPending ? <p>Loading tickets…</p> : bookingQuery.isError ? <p role="alert">Tickets could not be loaded. Please refresh or sign in again.</p> : <TicketsTab tickets={tickets} />
         ) : activeTab === "wishlist" ? (
@@ -199,7 +210,7 @@ function WishlistTab({ items: allItems }: { items: WishlistItem[] }) {
 
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-center py-16 gap-4">
+      <div className="flex flex-col items-center py-10 lg:py-16 gap-4">
         <svg className="w-16 h-16 text-[var(--brand-hint)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
           <path strokeLinecap="round" strokeLinejoin="round"
             d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z" />
@@ -207,7 +218,7 @@ function WishlistTab({ items: allItems }: { items: WishlistItem[] }) {
         <p className="text-body text-[var(--brand-hint)]">Your wishlist is empty.</p>
         <button
           onClick={() => router.push("/")}
-          className="px-6 py-3 rounded-lg text-[var(--brand-on-green)] text-meta font-semibold"
+          className="nf-btn px-6 py-3 rounded-lg text-[var(--brand-on-green)] text-meta font-semibold"
           style={{ backgroundColor: GREEN }}
         >
           Explore Events
@@ -293,12 +304,12 @@ function MyEventsTab({ organiserId }: { organiserId: string }) {
 
   if (!events || events.length === 0) {
     return (
-      <div className="flex flex-col items-center py-16 gap-4">
+      <div className="flex flex-col items-center py-10 lg:py-16 gap-4">
         <CalendarEmptyIcon />
         <p className="text-body text-[var(--brand-hint)]">You have not created any events yet.</p>
         <button
           onClick={() => router.push("/organizer/create")}
-          className="px-6 py-3 rounded-lg text-[var(--brand-on-green)] text-meta font-semibold"
+          className="nf-btn px-6 py-3 rounded-lg text-[var(--brand-on-green)] text-meta font-semibold"
           style={{ backgroundColor: GREEN }}
         >
           Create your first event
@@ -343,12 +354,12 @@ function TicketsTab({ tickets }: { tickets: StoredTicket[] }) {
 
   if (tickets.length === 0) {
     return (
-      <div className="flex flex-col items-center py-16 gap-4">
+      <div className="flex flex-col items-center py-10 lg:py-16 gap-4">
         <TicketIcon />
         <p className="text-body text-[var(--brand-hint)]">No tickets found.</p>
         <button
           onClick={() => router.push("/")}
-          className="px-6 py-3 rounded-lg text-[var(--brand-on-green)] text-meta font-semibold"
+          className="nf-btn px-6 py-3 rounded-lg text-[var(--brand-on-green)] text-meta font-semibold"
           style={{ backgroundColor: GREEN }}
         >
           Browse Events
@@ -366,6 +377,9 @@ function TicketsTab({ tickets }: { tickets: StoredTicket[] }) {
   );
 }
 
+/** Interest chips cycle through the card-tag colours: mustard, coral, purple, blue, violet. */
+const INTEREST_TAG_ORDER: BadgeType[] = ["this-week", "selling-fast", "free", "today", "recommended"];
+
 /**
  * A ticket on the home-page card, with the QR code in the picture slot.
  *
@@ -380,9 +394,10 @@ function TicketCard({ ticket }: { ticket: StoredTicket }) {
   const isFree = ticket.price_paid === 0;
   const qr = useQuery({queryKey: ['ticket-qr', ticket.id], queryFn: async () => privateImage('/api/ticket/qr/' + ticket.id), enabled: !isDummyMode && !ticket.eventUnavailable});
   const number = ticket.id.substring(ticket.id.length - 8).toUpperCase();
+  const [qrOpen, setQrOpen] = useState(false); // phone row's full-size QR dialog
   if (ticket.eventUnavailable) {
     return (
-      <article className="rounded-xl border border-[var(--brand-border)] p-5">
+      <article className="rounded-xl border border-[var(--brand-border)] p-4 lg:p-5">
         <h3 className="font-semibold">Event unavailable</h3>
         <p className="mt-2">Ticket #{number}</p>
         <p className="mt-2">Your ticket is still on record. Event details are currently unavailable.</p>
@@ -393,13 +408,57 @@ function TicketCard({ ticket }: { ticket: StoredTicket }) {
     id: ticket.event_id,
     title: ticket.event_title,
     ...cardDateTime(ticket.start_date, ticket.timezone),
-    venue: "",
+    venue: ticket.venue ?? "",
     price: isFree ? "Free" : formatPrice(ticket.price_paid, ticket.currency, { decimals: true }),
     imageUrl: "",
     category: "",
   };
+  const qrSrc = isDummyMode ? qrUrl(ticket.qr_hash) : qr.data || undefined;
+  const whenWhere = [card.date, card.time, card.venue].filter(Boolean).join(" · ");
 
   return (
+    <>
+    {/* Phone (<640): a compact row — QR thumbnail (tap for full size), title,
+        one facts line, confirmation, Join Chat. ≥sm keeps the card below. */}
+    <article className="sm:hidden border border-[var(--brand-border)] rounded-xl p-3 flex gap-3 items-center">
+      <button
+        type="button"
+        onClick={() => setQrOpen(true)}
+        aria-label={`Show QR code for ticket ${number}`}
+        className="shrink-0 w-[72px] h-[72px] rounded-lg overflow-hidden flex items-center justify-center bg-[color-mix(in_srgb,var(--brand-green)_8%,transparent)]"
+      >
+        {/* An external QR render — `next/image` would need the host in
+            `remotePatterns` for a picture that is never cached or resized. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={qrSrc} alt={`QR code for ticket ${number}`} className="w-full h-full object-contain" />
+      </button>
+      <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+        <Link
+          href={`/event/${ticket.event_id}`}
+          className="text-body font-semibold line-clamp-2 text-[var(--brand-text)]"
+        >
+          {card.title}
+        </Link>
+        <p className="text-meta text-[var(--brand-hint)] truncate">{whenWhere}</p>
+        <p className="text-meta font-semibold" style={{ color: GREEN }}>✓ Confirmed · #{number}</p>
+        <button
+          onClick={() => router.push(`/chat/${ticket.event_id}?name=${encodeURIComponent(ticket.event_title)}`)}
+          aria-label={`Join the chat for ${ticket.event_title}`}
+          className={`${CARD_CTA} ${CTA_FILL} self-start mt-1`}
+        >
+          Join Chat
+        </button>
+      </div>
+      <ModalShell open={qrOpen} title={`Ticket #${number}`} onClose={() => setQrOpen(false)}>
+        <div className="flex justify-center pb-4">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={qrSrc} alt={`QR code for ticket ${number}`} className="w-64 h-64 max-w-full rounded-lg" />
+        </div>
+      </ModalShell>
+    </article>
+
+    {/* `contents` keeps the card a direct grid item at ≥sm (layout unchanged). */}
+    <div className="contents max-sm:hidden">
     <EventCardItem
       event={card}
       media={
@@ -422,7 +481,8 @@ function TicketCard({ ticket }: { ticket: StoredTicket }) {
       lines={
         <>
           <p className="text-body font-semibold" style={{ color: GREEN }}>✓ Confirmed · #{number}</p>
-          <p className="text-body line-clamp-1" style={{ color: "var(--brand-text)" }}>{ticket.seat_info}</p>
+          {/* PARKED 2026-12-01: display-only "General Admission" placeholder, no ticket-type data.
+          <p className="text-body line-clamp-1" style={{ color: "var(--brand-text)" }}>{ticket.seat_info}</p> */}
         </>
       }
       action={(
@@ -435,6 +495,8 @@ function TicketCard({ ticket }: { ticket: StoredTicket }) {
         </button>
       )}
     />
+    </div>
+    </>
   );
 }
 
@@ -456,10 +518,12 @@ function ProfileTab({ name, email, interests }: { name: string; email: string; i
   const [picking, setPicking] = useState(false);
   const avatar = avatarFor(avatars, email);
 
+  // Tablet and laptop: the whole section is centred, button included (Gautham,
+  // 2026-12-01). Phone keeps the left-aligned column.
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-2xl sm:mx-auto sm:text-center">
       {/* Avatar + name */}
-      <div className="flex items-center gap-5 sm:gap-8 mb-10">
+      <div className="flex items-center gap-4 lg:gap-8 mb-6 lg:mb-10 sm:justify-center sm:text-left">
         <div className="relative shrink-0">
           <div
             className="w-20 h-20 sm:w-28 sm:h-28 rounded-full overflow-hidden flex items-center justify-center"
@@ -485,7 +549,7 @@ function ProfileTab({ name, email, interests }: { name: string; email: string; i
             type="button"
             onClick={() => setPicking(true)}
             aria-label={avatar ? "Change your profile picture" : "Add a profile picture"}
-            className={`absolute -bottom-1 -right-1 w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center
+            className={`nf-hit absolute -bottom-1 -right-1 w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center
               border-2 border-[var(--brand-bg)] transition-transform hover:scale-110 ${CTA_FILL}`}
           >
             <CameraIcon />
@@ -512,21 +576,26 @@ function ProfileTab({ name, email, interests }: { name: string; email: string; i
         />
       )}
 
-      <div className="h-px bg-[var(--brand-border)] mb-8" />
+      <div className="h-px bg-[var(--brand-border)] mb-5 lg:mb-8" />
 
       <h3 className="text-subhead font-bold text-[var(--brand-text)] mb-2">My Networking Interests</h3>
-      <p className="text-[var(--brand-hint)] mb-8">
+      <p className="text-[var(--brand-hint)] mb-5 lg:mb-8">
         These interests power our AI Agent to match you with suitable event discovery and networking sessions.
       </p>
 
-      <div className="flex flex-wrap gap-3 mb-12">
-        {interests.map((interest) => (
-          <span key={interest}
-            className="px-4 py-2 rounded-lg text-meta font-semibold bg-[var(--brand-bg)]"
-            style={{ border: `1px solid ${GREEN}33`, color: GREEN }}>
-            {interest}
-          </span>
-        ))}
+      <div className="flex flex-wrap gap-3 mb-8 lg:mb-12 sm:justify-center">
+        {interests.map((interest, i) => {
+          const cfg = BADGE_CONFIG[INTEREST_TAG_ORDER[i % INTEREST_TAG_ORDER.length]];
+          return (
+            // Same silhouette as the card tags (EventBadge): solid fill, linen label.
+            <span key={interest}
+              className={`${TAG_SHAPE} gap-1.5 font-bold leading-5 px-2.5 py-1.5 text-small`}
+              style={{ backgroundColor: cfg.bg, color: cfg.text }}>
+              {interest}
+            </span>
+          );
+        })}
+        {/* PARKED 2026-12-01: the old outlined green interest chips (px-4 py-2 text-meta, 1px ${GREEN}33 border) — now the card-tag look above. */}
       </div>
 
       {/* "Update Profile", not "Update AI Profile" (Gautham, 2026-09-11) — the
@@ -535,7 +604,7 @@ function ProfileTab({ name, email, interests }: { name: string; email: string; i
           interests above are hardcoded and there is no profile storage behind
           them yet (TODO.md §11, "Participant Profile"). */}
       <button
-        className="px-10 py-4 rounded-lg text-[var(--brand-on-green)] font-bold"
+        className="nf-btn px-10 py-4 rounded-lg text-[var(--brand-on-green)] font-bold"
         style={{ backgroundColor: GREEN }}
       >
         Update Profile

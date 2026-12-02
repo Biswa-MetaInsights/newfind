@@ -129,7 +129,7 @@ export function OrganiserViewToggle({
       <div
         role="group"
         aria-label="Event view mode"
-        className={`${HERO_CONTROL} flex items-center gap-1 rounded-lg p-1`}
+        className={`${HERO_CONTROL} flex items-center gap-0.5 sm:gap-1 rounded-lg p-0.5 sm:p-[3px] lg:p-1`}
         style={{
           backgroundColor: "var(--brand-surface)",
           border: hovered ? HERO_EDGE_HOVER : HERO_EDGE,
@@ -148,7 +148,7 @@ export function OrganiserViewToggle({
               // nests. 22px leading + 14px padding + the track's 8px + its 4px
               // of border = the 48px every control in this row stands at — see
               // `HERO_CONTROL`.
-              className={`${HERO_CONTROL} rounded-md px-3.5 py-[7px] ${on ? SEGMENT.on : SEGMENT.off}`}
+              className={`nf-hit ${HERO_CONTROL} rounded-md px-1.5 py-[2px] sm:px-3 lg:px-3.5 lg:py-[7px] ${on ? SEGMENT.on : SEGMENT.off}`}
             >
               {label}
             </button>

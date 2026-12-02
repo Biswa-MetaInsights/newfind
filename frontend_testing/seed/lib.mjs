@@ -29,6 +29,31 @@ export const EVENT_SVC = args["event-service"] ?? process.env.NF_EVENT_SERVICE ?
 export const USER_SVC = args["user-service"] ?? process.env.NF_USER_SERVICE ?? "http://localhost:8002";
 /** Which web app the printed links point at. */
 export const WEB = args.web ?? process.env.NF_WEB ?? "http://localhost:3000";
+
+/**
+ * Live-backend guard. These scripts create accounts, events, tickets and messages. Pointed at a
+ * real deployment (www.newfind.events or its API) that would leave persistent records in
+ * production, so any address that receives writes must be this machine unless the caller
+ * explicitly says otherwise with --i-know-this-is-live. WEB is only printed in links and is not
+ * checked. Runs on import, so every script that uses this file is covered, reset.mjs included.
+ */
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
+const isLocalUrl = (value) => {
+  try { return LOCAL_HOSTS.has(new URL(value).hostname.toLowerCase()); } catch { return false; }
+};
+const notLocal = Object.entries({ "--api / NF_API": API, "--event-service / NF_EVENT_SERVICE": EVENT_SVC, "--user-service / NF_USER_SERVICE": USER_SVC })
+  .filter(([, url]) => !isLocalUrl(url));
+if (notLocal.length && !args["i-know-this-is-live"]) {
+  console.error(
+    "\nREFUSING TO RUN: these testing scripts write throwaway accounts, events and tickets, and the\n" +
+    "address(es) below are not localhost, so that would create records on a live system:\n" +
+    notLocal.map(([name, url]) => `  ${name} = ${url}`).join("\n") + "\n\n" +
+    "Point them at your local backend (the defaults). If you really mean it, and the owner of that\n" +
+    "system has agreed to the records, add --i-know-this-is-live.\n",
+  );
+  process.exit(2);
+}
+if (notLocal.length) console.warn(`\nWARNING: running against a non-local backend (${notLocal.map(([, u]) => u).join(", ")}). Records WILL be created there.\n`);
 /**
  * The SQLite file the RUNNING backend writes to. Needed only for what no API can do:
  * deleting an event (the "deleted event" scenario) and the reset. It must be the file the

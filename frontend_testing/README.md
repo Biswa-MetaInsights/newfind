@@ -73,6 +73,11 @@ node frontend_testing/seed/reset.mjs        # removes everything the seed and ch
   listing, which the gateway refuses), `--user-service=` (`:8002`), `--web=` (links), `--domain=`
   (address domain; default `gmail.com`, because the auth service 422s `.test`/`.example`).
   `INTERNAL_API_KEY` is read from the backend `.env` beside the DB, or the env var, and never printed.
+- **Live-backend guard:** every script here refuses to start when `--api`, `--event-service` or
+  `--user-service` (or their `NF_*` env vars) is not `localhost`, `127.0.0.1` or `::1`, because the
+  seed would create real accounts, events and tickets on that system (`seed/lib.mjs`, runs on
+  import). `--web` is only printed in links and is not checked. To override, add
+  `--i-know-this-is-live`, and only with the system owner's agreement to the records.
 - **Profiles:** a backend started outside Docker without `KAFKA_ENABLED=false` creates no participant
   profile on registration, so `/user/<id>` and chat posts 404 for every new account. The seed creates
   the profile the way registration would and prints a note when it had to.

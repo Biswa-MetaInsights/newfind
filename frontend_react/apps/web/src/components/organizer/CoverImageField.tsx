@@ -41,7 +41,7 @@ import { fileToAvatarDataUrl, fileToCoverDataUrl, isUploadedImage } from "@/lib/
 import { OUTLINE_BUTTON, REMOVE_BUTTON } from "@/lib/controls";
 
 /** This control's geometry over the shared outline colours. */
-const BUTTON = `flex-1 py-3 px-4 rounded-lg text-control font-bold ${OUTLINE_BUTTON}`;
+const BUTTON = `nf-btn-sm flex-1 py-3 px-4 rounded-lg text-control font-bold ${OUTLINE_BUTTON}`;
 
 export function CoverImageField({
   value,
@@ -195,7 +195,7 @@ export function CoverImageField({
             type="button"
             disabled={disabled}
             onClick={remove}
-            className={`px-4 py-3 rounded-lg text-control font-bold ${REMOVE_BUTTON}`}
+            className={`nf-btn-sm px-4 py-3 rounded-lg text-control font-bold ${REMOVE_BUTTON}`}
           >
             Remove
           </button>

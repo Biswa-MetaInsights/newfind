@@ -58,10 +58,12 @@ export function ShareModal({ fallback, onClose }: Props) {
     >
       <div
         onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
         className="w-full max-w-md rounded-lg overflow-hidden"
         style={{ backgroundColor: "var(--brand-surface)", border: "1px solid var(--brand-border)" }}
       >
-        <div className="flex items-center justify-between px-6 pt-5 pb-4">
+        <div className="flex items-center justify-between px-4 lg:px-6 pt-5 pb-4">
           <h2 className="text-body font-bold text-[var(--brand-text)]">
             Share this {fallback.kind}
           </h2>
@@ -77,10 +79,11 @@ export function ShareModal({ fallback, onClose }: Props) {
         </div>
 
         {/* Story preview */}
-        <div className="px-6">
+        <div className="px-4 lg:px-6">
           <div
-            className="mx-auto rounded-lg overflow-hidden"
-            style={{ width: 200, aspectRatio: "9 / 16", border: "1px solid var(--brand-border)" }}
+            // 140px on phones so the actions fit without scrolling; 200 from sm.
+            className="mx-auto rounded-lg overflow-hidden w-[140px] sm:w-[200px]"
+            style={{ aspectRatio: "9 / 16", border: "1px solid var(--brand-border)" }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={fallback.storyUrl} alt="Story preview" className="w-full h-full object-cover" />
@@ -88,18 +91,18 @@ export function ShareModal({ fallback, onClose }: Props) {
         </div>
 
         {/* Actions */}
-        <div className="p-6 flex flex-col gap-3">
+        <div className="p-4 lg:p-6 flex flex-col gap-3">
           <a
             href={fallback.storyUrl}
             download={`${fallback.title}-newfind.png`}
-            className="w-full py-3 rounded-lg text-small font-bold text-center text-[var(--brand-on-green)] transition-colors"
+            className="nf-btn w-full py-3 rounded-lg text-small font-bold text-center text-[var(--brand-on-green)] transition-colors"
             style={{ backgroundColor: GREEN }}
           >
             Download image
           </a>
           <button
             onClick={copyLink}
-            className="w-full py-3 rounded-lg text-small font-bold transition-colors"
+            className="nf-btn-sm w-full py-3 rounded-lg text-small font-bold transition-colors"
             style={{ border: "2px solid var(--brand-control-border)", color: "var(--brand-text)" }}
           >
             {copied ? "Link copied ✓" : "Copy link"}
