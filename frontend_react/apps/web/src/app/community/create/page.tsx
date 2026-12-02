@@ -71,7 +71,7 @@ export default function CreateCommunityPage() {
     return (
       <div className="min-h-screen" style={{ backgroundColor: "var(--brand-bg)" }}>
         <Navbar />
-        <div className="flex justify-center py-16">
+        <div className="flex justify-center py-10 lg:py-16">
           <div className="w-10 h-10 rounded-full border-4 border-t-transparent animate-spin"
             style={{ borderColor: `${GREEN} transparent transparent transparent` }} />
         </div>
@@ -88,12 +88,12 @@ export default function CreateCommunityPage() {
           <h1 className="text-heading font-bold mb-3" style={{ color: "var(--brand-text)" }}>
             You already have a community
           </h1>
-          <p className="text-body leading-relaxed mb-8" style={{ color: "var(--brand-hint)" }}>
+          <p className="text-body leading-relaxed mb-5 lg:mb-8" style={{ color: "var(--brand-hint)" }}>
             Each organiser can have one community. Visit your community page to manage it or update its details.
           </p>
           <button
             onClick={() => router.push(`/community/${existingCommunitySlug}`)}
-            className="px-8 py-3 rounded-lg text-meta font-bold text-[var(--brand-on-green)]"
+            className="nf-btn px-8 py-3 rounded-lg text-meta font-bold text-[var(--brand-on-green)]"
             style={{ backgroundColor: GREEN }}
           >
             View My Community
@@ -109,7 +109,7 @@ export default function CreateCommunityPage() {
       <div className="min-h-screen" style={{ backgroundColor: "var(--brand-bg)" }}>
         <Navbar />
         <div className={`py-20 max-w-lg mx-auto ${GUTTERS}`}>
-          <div className="rounded-lg p-6 sm:p-10 text-center" style={{ backgroundColor: "var(--brand-bg)", border: "1px solid var(--brand-border)" }}>
+          <div className="rounded-lg p-4 lg:p-10 text-center" style={{ backgroundColor: "var(--brand-bg)", border: "1px solid var(--brand-border)" }}>
             <div className="text-5xl mb-6">🔒</div>
             <h1 className="text-subhead font-bold mb-3" style={{ color: "var(--brand-text)" }}>
               Not eligible yet
@@ -127,7 +127,7 @@ export default function CreateCommunityPage() {
                 style={{ width: `${(publishedEventCount / 2) * 100}%`, backgroundColor: GREEN }}
               />
             </div>
-            <p className="text-meta font-semibold mb-8" style={{ color: "var(--brand-hint)" }}>
+            <p className="text-meta font-semibold mb-5 lg:mb-8" style={{ color: "var(--brand-hint)" }}>
               {publishedEventCount} / 2 events published
             </p>
 
@@ -136,14 +136,14 @@ export default function CreateCommunityPage() {
             <div className="flex flex-col sm:flex-row gap-3">
               <button
                 onClick={() => router.push("/organizer/create")}
-                className="flex-1 py-3 rounded-lg text-meta font-bold text-[var(--brand-on-green)]"
+                className="nf-btn flex-1 py-3 rounded-lg text-meta font-bold text-[var(--brand-on-green)]"
                 style={{ backgroundColor: GREEN }}
               >
                 Create an Event
               </button>
               <button
                 onClick={() => router.push("/organizer/events")}
-                className="flex-1 py-3 rounded-lg text-meta font-bold"
+                className="nf-btn-sm flex-1 py-3 rounded-lg text-meta font-bold"
                 style={{ border: `2px solid ${GREEN}`, color: GREEN, backgroundColor: "var(--brand-bg)" }}
               >
                 My Events
@@ -194,9 +194,9 @@ export default function CreateCommunityPage() {
     <div className="min-h-screen" style={{ backgroundColor: "var(--brand-bg)" }}>
       <Navbar />
 
-      <div className={`py-10 max-w-2xl mx-auto ${GUTTERS}`}>
+      <div className={`py-6 lg:py-10 max-w-2xl mx-auto ${GUTTERS}`}>
         {/* Header */}
-        <div className="flex items-center gap-4 mb-10">
+        <div className="flex items-center gap-4 mb-6 lg:mb-10">
           <button
             onClick={() => router.back()}
             className="w-9 h-9 shrink-0 rounded-full flex items-center justify-center"
@@ -215,7 +215,7 @@ export default function CreateCommunityPage() {
         </div>
 
         <form onSubmit={handleSubmit}>
-          <div className="rounded-lg p-5 sm:p-8 space-y-6" style={{ backgroundColor: "var(--brand-bg)", border: "1px solid var(--brand-border)" }}>
+          <div className="rounded-lg p-4 lg:p-8 space-y-6" style={{ backgroundColor: "var(--brand-bg)", border: "1px solid var(--brand-border)" }}>
             <FormField label="Community Name" error={fieldErrors.name}>
               <input
                 type="text"
@@ -282,7 +282,7 @@ export default function CreateCommunityPage() {
           <button
             type="submit"
             disabled={isSubmitting || success}
-            className="w-full mt-6 py-3 rounded-lg text-[var(--brand-on-green)] text-meta font-bold transition-colors disabled:opacity-50"
+            className="nf-btn w-full mt-6 py-3 rounded-lg text-[var(--brand-on-green)] text-meta font-bold transition-colors disabled:opacity-50"
             style={{ backgroundColor: GREEN }}
           >
             {isSubmitting ? (
@@ -323,7 +323,7 @@ function FormField({
 
 function inputCls(hasError: boolean): string {
   return (
-    "w-full px-4 py-3 rounded-lg text-meta transition-colors resize-none " +
+    "nf-input w-full px-4 py-3 rounded-lg text-meta transition-colors resize-none " +
     "placeholder:text-[var(--brand-muted)] focus:outline-none focus:ring-2 " +
     (hasError
       ? "border border-red-400 bg-red-50 focus:ring-red-200"

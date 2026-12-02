@@ -26,9 +26,15 @@ type AccessState = "loading" | "no_auth" | "no_access" | "organizer" | "attendee
 
 interface Props {
   event: Event;
+  /** Which widths have a sticky bar under the launcher. "always" = the booking
+   *  bar; "belowLg" = a draft's Publish bar (phones + tablets only); "none" = the
+   *  organiser view, where the launcher sits in the bottom-right corner. */
+  bar?: "always" | "belowLg" | "none";
 }
 
-export function EventChatWidget({ event }: Props) {
+const BAR_BOTTOM = { always: "bottom-[112px]", belowLg: "bottom-[112px] lg:bottom-6", none: "bottom-6" } as const;
+
+export function EventChatWidget({ event, bar = "always" }: Props) {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const tokens = useAuthStore((s) => s.tokens);
   const tickets = useTicketsStore((s) => s.tickets);
@@ -112,19 +118,21 @@ export function EventChatWidget({ event }: Props) {
   const canChat = access === "organizer" || access === "attendee";
 
   return (
-    // Position: above the sticky booking bar (h-88 = 88px) with 16px gap → bottom-[112px]
-    <div className="fixed bottom-[112px] right-4 sm:right-6 z-50 flex flex-col items-end gap-3">
+    // Position: above the sticky booking bar (h-88 = 88px) with 16px gap → bottom-[112px].
+    // `nf-chat-widget`: hidden below lg while a dialog is open (globals.css).
+    <div className={`nf-chat-widget fixed ${BAR_BOTTOM[bar]} right-4 sm:right-6 z-50 flex flex-col items-end gap-3`}>
 
       {/* ── Chat panel ── */}
       {open && (
         <div
-          className="flex flex-col rounded-lg overflow-hidden shadow-2xl"
+          // A flat 340×500 panel runs past the left edge of a 375px phone and
+          // past the top of a short landscape viewport; both cap to the space
+          // actually available, so the panel never has to be scrolled to.
+          // Phone: a full-width panel along the bottom edge (Gautham, 2026-12-02);
+          // its header's Close replaces the launcher, which hides while it is open.
+          className="flex flex-col rounded-lg overflow-hidden shadow-2xl w-[min(340px,calc(100vw_-_32px))] h-[min(500px,calc(100dvh_-_200px))]
+                     max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:w-full max-sm:h-[85dvh] max-sm:rounded-b-none"
           style={{
-            // A flat 340×500 panel runs past the left edge of a 375px phone and
-            // past the top of a short landscape viewport; both cap to the space
-            // actually available, so the panel never has to be scrolled to.
-            width: "min(340px, calc(100vw - 32px))",
-            height: "min(500px, calc(100dvh - 200px))",
             backgroundColor: "var(--brand-surface)",
             border: "1px solid var(--brand-border)",
           }}
@@ -264,7 +272,9 @@ export function EventChatWidget({ event }: Props) {
       {/* ── Floating toggle button ── */}
       <button
         onClick={() => setOpen((v) => !v)}
-        className="w-14 h-14 rounded-full flex items-center justify-center shadow-lg transition-transform hover:scale-105 active:scale-95 relative"
+        // Same size as the event page's hero buttons (EventActions SIZES.lg + nf-round):
+        // 48px from lg, 36px on tablets, 30px on phones; nf-hit keeps a 44px touch area.
+        className={`nf-hit nf-round w-12 h-12 rounded-full ${open ? "max-sm:hidden" : ""} flex items-center justify-center shadow-lg transition-transform hover:scale-105 active:scale-95 relative`}
         style={{ backgroundColor: TERRACOTTA, color: ON_TERRACOTTA }}
         title="Event Assistant"
       >

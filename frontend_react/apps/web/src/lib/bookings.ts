@@ -1,8 +1,9 @@
 import { apiClient, authApi, eventsApi } from "@eventmind/api";
 import type { StoredTicket } from "@eventmind/store";
 import type { Event } from "@eventmind/types";
+import { cardVenue } from "@/lib/card-adapters";
 
-type TicketEvent = Pick<Event, "title" | "start_date" | "timezone" | "currency">;
+type TicketEvent = Pick<Event, "title" | "start_date" | "timezone" | "currency" | "location">;
 
 interface TicketRecord {
   id: string;
@@ -18,7 +19,10 @@ function storedTicket(ticket: TicketRecord, event: TicketEvent | null): StoredTi
     id: ticket.id, event_id: ticket.event_id, event_title: event?.title ?? "Event unavailable",
     start_date: event?.start_date ?? "", timezone: event?.timezone, currency: event?.currency,
     eventUnavailable: event === null,
-    price_paid: ticket.price_paid, seat_info: "General Admission",
+    price_paid: ticket.price_paid,
+    venue: event ? cardVenue(event.location) : undefined,
+    // PARKED 2026-12-01: display-only placeholder — there is no ticket-type data behind it.
+    // seat_info: "General Admission",
     qr_hash: ticket.qr_code_hash, claimed_at: ticket.purchased_at,
   };
 }

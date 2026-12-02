@@ -35,7 +35,7 @@ function FooterLink({ href, label }: { href: string; label: string }) {
   return (
     <Link
       href={href}
-      className="text-meta no-underline transition-opacity hover:opacity-70"
+      className="text-meta no-underline transition-opacity hover:opacity-70 max-sm:py-2"
       style={{ color: LINEN }}
     >
       {label}
@@ -46,32 +46,41 @@ function FooterLink({ href, label }: { href: string; label: string }) {
 export function Footer() {
   return (
     <footer style={{ backgroundColor: GREEN, color: LINEN }}>
-      <div className="px-4 sm:px-6 lg:px-12 py-12">
-        <div className="flex flex-col gap-10 lg:flex-row lg:justify-between">
+      {/* Tablet = laptop (Gautham, 2026-12-02): every layout step is at `sm`, so
+          640+ gets the laptop footer; only the phone layout below differs. */}
+      <div className="px-4 sm:px-6 lg:px-12 py-8 sm:py-12">
+        <div className="flex flex-col gap-6 sm:gap-10 sm:flex-row sm:justify-between">
           {/* Brand — footer is a fixed deep-green block, so the logo stays linen. */}
-          <div className="max-w-sm">
-            <BrandLogo markSize={55} gap={16} style={{ color: LINEN }} />
-            <p className="mt-3 text-meta leading-relaxed" style={{ color: "rgba(242,239,234,0.75)" }}>
+          <div className="max-w-sm max-sm:order-last max-sm:max-w-none max-sm:flex max-sm:flex-row-reverse max-sm:items-center max-sm:justify-between max-sm:gap-4">
+            <BrandLogo markSize={55} gap={16} compactMarkSize={32} compactGap={10} className="nf-logo-phone-only shrink-0" style={{ color: LINEN }} />
+            {/* Phone: the taglines run as ONE paragraph on the left and a smaller
+                logo + wordmark sits against the right edge (row-reverse +
+                justify-between). From sm, stacked under the logo as on laptop. */}
+            <div className="min-w-0">
+            <p className="mt-3 max-sm:mt-0 max-sm:inline text-meta leading-relaxed" style={{ color: "rgba(242,239,234,0.75)" }}>
               {/* PARKED 2026-08-14 (MVP) — was "…find events, communities, and experiences near you." */}
               Find events and experiences near you.
-            </p>
-            <p className="mt-3 text-meta leading-relaxed" style={{ color: "rgba(242,239,234,0.75)" }}>
+            </p>{" "}
+            <p className="mt-3 max-sm:mt-0 max-sm:inline text-meta leading-relaxed" style={{ color: "rgba(242,239,234,0.75)" }}>
               Developed and powered by MetaInsights BV.
             </p>
+            </div>
           </div>
 
           {/* Link columns */}
-          {/* One column under 420px: two 128px cells wrapped every heading. The
-              arbitrary step is emitted before `sm`, so `sm` still wins at 640+. */}
-          <div className="grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-3 gap-8 sm:gap-14">
+          {/* Phone: one column per row, links in one wrapping row under the heading.
+              PARKED 2026-12-01: the min-[420px]:grid-cols-2 step (one column per row now). */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 sm:gap-14">
             {COLUMNS.map((col) => (
               <div key={col.title} className="flex flex-col gap-3">
                 <p className="text-meta font-bold uppercase tracking-wide" style={{ color: "rgba(242,239,234,0.6)" }}>
                   {col.title}
                 </p>
-                {col.links.map((l) => (
-                  <FooterLink key={l.label} href={l.href} label={l.label} />
-                ))}
+                <div className="flex flex-row flex-wrap gap-x-4 gap-y-2 sm:flex-col sm:flex-nowrap sm:gap-3">
+                  {col.links.map((l) => (
+                    <FooterLink key={l.label} href={l.href} label={l.label} />
+                  ))}
+                </div>
               </div>
             ))}
           </div>
@@ -79,7 +88,7 @@ export function Footer() {
 
         {/* Bottom row */}
         <div
-          className="mt-10 pt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+          className="mt-6 sm:mt-10 pt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
           style={{ borderTop: "1px solid rgba(242,239,234,0.18)" }}
         >
           <p className="text-meta" style={{ color: "rgba(242,239,234,0.7)" }}>

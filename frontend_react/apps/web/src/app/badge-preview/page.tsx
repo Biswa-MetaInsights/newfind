@@ -44,11 +44,11 @@ function Tag({ hex, label, Icon, textColor }: { hex: string; label: string; Icon
 
 function Panel({ bg, label, textColor }: { bg: string; label: string; textColor: string }) {
   return (
-    <div className="rounded-lg p-8" style={{ backgroundColor: bg, border: "1px solid rgba(128,128,128,0.25)" }}>
+    <div className="rounded-lg p-5 lg:p-8" style={{ backgroundColor: bg, border: "1px solid rgba(128,128,128,0.25)" }}>
       <p className="text-meta font-bold uppercase tracking-[0.1em] mb-6" style={{ color: "var(--brand-hint)" }}>
         {label}
       </p>
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4 lg:gap-6">
         {PALETTE.map((c) => (
           <div key={c.name} className="flex items-center gap-4 flex-wrap">
             {/* linen label + black label of the same colour, side by side */}
@@ -71,8 +71,8 @@ function Panel({ bg, label, textColor }: { bg: string; label: string; textColor:
 
 export default function BadgePreviewPage() {
   return (
-    <div className="min-h-screen px-4 sm:px-6 lg:px-12 py-16" style={{ backgroundColor: "var(--brand-bg)" }}>
-      <div className="mx-auto flex flex-col gap-10" style={{ maxWidth: 900 }}>
+    <div className="min-h-screen px-4 sm:px-6 lg:px-12 py-10 lg:py-16" style={{ backgroundColor: "var(--brand-bg)" }}>
+      <div className="mx-auto flex flex-col gap-6 lg:gap-10" style={{ maxWidth: 900 }}>
         <div>
           <h1 className="text-heading font-extrabold mb-2" style={{ color: "var(--brand-text)" }}>
             Palette tag preview

@@ -46,6 +46,7 @@ import { useTheme } from '@/providers/theme-provider'
 import { GUTTERS } from '@/lib/layout'
 import { CategoryBadge, categoryStyle } from './EventBadges'
 import { EventArrowButton } from './EventActions'
+import { ArrowButton } from './Rail'
 
 // const GREEN = BRAND.green // the section header's "View all" link — PARKED with it
 const SURFACE = BRAND.surface // the tile's own background, behind the photo
@@ -130,7 +131,7 @@ const CATEGORIES: { name: string; image: string; alt: string }[] = [
 const categoryHref = (name: string) =>
   `/explore?view=events&category=${encodeURIComponent(name)}`
 
-const GAP = 20 // matches the gap-5 the event grids use
+const GAP = 20 // matches the gap-5 the event grids use. ⚠️ Must equal the rail's `gap-5` class below — it is only the JS scroll step now.
 
 // A column is sized to the EXACT width a home-page grid cell renders at, so a
 // tile here and an event card above it are the same width and four columns fill
@@ -138,6 +139,8 @@ const GAP = 20 // matches the gap-5 the event grids use
 // — see the long note there for why these are percentages and never `100vw`.
 const COLUMNS =
   'auto-cols-[100%] ' +
+  // Phone (<640): two columns across — half the row, like sm's 2-up maths.
+  'max-sm:auto-cols-[calc((100%-20px)/2)] ' +
   'sm:auto-cols-[calc((100%-20px)/2)] ' +
   'lg:auto-cols-[calc((100%-40px)/3)] ' +
   'xl:auto-cols-[calc((100%-60px)/4)]'
@@ -257,8 +260,11 @@ function CategoryTile({ name, image, alt }: { name: string; image: string; alt: 
           for one action) and a tooltip on the arrow (redundant with the name).
           The lesson is the standing one here — the tile explains itself with a
           photo and a name; anything further is noise. */}
-      <div className="absolute inset-x-0 bottom-0 flex justify-end px-4 pb-4">
-        <CategoryBadge category={name} size="lg" className="min-w-0" />
+      {/* Phone (<640): tiles are ~160px wide (2-up), so the container padding and
+          the chip shrink there only — 12px type, tighter padding; the label still
+          ellipsises if it must. */}
+      <div className="absolute inset-x-0 bottom-0 flex justify-end px-4 pb-4 max-sm:px-2 max-sm:pb-2">
+        <CategoryBadge category={name} size="lg" className="min-w-0 max-sm:px-2 max-sm:py-1 max-sm:gap-1 max-sm:text-meta max-sm:leading-4 max-sm:[&_svg]:size-3.5" />
       </div>
     </Link>
   )
@@ -309,7 +315,7 @@ export function CategoryGrid() {
   return (
     <section
       aria-label="What are you in the mood for"
-      className="py-8"
+      className="py-5 lg:py-8"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       // Keyboard users never fire mouseenter; without this the arrows would be
@@ -328,11 +334,19 @@ export function CategoryGrid() {
           straight back into place. */}
       <div className={`flex items-center justify-between ${GUTTERS} mb-5`}>
         <h2
-          className="font-extrabold tracking-[-0.5px]"
-          style={{ fontSize: 'clamp(20px, 3vw, 26px)', color: TEXT }}
+          className="text-section font-extrabold tracking-[-0.5px]"
+          style={{ color: TEXT }}
         >
           What are you in the mood for
         </h2>
+        {/* Below lg (touch): the header arrows "Similar events" uses. The edge
+            overlays further down need hover, which a touch screen never fires. */}
+        {overflows && (
+          <div className="flex items-center gap-2 shrink-0 lg:hidden">
+            <ArrowButton dir={-1} disabled={atStart} onClick={() => scrollBy(-1)} />
+            <ArrowButton dir={1} disabled={atEnd} onClick={() => scrollBy(1)} />
+          </div>
+        )}
         {/*
         <Link
           href={EXPLORE_ALL}
@@ -364,8 +378,7 @@ export function CategoryGrid() {
             "Similar events" rail; re-check them if the hover lift changes. */}
         <div
           ref={rail}
-          className={`grid grid-rows-2 grid-flow-col ${COLUMNS} overflow-x-auto scrollbar-hide snap-x -mt-6 -mb-10`}
-          style={{ gap: GAP, paddingTop: 24, paddingBottom: 40 }}
+          className={`grid grid-rows-2 grid-flow-col ${COLUMNS} overflow-x-auto scrollbar-hide snap-x -mt-6 -mb-10 gap-5 pt-6 pb-10`}
         >
           {CATEGORIES.map((c) => (
             <div key={c.name} className="snap-start">
@@ -383,7 +396,7 @@ export function CategoryGrid() {
             centres on the tiles rather than on the padded box. */}
         {overflows && (
           <>
-            <div className={`${ARROW_POS} ${ARROW_LEFT} ${hovered ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+            <div className={`max-lg:hidden ${ARROW_POS} ${ARROW_LEFT} ${hovered ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
               <EventArrowButton
                 direction="left"
                 label="Previous categories"
@@ -393,7 +406,7 @@ export function CategoryGrid() {
                 onClick={() => scrollBy(-1)}
               />
             </div>
-            <div className={`${ARROW_POS} ${ARROW_RIGHT} ${hovered ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+            <div className={`max-lg:hidden ${ARROW_POS} ${ARROW_RIGHT} ${hovered ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
               <EventArrowButton
                 direction="right"
                 label="More categories"

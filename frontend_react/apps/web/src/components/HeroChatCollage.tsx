@@ -177,14 +177,16 @@ const RIGHT_POLAROIDS: Polaroid[] = [
 // `sm:grid-cols-[…_minmax(0,400px)_…]` and the centre column's `max-w-[400px]` (both in
 // HeroChatCollage below). The stacks' 130px cap is `PolaroidStack`'s `w-[min(130px,100cqw)]`.
 
-// ⚠️ Row cards are 92px wide with an 8px gap, so n cards need 100n − 8px; each gate is that
-// plus 12px of room for the tilt and shadow (n=3 → 304, n=4 → 404). Change the width or gap
-// and every gate must follow. The first two always show (192px).
+// ⚠️ The row is phone-only (hidden from sm): exactly THREE cards that together fill the row's
+// width (each `w-[calc((100%-16px)/3)]`, gap-2 = 8px × 2), so no container-query gates are needed.
+// The section's overflow-x-clip absorbs the tilt. (From lg the row is never shown.)
+// PARKED 2026-12-01: the 4th card (and its @min-[306px] gate) — phone now shows three bigger ones.
 const ROW_POLAROIDS: { card: Polaroid; tilt: string; gate: string }[] = [
   { card: LEFT_POLAROIDS[2], tilt: "rotate-[-5deg]", gate: "" },
   { card: RIGHT_POLAROIDS[2], tilt: "rotate-[4deg]", gate: "" },
-  { card: LEFT_POLAROIDS[3], tilt: "rotate-[-3deg]", gate: "hidden @min-[304px]:block" },
-  { card: RIGHT_POLAROIDS[3], tilt: "rotate-[5deg]", gate: "hidden @min-[404px]:block" },
+  { card: LEFT_POLAROIDS[3], tilt: "rotate-[-3deg]", gate: "" },
+  // PARKED 2026-12-01: 4th polaroid dropped on phone (three fill the row).
+  // { card: RIGHT_POLAROIDS[3], tilt: "rotate-[5deg]", gate: "hidden @min-[306px]:block" },
 ];
 
 // ⚠️ The side stacks hold the SAME photos, in the same order and tilt, as the big collage's
@@ -204,13 +206,13 @@ const RIGHT_SIDE_POLAROIDS: { card: Polaroid; tilt: string }[] = [
 function SmallPolaroid({ card, tilt, className = "" }: { card: Polaroid; tilt: string; className?: string }) {
   return (
     <div
-      className={`box-border flex-none rounded-lg bg-[var(--hero-polaroid)] px-1.5 pt-1.5 text-[var(--hero-polaroid-ink)] shadow-[var(--hero-shadow-polaroid)] ${tilt} ${className}`}
+      className={`box-border flex-none rounded-lg bg-[var(--hero-polaroid)] px-1 pt-1 text-[var(--hero-polaroid-ink)] lg:px-1.5 lg:pt-1.5 shadow-[var(--hero-shadow-polaroid)] ${tilt} ${className}`}
     >
       <div className="relative aspect-[80/76] overflow-hidden rounded-[3px]">
         {/* Drawn at up to ~112px tall × 16/9 ≈ 200px wide, hence 200px (see PolaroidCard). */}
         <Image src={card.src} alt={card.alt} fill sizes="200px" className={`object-cover ${card.position}`} />
       </div>
-      <div aria-hidden="true" className="flex h-7 items-center justify-center text-[15px] leading-none">
+      <div aria-hidden="true" className="flex h-5 items-center justify-center text-small leading-none lg:h-7 lg:text-[15px]">
         <span className={card.flipEmoji ? "inline-block -scale-x-100" : ""}>{card.emoji}</span>
       </div>
     </div>
@@ -224,7 +226,7 @@ function PolaroidRow({ className = "" }: { className?: string }) {
     <div className={`@container w-full ${className}`}>
       <div className="flex justify-center gap-2 py-1">
         {ROW_POLAROIDS.map(({ card, tilt, gate }) => (
-          <SmallPolaroid key={card.src} card={card} tilt={tilt} className={`w-[92px] ${gate}`} />
+          <SmallPolaroid key={card.src} card={card} tilt={tilt} className={`w-[calc((100%-16px)/3)] ${gate}`} />
         ))}
       </div>
     </div>
@@ -236,9 +238,9 @@ function PolaroidRow({ className = "" }: { className?: string }) {
 // to SIDE_MAX_W — they grow with the screen, then stop.
 function PolaroidStack({ items, className = "" }: { items: { card: Polaroid; tilt: string }[]; className?: string }) {
   return (
-    <div className={`@container flex min-w-0 flex-col items-center justify-center gap-3 ${className}`}>
+    <div className={`@container flex min-w-0 flex-col items-center justify-center gap-2 lg:gap-3 ${className}`}>
       {items.map(({ card, tilt }) => (
-        <SmallPolaroid key={card.src} card={card} tilt={tilt} className="w-[min(130px,100cqw)]" />
+        <SmallPolaroid key={card.src} card={card} tilt={tilt} className="w-[min(98px,100cqw)] lg:w-[min(130px,100cqw)]" />
       ))}
     </div>
   );
@@ -267,8 +269,8 @@ function PolaroidCard({ card }: { card: Polaroid }) {
       <div className="flex h-11 items-center gap-1.5">
         {/* Handwriting: the one approved exception to the single app font. Caveat
             runs small for its point size, hence 26px against the old 20px. */}
-        <span className="font-[family-name:var(--font-hand)] text-[22px] font-bold leading-none">{card.caption}</span>
-        <span aria-hidden="true" className={`text-[16px] ${card.flipEmoji ? "inline-block -scale-x-100" : ""}`}>
+        <span className="font-[family-name:var(--font-hand)] text-[18px] font-bold lg:text-[22px] leading-none">{card.caption}</span>
+        <span aria-hidden="true" className={`text-body lg:text-[16px] ${card.flipEmoji ? "inline-block -scale-x-100" : ""}`}>
           {card.emoji}
         </span>
       </div>
@@ -310,7 +312,7 @@ export function HeroChatCollage() {
       {/* Capped at 1360px and centred, like the mockup: the polaroids hug the chat
           card, and on a 1920px screen they would otherwise sit at the far edges. */}
       <div
-        className={`${GUTTERS} mx-auto grid max-w-[1360px] min-[1536px]:max-w-[1760px] grid-cols-1 items-center gap-y-5 py-8 sm:grid-cols-[minmax(0,1fr)_minmax(0,400px)_minmax(0,1fr)] sm:gap-x-3 sm:py-12 xl:grid-cols-[minmax(0,1fr)_minmax(0,520px)_minmax(0,1fr)] xl:gap-x-10 xl:py-6 xl:pb-14`}
+        className={`${GUTTERS} mx-auto grid max-w-[1360px] min-[1536px]:max-w-[1760px] grid-cols-1 items-center gap-y-3 py-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,400px)_minmax(0,1fr)] sm:gap-x-3 lg:gap-y-5 lg:py-12 xl:grid-cols-[minmax(0,1fr)_minmax(0,520px)_minmax(0,1fr)] xl:gap-x-10 xl:py-6 xl:pb-14`}
       >
         {/* Left polaroids */}
         <div className="relative z-0 hidden h-[420px] xl:col-start-1 xl:row-start-1 xl:block">
@@ -326,19 +328,19 @@ export function HeroChatCollage() {
             max-w covers the single-column phone layout) and 520px from xl. */}
         <div className="relative z-[2] flex w-full min-w-0 max-w-[400px] flex-col gap-[22px] justify-self-center sm:col-start-2 sm:row-start-1 xl:col-start-2 xl:row-start-1 xl:max-w-none">
           <div className="overflow-hidden rounded-lg border border-[var(--brand-border)] bg-[var(--hero-card)] shadow-[var(--hero-shadow-card)]">
-            <div className="flex flex-col gap-2.5 px-[22px] py-6">
-              {CHAT.map((line) => {
+            <div className="flex flex-col gap-1.5 px-4 py-4 lg:gap-2.5 lg:px-[22px] lg:py-6">
+              {CHAT.map((line, i) => {
                 const right = line.side === "right";
                 return (
                   <div
                     key={line.text}
-                    className={`flex max-w-[88%] items-end gap-2.5 ${right ? "flex-row-reverse self-end" : "self-start"}`}
+                    className={`flex max-w-[88%] items-end gap-1.5 lg:gap-2.5 ${right ? "flex-row-reverse self-end" : "self-start"} ${i === CHAT.length - 1 ? "max-sm:hidden" : ""}`}
                   >
-                    <span role="img" aria-label={line.label} className="flex h-9 w-9 flex-none items-center justify-center text-[26px] leading-none">
+                    <span role="img" aria-label={line.label} className="flex h-7 w-7 flex-none items-center justify-center text-[20px] leading-none lg:h-9 lg:w-9 lg:text-[26px]">
                       {line.emoji}
                     </span>
                     <div
-                      className={`rounded-lg px-[18px] py-[11px] text-body font-medium ${
+                      className={`rounded-lg px-3 py-2 text-body font-medium lg:px-[18px] lg:py-[11px] ${
                         right
                           ? "rounded-br-sm bg-[var(--hero-bubble-b)] text-[var(--hero-bubble-b-ink)]"
                           : "rounded-bl-sm bg-[var(--hero-bubble-a)] text-[var(--hero-bubble-a-ink)]"
@@ -350,15 +352,15 @@ export function HeroChatCollage() {
                 );
               })}
 
-              <div className="mt-2 flex flex-col items-center gap-2.5 self-center text-center">
-                <div className="rounded-lg bg-[var(--hero-callout)] px-6 py-3.5 text-[var(--hero-callout-ink)]">
+              <div className="mt-1 flex flex-col items-center gap-1.5 self-center lg:mt-2 lg:gap-2.5 text-center">
+                <div className="rounded-lg bg-[var(--hero-callout)] px-4 py-2.5 lg:px-6 lg:py-3.5 text-[var(--hero-callout-ink)]">
                   <span className="mb-1 flex items-center justify-center gap-2 text-body font-bold">
                     Don’t worry.
                     {/* The brand mark, not an emoji-style glyph. Ring/eyes/smile take the
                         callout's dark ink; the chin dot is the fixed terracotta. */}
-                    <BrandMark className="h-7 w-7 flex-none" title="NewFind" />
+                    <BrandMark className="h-[22px] w-[22px] flex-none lg:h-7 lg:w-7" title="NewFind" />
                   </span>
-                  <span className="block text-[clamp(22px,2.6vw,26px)] font-extrabold leading-[1.1] tracking-[-0.5px]">
+                  <span className="block text-[18px] lg:text-[clamp(22px,2.6vw,26px)] font-extrabold leading-[1.1] tracking-[-0.5px]">
                     Leave it with us.
                   </span>
                 </div>

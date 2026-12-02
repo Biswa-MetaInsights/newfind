@@ -49,6 +49,7 @@
 "use client";
 
 import { Suspense, useMemo } from "react";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -58,7 +59,7 @@ import { formatPrice } from "@/lib/currency";
 import {
   Card, StatTile, FilterButton, FilterSelect, ConsoleButton,
   EmptyState,
-  TableScroller, TableHead, TableRow,
+  TableScroller, TableHead, TableRow, RowCells,
 } from "@/components/organizer/ConsoleUI";
 import { DownloadIcon } from "@/components/organizer/ConsoleIcons";
 import { useOrganiser, useOrganiserEvents } from "@/components/organizer/useOrganiser";
@@ -66,6 +67,8 @@ import { formatEventMoment } from "@/lib/event-time";
 
 const TEMPLATE = "2fr 1fr 1fr 1fr 1fr 1fr";
 const feePct = `${Math.round(CONVENIENCE_FEE_RATE * 100)}%`;
+/** Card labels below lg (the head row is hidden there). */
+const LABELS = ["Event", "Tickets", "Ticket sales", `Buyer fee ${feePct}`, "Refunds", "Net to you"];
 
 /** The "no event filter" value — see the note on the Attendees page's `ALL`. */
 const ALL = "all";
@@ -181,7 +184,7 @@ function EarningsInner() {
   if (pickedIsMissing) {
     return (
       <div className="flex flex-col gap-4">
-      {currencies.length>1&&<label className="block">Show totals in<select aria-label="Earnings currency" value={currency} onChange={e=>{const next=new URLSearchParams(params.toString());next.set('currency',e.target.value);router.replace('/organizer/earnings?'+next.toString());}} className="ml-3 p-2 border rounded-lg">{currencies.map(code=><option key={code}>{code}</option>)}</select><span className="block mt-2">Currencies are reported separately. No exchange-rate conversion is applied.</span></label>}
+      {currencies.length>1&&<label className="block">Show totals in<select aria-label="Earnings currency" value={currency} onChange={e=>{const next=new URLSearchParams(params.toString());next.set('currency',e.target.value);router.replace('/organizer/earnings?'+next.toString());}} className="nf-input ml-3 p-2 border rounded-lg">{currencies.map(code=><option key={code}>{code}</option>)}</select><span className="block mt-2">Currencies are reported separately. No exchange-rate conversion is applied.</span></label>}
         <FilterSelect label="Event" value={picked} options={options} onChange={selectEvent} defaultValue={ALL} />
         <EmptyState
           title="This event has not settled anything yet"
@@ -194,7 +197,7 @@ function EarningsInner() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-3.5 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-2.5 sm:gap-3.5 grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
         {/* ⚠️ The label NAMES WHAT IS BEING SUMMED. The totals add the rows on
             screen, so under a filter this figure is one event's settlement, not
             the portfolio's — and an unqualified "Settled to you" over a filtered
@@ -253,7 +256,7 @@ function EarningsInner() {
             ]}
           />
           {rows.map((r) => (
-            <TableRow key={r.id} template={TEMPLATE}>
+            <TableRow key={r.id} template={TEMPLATE} labels={LABELS} actions={false}>
               <div className="flex flex-col gap-1 min-w-0">
                 <span className="text-body font-bold" style={{ color: "var(--brand-text)" }}>{r.title}</span>
                 <span className="text-meta" style={{ color: "var(--brand-hint)", opacity: 0.8 }}>
@@ -270,26 +273,28 @@ function EarningsInner() {
               >
                 {money(r.refunds)}
               </div>
-              <div className="text-body font-bold text-right" style={{ color: "var(--brand-text)" }}>
+              <div className="text-body font-bold lg:text-right" style={{ color: "var(--brand-text)" }}>
                 {money(r.net)}
               </div>
             </TableRow>
           ))}
 
           <div
-            className="grid gap-3.5 px-5 py-4 text-small font-bold"
+            className="grid max-sm:grid-cols-2 sm:max-lg:grid-cols-3 lg:[grid-template-columns:var(--tpl)] max-lg:gap-x-4 max-lg:gap-y-3 lg:gap-3.5 max-lg:px-4 lg:px-5 py-4 text-small font-bold max-lg:[&>*:first-child]:col-span-full"
             style={{
-              gridTemplateColumns: TEMPLATE,
+              "--tpl": TEMPLATE,
               backgroundColor: "color-mix(in srgb, var(--brand-nav-border) 25%, transparent)",
               color: "var(--brand-text)",
-            }}
+            } as CSSProperties}
           >
-            <div>Total</div>
-            <div>{total.tickets}</div>
-            <div>{money(total.gross)}</div>
-            <div style={{ opacity: 0.75 }}>{money(total.buyerFee)}</div>
-            <div>{money(total.refunds)}</div>
-            <div className="text-right">{money(total.net)}</div>
+            <RowCells labels={LABELS} actions={false}>
+              <div>Total</div>
+              <div>{total.tickets}</div>
+              <div>{money(total.gross)}</div>
+              <div style={{ opacity: 0.75 }}>{money(total.buyerFee)}</div>
+              <div>{money(total.refunds)}</div>
+              <div className="lg:text-right">{money(total.net)}</div>
+            </RowCells>
           </div>
         </TableScroller>
       </Card>
@@ -323,7 +328,7 @@ function PaymentTerms({ rows }: { rows: DummyPaymentTerm[] }) {
         checkout — NewFind never holds it.
       </p>
 
-      <dl className="mt-3 grid sm:grid-cols-2 gap-x-10">
+      <dl className="mt-3 grid sm:grid-cols-2 gap-x-6 lg:gap-x-10">
         {rows.map((r) => (
           <div
             key={r.label}

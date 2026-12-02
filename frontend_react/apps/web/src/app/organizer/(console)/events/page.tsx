@@ -61,6 +61,8 @@ import { EarningsIcon, EditIcon, ChatIcon } from "@/components/organizer/Console
 /** Wider first column + minWidth than before: the rows carry a 56px thumbnail
  *  and the type sits on the site's scale rather than at the floor. */
 const TEMPLATE = "2.5fr 1fr 1fr 1fr 1fr 0.8fr 116px";
+/** Column names — the head row, and the card labels below lg. */
+const COLS = ["Event", "When", "Where", "Sold", "Revenue", "Check-ins", <span key="a" className="text-right block">Actions</span>];
 
 export default function ConsoleEventsPage() {
   const { organiserId } = useOrganiser();
@@ -126,7 +128,7 @@ export default function ConsoleEventsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4 lg:gap-6">
       {overview ? (
         <NextUpHero overview={overview} todos={todos} unreadChats={unreadChats} zone={events.find((e) => e.id === overview.next?.eventId)?.timezone} />
       ) : nextReal ? (
@@ -134,7 +136,7 @@ export default function ConsoleEventsPage() {
       ) : null}
 
       {/* ── Portfolio ── */}
-      <div className="grid gap-3.5 grid-cols-1 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-2.5 sm:gap-3.5 grid-cols-3 sm:grid-cols-5 lg:grid-cols-2 xl:grid-cols-5">
         {overview ? (
           <>
             <StatTile label="Events run" value={overview.portfolio.eventsRun}
@@ -193,10 +195,10 @@ export default function ConsoleEventsPage() {
           <TableScroller minWidth={1160}>
             <TableHead
               template={TEMPLATE}
-              columns={["Event", "When", "Where", "Sold", "Revenue", "Check-ins", <span key="a" className="text-right block">Actions</span>]}
+              columns={COLS}
             />
             {visible.map((r) => (
-              <TableRow key={r.id} template={TEMPLATE}>
+              <TableRow key={r.id} template={TEMPLATE} labels={COLS}>
                 {/* The event's own picture — the same one its card shows on home
                     and /explore. alt="" because the title sits right beside it. */}
                 <div className="flex items-center gap-3 min-w-0">
@@ -236,7 +238,7 @@ export default function ConsoleEventsPage() {
           </TableScroller>
 
           {!isLoading && visible.length === 0 && (
-            <p className="px-5 py-10 text-center text-small" style={{ color: "var(--brand-hint)" }}>
+            <p className="px-4 lg:px-5 py-6 lg:py-10 text-center text-small" style={{ color: "var(--brand-hint)" }}>
               {/* A filtered-to-nothing tab must say so — otherwise an organiser
                   reads "Nothing in this tab" as their events being gone. */}
               {inTab.length > 0
@@ -283,8 +285,8 @@ type Overview = NonNullable<Awaited<ReturnType<typeof organizerSource.overview>>
 function HeroHeading({ title }: { title: string }) {
   return (
     <h2
-      className="font-extrabold leading-tight tracking-[-0.5px]"
-      style={{ fontSize: "clamp(22px, 3vw, 28px)", color: "var(--brand-text)" }}
+      className="text-page font-extrabold leading-tight tracking-[-0.5px]"
+      style={{ color: "var(--brand-text)" }}
     >
       <span style={{ color: "var(--brand-hint)" }}>Upcoming event: </span>
       {title}
@@ -369,7 +371,7 @@ function NextUpHero({
               went on 2026-09-01 and nothing counts questions any more, so the
               tile went with it rather than printing a permanent zero — the
               NotBuiltYet rule in ConsoleUI. */}
-          <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-2.5 sm:gap-3 grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
             {/* The event's own currency, not a literal — see the note on the
                 Revenue tile below. */}
             <InkStatTile surface="box" label="Revenue" value={formatPrice(next.revenue, next.currency, { freeLabel: null })} sub="ticket sales" />

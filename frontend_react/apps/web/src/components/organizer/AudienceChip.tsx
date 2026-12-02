@@ -35,7 +35,7 @@ export function AudienceChip({
         type="button"
         onClick={onToggle}
         aria-pressed={selected}
-        className={`cursor-pointer px-3 py-1.5 rounded-lg text-meta font-medium border-2 transition-colors hover:bg-[var(--brand-green)] hover:border-[var(--brand-green)] hover:text-[var(--brand-on-green)] ${
+        className={`nf-btn-sm nf-chip-xs cursor-pointer px-3 py-1.5 rounded-lg text-meta font-medium border-2 transition-colors hover:bg-[var(--brand-green)] hover:border-[var(--brand-green)] hover:text-[var(--brand-on-green)] ${
           selected
             ? "bg-[var(--brand-green)] border-[var(--brand-green)] text-[var(--brand-on-green)]"
             : "bg-[var(--brand-surface)] border-[var(--brand-control-border)] text-[var(--brand-text)]"

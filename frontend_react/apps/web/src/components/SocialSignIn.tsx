@@ -62,7 +62,7 @@ export function SocialSignIn({ mode = "signin", disabled = false }: { mode?: "si
         disabled={disabled || busy !== null || !available || linked || waiting || (mode === "link" && connected.isError)}
         title={linked ? `${provider.name} is connected` : available ? undefined : `${provider.name} sign-in is not configured yet`}
         onClick={() => void start(provider)}
-        className="w-full flex items-center justify-center gap-3 py-4 rounded-lg border-2 border-[var(--brand-control-border)] bg-[var(--brand-bg)] text-[var(--brand-text)] font-semibold hover:bg-[var(--brand-surface)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+        className="nf-btn-sm w-full flex items-center justify-center gap-3 py-4 rounded-lg border-2 border-[var(--brand-control-border)] bg-[var(--brand-bg)] text-[var(--brand-text)] font-semibold hover:bg-[var(--brand-surface)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
         <span aria-hidden="true" className="w-6 h-6 rounded-full flex items-center justify-center text-white text-meta font-bold" style={{ backgroundColor: provider.color }}>{provider.initial}</span>
         {busy === provider.id ? "Opening secure sign-in…" : linked ? `${provider.name} connected` : `${mode === "link" ? "Connect" : "Continue with"} ${provider.name}`}
       </button>;

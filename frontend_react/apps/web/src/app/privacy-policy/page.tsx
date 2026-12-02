@@ -85,12 +85,12 @@ export default function PrivacyPolicyPage() {
   return (
     <>
       <Navbar />
-      <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-12 sm:px-8 sm:py-16">
+      <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-8 sm:px-8 lg:py-16">
         <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[var(--brand-green)]">NewFind · Legal</p>
         <h1 className="mt-3 text-4xl font-bold tracking-tight text-[var(--brand-text)] sm:text-5xl">Privacy Policy</h1>
         <p className="mt-4 text-sm text-[var(--brand-hint)]">Last updated: 13 November 2026</p>
-        <p className="mt-8 text-lg leading-8 text-[var(--brand-text)]">This policy explains how MetaInsights BV handles personal data when you use NewFind at <a href="https://www.newfind.events" className="underline">newfind.events</a>.</p>
-        <div className="mt-10 space-y-9 text-[15px] leading-7 text-[var(--brand-text)]">
+        <p className="mt-5 lg:mt-8 text-lg leading-8 text-[var(--brand-text)]">This policy explains how MetaInsights BV handles personal data when you use NewFind at <a href="https://www.newfind.events" className="underline">newfind.events</a>.</p>
+        <div className="mt-6 lg:mt-10 space-y-9 text-body lg:text-[15px] leading-7 text-[var(--brand-text)]">
           {sections.map((section) => (
             <section key={section.title}>
               <h2 className="mb-3 text-xl font-bold">{section.title}</h2>

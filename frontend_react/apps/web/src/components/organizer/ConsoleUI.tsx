@@ -27,7 +27,7 @@
 //  reason the console read as a different product from home. The scale below is
 //  the PUBLIC one (EventsCarousel's card, /event/[id]'s body), one step quieter:
 //
-//    section / page heading  clamp(22px,3vw,28px) extrabold, tracking -0.5px
+//    section / page heading  text-page (20px below lg, clamp(22px,3vw,28px) from lg) extrabold, tracking -0.5px
 //    card + row title        text-title     (== an event card's title)
 //    figure on a stat tile   text-figure    extrabold (a tile's whole point)
 //    body, table cells       text-small     (card meta is text-body; a
@@ -45,7 +45,7 @@
 
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Children, useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
@@ -158,7 +158,7 @@ export function Card({
 }) {
   return (
     <div
-      className={`rounded-lg overflow-hidden ${padded ? "p-5 sm:p-6" : ""} ${className}`}
+      className={`rounded-lg overflow-hidden ${padded ? "p-4 lg:p-6" : ""} ${className}`}
       style={{
         backgroundColor: "var(--brand-surface)",
         border: "1px solid var(--brand-nav-border)",
@@ -223,7 +223,7 @@ export function InkPanel({
   const paper = tone === "paper";
   return (
     <div
-      className={`relative rounded-lg overflow-hidden p-6 sm:p-7 ${className}`}
+      className={`relative rounded-lg overflow-hidden p-4 lg:p-7 ${className}`}
       style={
         paper
           ? {
@@ -402,7 +402,7 @@ export function CountBadge({ children, active = false }: { children: ReactNode; 
 // ── Stat tiles ───────────────────────────────────────────────────────────────
 
 /**
- * The figure is `text-figure font-extrabold tracking-[-0.5px]` — the weight and
+ * The figure is `text-figure font-extrabold tracking-[-0.5px]` (`text-title` on phones, 3 tiles across) — the weight and
  * the letter-spacing of the site's section headings (`EventsCarousel`'s "Events
  * in {city}"), because on this page the figure IS the heading. It was 26px
  * semibold-ish `font-bold`, close enough to the label above it that the tile had
@@ -417,10 +417,10 @@ export function StatTile({
   tone?: Tone;
 }) {
   return (
-    <Card>
+    <Card className="max-sm:p-3">
       <MicroLabel>{label}</MicroLabel>
       <div
-        className="text-figure font-extrabold leading-none mt-2.5 tracking-[-0.5px]"
+        className="text-title sm:text-figure font-extrabold leading-none mt-2.5 tracking-[-0.5px]"
         style={{ color: "var(--brand-text)" }}
       >
         {value}
@@ -453,7 +453,7 @@ export function InkStatTile({
   const box = surface === "box";
   return (
     <div
-      className="rounded-lg p-3.5"
+      className="rounded-lg p-2.5 sm:p-3.5"
       style={
         box
           ? { backgroundColor: BOX_FILL, border: `1px solid ${BOX_LINE}` }
@@ -462,7 +462,7 @@ export function InkStatTile({
     >
       <MicroLabel color={box ? ON_BOX_SOFT : ON_INK_SOFT}>{label}</MicroLabel>
       <div
-        className="text-heading font-extrabold leading-tight mt-1.5 tracking-[-0.5px]"
+        className="text-title sm:text-heading font-extrabold leading-tight mt-1.5 tracking-[-0.5px]"
         style={{ color: box ? ON_BOX : ON_INK }}
       >
         {value}
@@ -571,7 +571,26 @@ export function Tabs({
   size?: "sm" | "md";
 }) {
   return (
-    <div className="flex items-center gap-2 flex-wrap">
+    <>
+      {/* Phones: one native select instead of a wrapping pill row. */}
+      <div className="relative w-full sm:hidden">
+        <select
+          aria-label="Filter events"
+          value={active}
+          onChange={(e) => onSelect(e.target.value)}
+          className="nf-input appearance-none w-full pl-3 pr-8 py-2 rounded-lg border-2 border-[var(--brand-control-border)] bg-[var(--brand-bg)] text-[var(--brand-text)] text-meta font-semibold"
+        >
+          {items.map((t) => (
+            <option key={t.key} value={t.key}>
+              {typeof t.count === "number" ? `${t.label.replace(/s$/, "")} Events (${t.count})` : `${t.label.replace(/s$/, "")} Events`}
+            </option>
+          ))}
+        </select>
+        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 inline-flex text-[var(--brand-hint)]">
+          <CaretIcon className="w-4 h-4" />
+        </span>
+      </div>
+    <div className="flex items-center gap-2 flex-wrap max-sm:hidden">
       {items.map((t) => {
         const on = t.key === active;
         return (
@@ -581,7 +600,7 @@ export function Tabs({
             onClick={() => onSelect(t.key)}
             aria-pressed={on}
             /* 2px on BOTH states so the control cannot resize when picked. */
-            className={`group inline-flex items-center gap-2 rounded-lg font-semibold border-2 transition-colors ${
+            className={`nf-hit group inline-flex items-center gap-2 rounded-lg font-semibold border-2 transition-colors ${
               size === "sm" ? "px-3.5 py-1.5 text-small" : "px-4 py-1.5 text-control"
             } ${
               on
@@ -595,6 +614,7 @@ export function Tabs({
         );
       })}
     </div>
+    </>
   );
 }
 
@@ -619,7 +639,7 @@ export function FilterButton({ children }: { children: ReactNode }) {
       type="button"
       disabled
       title="Filtering arrives with the organiser backend"
-      className="inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-control font-semibold cursor-not-allowed"
+      className="nf-btn-sm inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-control font-semibold cursor-not-allowed"
       style={{
         border: "2px solid var(--brand-control-border)",
         backgroundColor: "var(--brand-surface)",
@@ -645,7 +665,7 @@ export interface FilterOption<T extends string = string> {
  * point of the row.
  */
 const MENU_ITEM =
-  "w-full min-w-0 text-left flex items-center justify-between gap-4 px-4 py-2.5 text-small font-semibold transition-colors hover:bg-[var(--brand-green)] hover:text-[var(--brand-on-green)]";
+  "w-full min-w-0 text-left flex items-center justify-between gap-4 px-4 py-2.5 max-lg:min-h-11 text-small font-semibold transition-colors hover:bg-[var(--brand-green)] hover:text-[var(--brand-on-green)]";
 
 /**
  * The WORKING filter dropdown — same silhouette as `FilterButton`, but it opens
@@ -724,7 +744,7 @@ export function FilterSelect<T extends string>({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="nf-chip inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-control font-semibold"
+        className="nf-btn-sm nf-chip inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-control font-semibold"
         style={{
           border: `2px solid ${applied ? "var(--brand-green)" : "var(--brand-control-border)"}`,
           backgroundColor: applied
@@ -823,11 +843,11 @@ const BUTTON_BASE =
  *                    `OrganiserViewToggle` records for its terracotta segment.
  */
 const BUTTON_TONE: Record<ButtonTone, string> = {
-  green: "font-bold bg-[var(--brand-green)] text-[var(--brand-on-green)]",
-  accent: "font-bold bg-[var(--brand-terracotta)] text-[var(--brand-on-terracotta)]",
+  green: "nf-btn font-bold bg-[var(--brand-green)] text-[var(--brand-on-green)]",
+  accent: "nf-btn font-bold bg-[var(--brand-terracotta)] text-[var(--brand-on-terracotta)]",
   outline:
-    "font-semibold bg-[var(--brand-surface)] text-[var(--brand-text)] border-2 border-[var(--brand-control-border)]",
-  onInk: "font-semibold bg-transparent text-[var(--brand-on-ink)] border",
+    "nf-btn-sm font-semibold bg-[var(--brand-surface)] text-[var(--brand-text)] border-2 border-[var(--brand-control-border)]",
+  onInk: "nf-btn-sm font-semibold bg-transparent text-[var(--brand-on-ink)] border",
 };
 
 /**
@@ -921,7 +941,7 @@ export function RowAction({
   // Colours are classes for the reason BUTTON_TONE records: an inline colour
   // beats `hover:`, which is what left every row control in the console inert.
   const shape =
-    "inline-flex items-center rounded-lg px-3.5 py-1.5 text-small font-semibold whitespace-nowrap transition-colors border-2";
+    "nf-btn-sm inline-flex items-center rounded-lg px-3.5 py-1.5 text-small font-semibold whitespace-nowrap transition-colors border-2";
 
   if (disabled || (!href && !onClick)) {
     return (
@@ -994,6 +1014,18 @@ export function RowMenu({
   useEffect(() => {
     if (!open) return;
     const close = () => setAt(null);
+    // Below lg the menu follows its trigger on scroll/resize; laptop closes.
+    const follow = window.matchMedia("(max-width: 1023.98px)").matches;
+    const reposition = () => {
+      const r = trigger.current?.getBoundingClientRect();
+      if (!r || r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) {
+        close();
+        return;
+      }
+      const next = { top: r.bottom + 6, right: window.innerWidth - r.right };
+      setAt((p) => (p && p.top === next.top && p.right === next.right ? p : next));
+    };
+    const onMove = follow ? reposition : close;
     const onPointerDown = (e: PointerEvent) => {
       const t = e.target as Node;
       if (!menu.current?.contains(t) && !trigger.current?.contains(t)) close();
@@ -1003,13 +1035,13 @@ export function RowMenu({
     };
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
-    window.addEventListener("scroll", close, true);
-    window.addEventListener("resize", close);
+    window.addEventListener("scroll", onMove, true);
+    window.addEventListener("resize", onMove);
     return () => {
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("scroll", close, true);
-      window.removeEventListener("resize", close);
+      window.removeEventListener("scroll", onMove, true);
+      window.removeEventListener("resize", onMove);
     };
   }, [open]);
 
@@ -1022,7 +1054,7 @@ export function RowMenu({
         disabled
         aria-label={label}
         title={title}
-        className="p-1.5 rounded-lg cursor-not-allowed text-[var(--brand-hint)] opacity-60"
+        className="nf-hit p-1.5 rounded-lg cursor-not-allowed text-[var(--brand-hint)] opacity-60"
       >
         <MoreIcon className="w-5 h-5" />
       </button>
@@ -1044,7 +1076,7 @@ export function RowMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={toggle}
-        className="p-1.5 rounded-lg transition-colors text-[var(--brand-hint)] hover:bg-[var(--brand-green)] hover:text-[var(--brand-on-green)]"
+        className="nf-hit p-1.5 rounded-lg transition-colors text-[var(--brand-hint)] hover:bg-[var(--brand-green)] hover:text-[var(--brand-on-green)]"
       >
         <MoreIcon className="w-5 h-5" />
       </button>
@@ -1092,10 +1124,11 @@ export function RowMenu({
 // CLAUDE.md. Seven columns have no honest narrow layout, and crushing them is
 // worse than a horizontal scroll the user controls.
 
+// Below lg the rows are cards (see TableRow), so the scroller only scrolls from lg.
 export function TableScroller({ minWidth, children }: { minWidth: number; children: ReactNode }) {
   return (
-    <div className="overflow-x-auto">
-      <div style={{ minWidth }}>{children}</div>
+    <div className="lg:overflow-x-auto">
+      <div className="lg:min-w-[var(--mw)]" style={{ "--mw": `${minWidth}px` } as CSSProperties}>{children}</div>
     </div>
   );
 }
@@ -1103,7 +1136,7 @@ export function TableScroller({ minWidth, children }: { minWidth: number; childr
 export function TableHead({ columns, template }: { columns: ReactNode[]; template: string }) {
   return (
     <div
-      className="grid gap-3.5 px-5 py-3.5"
+      className="grid gap-3.5 px-4 lg:px-5 py-3.5 max-lg:hidden"
       style={{ gridTemplateColumns: template, borderBottom: "1px solid var(--brand-border)" }}
     >
       {columns.map((c, i) => (
@@ -1124,21 +1157,56 @@ export function TableHead({ columns, template }: { columns: ReactNode[]; templat
  * what the console shipped with, on lists whose whole purpose is to be scanned
  * and clicked — was the thing worth fixing.
  */
-export function TableRow({ template, children }: { template: string; children: ReactNode }) {
+export function TableRow({
+  template, children, labels, actions = true,
+}: {
+  template: string;
+  children: ReactNode;
+  /** Column names, shown above each cell below lg only (card layout). */
+  labels?: ReactNode[];
+  /** Last cell is an actions cell: full row, no label. False gives it a label. */
+  actions?: boolean;
+}) {
   return (
     <div
-      className="nf-console-row grid gap-3.5 px-5 py-4 items-center"
-      style={{ gridTemplateColumns: template, borderBottom: "1px solid var(--brand-border)" }}
+      className={`nf-console-row grid max-sm:grid-cols-2 sm:max-lg:grid-cols-3 lg:[grid-template-columns:var(--tpl)] max-lg:gap-x-4 max-lg:gap-y-3 lg:gap-3.5 px-4 lg:px-5 py-4 lg:items-center max-lg:items-start max-lg:[&>*:first-child]:col-span-full ${actions ? "max-lg:[&>*:last-child]:col-span-full" : ""}`}
+      style={{ "--tpl": template, borderBottom: "1px solid var(--brand-border)" } as CSSProperties}
     >
-      {children}
+      <RowCells labels={labels} actions={actions}>{children}</RowCells>
     </div>
+  );
+}
+
+/**
+ * Labelled cells for the card layout. `lg:contents` removes the wrapper's box
+ * at laptop so the grid sees the original children; below lg each cell is a
+ * label-over-value stack. First (title) and last (actions) cells get no label.
+ */
+export function RowCells({
+  children, labels, actions = true,
+}: { children: ReactNode; labels?: ReactNode[]; actions?: boolean }) {
+  if (!labels) return <>{children}</>;
+  const cells = Children.toArray(children);
+  return (
+    <>
+      {cells.map((c, i) => {
+        const label = labels[i];
+        const skip = i === 0 || (actions && i === cells.length - 1) || label == null || label === "" || label === false;
+        return (
+          <div key={i} className="lg:contents max-lg:flex max-lg:flex-col max-lg:gap-1 min-w-0">
+            {!skip && <div className="lg:hidden text-meta font-semibold" style={{ color: "var(--brand-hint)" }}>{label}</div>}
+            {c}
+          </div>
+        );
+      })}
+    </>
   );
 }
 
 /** The footer strip under a table: a count on the left, paging on the right. */
 export function TableFooter({ children, note }: { children?: ReactNode; note: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-4 px-5 py-3.5 flex-wrap">
+    <div className="flex items-center justify-between gap-4 px-4 lg:px-5 py-3.5 flex-wrap">
       <span className="text-meta" style={{ color: "var(--brand-hint)" }}>{note}</span>
       <div className="flex items-center gap-3">
         {children}
@@ -1158,7 +1226,7 @@ function PagerButton({ dir }: { dir: "left" | "right" }) {
       type="button"
       disabled
       aria-label={dir === "left" ? "Previous page" : "Next page"}
-      className="inline-flex items-center justify-center rounded-lg w-9 h-9 cursor-not-allowed"
+      className="nf-hit inline-flex items-center justify-center rounded-lg w-9 h-9 cursor-not-allowed"
       style={{ border: "2px solid var(--brand-control-border)", color: "var(--brand-hint)", opacity: 0.7 }}
     >
       <ChevronIcon dir={dir} className="w-4 h-4" />
@@ -1210,7 +1278,7 @@ export function ProgressBar({ pct, muted = false, hero = false }: { pct: number;
 export function NotBuiltYet({ what, todo }: { what: string; todo: string }) {
   return (
     <Card className="text-center" >
-      <div className="py-12 px-4 flex flex-col items-center gap-3">
+      <div className="py-8 lg:py-12 px-4 flex flex-col items-center gap-3">
         <p className="text-title font-bold" style={{ color: "var(--brand-text)" }}>
           {what} needs the organiser backend
         </p>
@@ -1237,7 +1305,7 @@ export function NotBuiltYet({ what, todo }: { what: string; todo: string }) {
 export function EmptyState({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
   return (
     <Card>
-      <div className="py-12 px-4 flex flex-col items-center gap-3 text-center">
+      <div className="py-8 lg:py-12 px-4 flex flex-col items-center gap-3 text-center">
         <p className="text-title font-bold" style={{ color: "var(--brand-text)" }}>{title}</p>
         <p className="text-small max-w-[460px]" style={{ color: "var(--brand-hint)" }}>{body}</p>
         {action}

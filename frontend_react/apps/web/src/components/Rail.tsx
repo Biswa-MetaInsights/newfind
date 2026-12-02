@@ -19,7 +19,8 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { BRAND } from "@/lib/theme";
 import { GUTTERS, PAGE_MAX_WIDTH } from "@/lib/layout";
 
-/** Matches the gap-5 the event grids use. */
+/** Matches the gap-5 the event grids use. ⚠️ Must equal the rail's `gap-5` class
+ *  (20px) below — it is only the JS scroll step now, not the layout. */
 export const RAIL_GAP = 20;
 
 /**
@@ -70,7 +71,7 @@ export function Rail({
   return (
     <section
       aria-label={ariaLabel ?? title}
-      className="mt-14 pt-12 pb-4"
+      className="mt-9 lg:mt-14 pt-8 lg:pt-12 pb-4"
       style={{ textAlign: "left", borderTop: "1px solid var(--brand-border)" }}
     >
       {/* The divider above stays full-bleed; the content sits in home's own
@@ -103,8 +104,7 @@ export function Rail({
           If you change a card's hover lift or shadow, re-check these numbers. */}
       <div
         ref={rail}
-        className="flex items-stretch overflow-x-auto scrollbar-hide snap-x -mt-6 -mb-10"
-        style={{ gap: RAIL_GAP, paddingTop: 24, paddingBottom: 40 }}
+        className="flex items-stretch overflow-x-auto scrollbar-hide snap-x -mt-6 -mb-10 gap-5 pt-6 pb-10"
       >
         {children}
       </div>
@@ -169,7 +169,9 @@ function Arrows({ rail, deps }: { rail: RefObject<HTMLDivElement | null>; deps: 
   );
 }
 
-function ArrowButton({
+// Exported for CategoryGrid, which shows these in its header below lg (its own
+// edge overlays appear on hover, which a touch screen never fires).
+export function ArrowButton({
   dir,
   disabled,
   onClick,
@@ -188,7 +190,7 @@ function ArrowButton({
       aria-label={dir === -1 ? "Scroll to previous cards" : "Scroll to more cards"}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className="w-10 h-10 rounded-full flex items-center justify-center transition-colors disabled:opacity-35 disabled:cursor-not-allowed"
+      className="nf-hit w-10 h-10 rounded-full flex items-center justify-center transition-colors disabled:opacity-35 disabled:cursor-not-allowed"
       style={{
         backgroundColor: active ? BRAND.green : BRAND.surface,
         border: `2px solid ${active ? BRAND.green : BRAND.controlBorder}`,
@@ -237,7 +239,7 @@ export function RailToggle<T extends string>({
             type="button"
             onClick={() => onChange(opt.value)}
             aria-pressed={active}
-            className="px-3.5 py-1.5 rounded-md text-meta font-semibold transition-colors"
+            className="nf-hit px-3.5 py-1.5 rounded-md text-meta font-semibold transition-colors"
             style={{
               backgroundColor: active ? BRAND.green : "transparent",
               color: active ? BRAND.onGreen : BRAND.text,

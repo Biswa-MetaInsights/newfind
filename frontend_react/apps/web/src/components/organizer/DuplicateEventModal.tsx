@@ -82,7 +82,7 @@ export function DuplicateEventModal({
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 py-3 rounded-lg text-small font-bold transition-colors"
+            className="nf-btn-sm flex-1 py-3 rounded-lg text-small font-bold transition-colors"
             style={{ border: "2px solid var(--brand-control-border)", color: "var(--brand-text)" }}
           >
             Cancel
@@ -91,7 +91,7 @@ export function DuplicateEventModal({
             type="button"
             onClick={submit}
             disabled={duplicate.isPending}
-            className="flex-[2] py-3 rounded-lg text-small font-bold text-[var(--brand-on-green)] transition-colors disabled:opacity-60"
+            className="nf-btn flex-[2] py-3 rounded-lg text-small font-bold text-[var(--brand-on-green)] transition-colors disabled:opacity-60"
             style={{ backgroundColor: "var(--brand-green)" }}
           >
             {duplicate.isPending ? "Duplicating…" : "Create the draft"}

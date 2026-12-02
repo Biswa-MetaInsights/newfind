@@ -28,7 +28,7 @@ import { ConsoleButton } from "@/components/organizer/ConsoleUI";
 
 /** The page's own divider, so a section cannot drift from "About this event". */
 export function SectionDivider() {
-  return <div className="my-12 h-px bg-[var(--brand-border)]" />;
+  return <div className="my-8 lg:my-12 h-px bg-[var(--brand-border)]" />;
 }
 
 /**
@@ -187,7 +187,7 @@ export function AgendaSection({ items, ...rest }: SectionProps & { items: Agenda
             // hold a time column and a title on one line without hyphenating
             // both. The rule between rows is the page's divider token at its
             // normal 1px weight, not the section break's.
-            className={`grid grid-cols-1 sm:grid-cols-[minmax(96px,150px)_1fr] gap-x-5 gap-y-1 py-4 ${
+            className={`grid grid-cols-1 sm:grid-cols-[minmax(96px,150px)_1fr] gap-x-4 lg:gap-x-5 gap-y-1 py-4 ${
               i > 0 ? "border-t border-[var(--brand-border)]" : "pt-0"
             }`}
           >

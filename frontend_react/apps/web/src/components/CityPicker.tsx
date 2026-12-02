@@ -53,7 +53,7 @@ export function CityPicker({ variant = "pill", label, value, onChange, outlined 
     <div className="group relative min-w-0" ref={ref}>
       <button ref={trigger} type="button" onClick={() => setOpen(value => !value)}
         aria-label={label || `Select city, currently ${city.name}`} aria-expanded={open} aria-controls={open ? popupId : undefined}
-        className={`flex min-h-11 items-center justify-center rounded-lg py-2 max-w-[180px] ${variant === "icon" && showName ? "gap-1.5 px-1 max-w-[70vw]" : variant === "icon" ? "px-1 [@media(pointer:coarse)]:min-w-11 [@media(pointer:coarse)]:px-3 [@media(pointer:coarse)]:-ml-3" : "min-w-11 gap-2 px-3"} ${outlined ? "border-2 border-[var(--brand-control-border)] bg-[var(--brand-bg)] max-sm:w-full max-sm:px-2 max-sm:gap-1.5" : ""} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-text)]`}>
+        className={`nf-hit flex min-h-11 items-center justify-center rounded-lg py-2 max-w-[180px] ${variant === "icon" && showName ? "gap-1.5 px-1 max-w-[70vw]" : variant === "icon" ? "px-1 [@media(pointer:coarse)]:min-w-11 [@media(pointer:coarse)]:px-3 [@media(pointer:coarse)]:-ml-3" : "min-w-11 gap-2 px-3"} ${outlined ? "border-2 border-[var(--brand-control-border)] bg-[var(--brand-bg)] max-sm:w-full max-sm:px-2 max-sm:gap-1.5" : ""} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-text)]`}>
         {/* The icon variant sits beside a city name that is already printed
             (the home heading), so it is the caret alone. */}
         {variant !== "icon" && <LocationPinIcon className="w-4 h-4 shrink-0" />}
@@ -78,7 +78,7 @@ export function CityPicker({ variant = "pill", label, value, onChange, outlined 
           className="fixed inset-x-4 top-4 p-4 text-body font-normal text-[var(--brand-text)] max-h-[calc(100dvh-32px)] overflow-y-auto overscroll-contain rounded-lg shadow-xl z-[90] border border-[var(--brand-border)] bg-[var(--brand-surface)] lg:absolute lg:inset-x-auto lg:right-0 lg:top-full lg:mt-2 lg:w-[320px] lg:max-h-[70dvh]">
           <div className="flex items-center justify-between gap-3 mb-3 lg:hidden">
             <h2 className="text-body font-bold">Choose location</h2>
-            <button type="button" className="min-h-11 px-3 rounded-lg border border-[var(--brand-control-border)]"
+            <button type="button" className="nf-btn-sm min-h-11 px-3 rounded-lg border border-[var(--brand-control-border)]"
               onClick={() => { setOpen(false); trigger.current?.focus(); }}>Close</button>
           </div>
           <LocationSelector value={city} onChange={next => { setCity(next); setOpen(false); trigger.current?.focus(); }} />

@@ -25,7 +25,6 @@ import {
 import {
   DetailStickyCTA,
   DetailStickyShell,
-  STICKY_BAR_HEIGHT_COMPACT,
 } from "@/components/DetailCard";
 import { ClockIcon } from "@/components/EventIcons";
 import { SegmentedControl } from "@/components/SegmentedControl";
@@ -133,7 +132,7 @@ function clampSegment(raw: string, max: number): string {
 /** One number box inside the duration field — no edge of its own, the shell
  *  draws that. `2.5ch` holds two digits and the caret after them. */
 const SEGMENT =
-  "w-[2.5ch] bg-transparent text-center outline-none tabular-nums " +
+  "text-meta w-[2.5ch] bg-transparent text-center outline-none tabular-nums " +
   "text-[var(--brand-text)] placeholder:text-[var(--brand-muted)]";
 
 /**
@@ -195,15 +194,35 @@ function DurationInput({
     };
   }
 
+  /* Phone: two native selects (Gautham, 2026-12-02) — two ~2.5ch segments in
+     one box were too small to tap. "" (unset) shows as 0 / 00, as the
+     placeholders do; a typed value off the 5-minute grid stays selectable. */
+  const hourOptions = Array.from({ length: MAX_DURATION_HOURS }, (_, i) => String(i + 1));
+  const minuteOptions = Array.from({ length: 11 }, (_, i) => String((i + 1) * 5).padStart(2, "0"));
+  if (minutes && !minuteOptions.includes(minutes.padStart(2, "0")) && minutes !== "0" && minutes !== "00") minuteOptions.push(minutes);
+  const selectCls = `${inputCls(hasError)} w-auto min-w-0 flex-1 pl-3 pr-1`;
+
   return (
     <div className="relative" ref={root}>
+      <div className="flex items-center gap-2 sm:hidden">
+        <select aria-label="Duration in hours" value={hours === "0" ? "" : hours} onChange={(e) => onHours(e.target.value)} className={selectCls}>
+          <option value="">0</option>
+          {hourOptions.map((h) => <option key={h} value={h}>{h}</option>)}
+        </select>
+        <span aria-hidden="true" style={{ color: "var(--brand-hint)" }}>h</span>
+        <select aria-label="Duration in minutes" value={minutes === "0" || minutes === "00" ? "" : minutes} onChange={(e) => onMinutes(e.target.value)} className={`${selectCls} ml-1`}>
+          <option value="">00</option>
+          {minuteOptions.map((m) => <option key={m} value={m}>{m}</option>)}
+        </select>
+        <span aria-hidden="true" style={{ color: "var(--brand-hint)" }}>m</span>
+      </div>
       {/* The app's one clock, the same glyph the cards, `/event/[id]` and the
           Start Time box above use, over the shared `GLYPH_POS`/`GLYPH_PAD` so
           the two fields line up. It opens the dial, as Start Time's does. */}
       <span
         aria-hidden="true"
         onClick={openClock}
-        className={`${GLYPH_POS} cursor-pointer`}
+        className={`${GLYPH_POS} cursor-pointer max-sm:hidden`}
         style={{ color: "var(--brand-hint)" }}
       >
         <ClockIcon />
@@ -211,7 +230,7 @@ function DurationInput({
       <div
         onClick={() => { if (hoverCapable()) setOpen(true); }}
         className={
-          `${GLYPH_PAD} w-full px-4 py-3 rounded-lg text-meta transition-colors border-2 flex items-center ` +
+          `${GLYPH_PAD} w-full px-4 py-3 rounded-lg text-meta transition-colors border-2 flex items-center max-sm:hidden ` +
           (hasError
             ? "border-red-400 bg-red-50 focus-within:ring-2 focus-within:ring-red-200"
             : "border-[var(--brand-control-border)] bg-[var(--brand-bg)] text-[var(--brand-text)] focus-within:ring-2 focus-within:ring-[var(--brand-green)]/20 focus-within:border-[var(--brand-green)]")
@@ -311,7 +330,7 @@ function OpenDialogButton({
       onClick={onClick}
       disabled={disabled}
       title={title}
-      className={`w-full py-3 rounded-lg text-small font-bold ${OUTLINE_BUTTON}`}
+      className={`nf-btn-sm w-full py-3 rounded-lg text-small font-bold ${OUTLINE_BUTTON}`}
     >
       {label}
     </button>
@@ -643,10 +662,11 @@ export default function CreateEventPage() {
           of the document and pads nothing itself; without this the Cover image
           section sits underneath it and its two buttons cannot be clicked. Read
           from `STICKY_BAR_HEIGHT_COMPACT` rather than typed, so the day that bar
-          changes height this follows it. */}
+          changes height this follows it. Now `pb-[104px]` (72 + 32) from `sm`;
+          below `sm` the bar is static (`staticBelowSm`) so it is just 32px.
+          ⚠️ Keep 104 in step with that constant. */}
       <div
-        className={`pt-8 max-w-[1536px] mx-auto ${GUTTERS}`}
-        style={{ paddingBottom: STICKY_BAR_HEIGHT_COMPACT + 32 }}
+        className={`pt-5 lg:pt-8 max-w-[1536px] mx-auto ${GUTTERS} pb-8 sm:pb-[104px]`}
       >
         {/* DEV ONLY — the return half of the create ⇄ onboarding round trip, the
             twin of the strip on /organizer/onboarding. The back arrow below
@@ -657,24 +677,24 @@ export default function CreateEventPage() {
 
         {/* Header */}
         <div className="flex items-center gap-4 mb-6">
-          {/* Under the dev bypass this walks to /organizer/onboarding rather than
-              into history, so the two pages can be reviewed as a pair. For a real
-              organiser it stays plain history — they reach this form from the
-              console, and sending them to a setup page they have already
-              completed would be a bug, not a shortcut. */}
+          {/* PARKED 2026-12-01 (Biswajith: no back button beside the title, at any
+              width). Under the dev bypass it walked to /organizer/onboarding
+              rather than into history, so the two pages could be reviewed as a
+              pair; for a real organiser it was plain history.
           <button
             onClick={() =>
               SKIP_ORGANIZER_VERIFICATION
                 ? router.push("/organizer/onboarding")
                 : router.back()
             }
-            className="w-9 h-9 shrink-0 rounded-full flex items-center justify-center transition-colors"
+            className="nf-hit w-9 h-9 shrink-0 rounded-full flex items-center justify-center transition-colors"
             style={{ border: "2px solid var(--brand-control-border)", backgroundColor: "var(--brand-bg)" }}
           >
             <svg className="w-4 h-4" style={{ color: "var(--brand-hint)" }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
             </svg>
           </button>
+          */}
           <div className="min-w-0">
             <h1 className="text-heading font-bold" style={{ color: "var(--brand-text)" }}>Create New Event</h1>
             {/* No legend about the marking any more: the fields say "(required)"
@@ -747,7 +767,7 @@ export default function CreateEventPage() {
                   segments needs ~220px of track before the words touch the
                   edges — three 66.5px labels plus the switch's own 20px of
                   chrome (a 2px border, 4px of inset and two 4px gaps). */}
-              <FormField label="Event Title" required inline width="md" error={fieldErrors.title}>
+              <FormField label="Event Title" required inline stack width="md" error={fieldErrors.title}>
                 <input
                   type="text"
                   value={title}
@@ -767,13 +787,13 @@ export default function CreateEventPage() {
                   branch in `validate()` the same day.** Duration was on this
                   list until it stopped being a menu; a clock can be cleared, so
                   it has a branch now. */}
-              <FormField label="Category" required inline width="xs">
+              <FormField label="Category" required inline stack width="xs">
                 <select value={category} onChange={(e) => setCategory(e.target.value)} className={inputCls(false)}>
                   {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
               </FormField>
 
-              <FormField label="Language" required inline width="xxs">
+              <FormField label="Language" required inline stack width="xxs">
                 <select value={language} onChange={(e) => setLanguage(e.target.value)} className={inputCls(false)}>
                   {LANGUAGES.map((l) => <option key={l} value={l}>{l}</option>)}
                 </select>
@@ -815,7 +835,7 @@ export default function CreateEventPage() {
 
                   `fill` gives the three segments equal widths, which is what
                   keeps a 240px field honest — see the width note above. */}
-              <FormField label="Event Type" required inline width="sm">
+              <FormField label="Event Type" required inline stack width="sm">
                 <SegmentedControl
                   options={EVENT_TYPES}
                   value={eventType}
@@ -852,6 +872,7 @@ export default function CreateEventPage() {
                 label="Organisation Name"
                 required
                 inline
+                stack
                 width="smd"
                 error={fieldErrors.organizationName}
               >
@@ -864,7 +885,7 @@ export default function CreateEventPage() {
                 />
               </FormField>
 
-              <FormField label="Tags / Keywords" optional hint="comma-separated" inline width="sm">
+              <FormField label="Tags / Keywords" optional hint="comma-separated" inline stack width="sm">
                 <input
                   type="text"
                   value={tags}
@@ -874,7 +895,7 @@ export default function CreateEventPage() {
                 />
               </FormField>
 
-              <FormField label="Event Website" optional inline width="sm" error={fieldErrors.eventWebsite}>
+              <FormField label="Event Website" optional inline stack width="sm" error={fieldErrors.eventWebsite}>
                 <input
                   type="url"
                   value={eventWebsite}
@@ -901,6 +922,7 @@ export default function CreateEventPage() {
                   hintBelow
                   required
                   inline
+                  stack
                   error={fieldErrors.description}
                 >
                   <textarea
@@ -921,8 +943,8 @@ export default function CreateEventPage() {
                   "Target Audience" and the first chip. Stacked, the block hugs
                   the wider of the two lines and the chips start beside it. */}
               <div className="sm:col-span-2 lg:w-full">
-                <FormField label="Target Audience" optional hint="select all that apply" inline>
-                  <div className="flex flex-wrap gap-2">
+                <FormField label="Target Audience" optional hint="select all that apply" inline stack>
+                  <div className="flex flex-wrap gap-1.5 sm:gap-2">
                     {TARGET_AUDIENCES.map((a) => (
                       <AudienceChip
                         key={a}
@@ -970,10 +992,6 @@ export default function CreateEventPage() {
                       CITY_OPTIONS at the top. The lookup below still reads the
                       unsorted export, because `CITIES[0]` is this form's
                       declared default. */}
-                  <FormField label="City" required inline width="sm">
-                    <LocationSelector value={city} onChange={next=>{setCity(next);if(next.timezone)setEventTimezone(next.timezone);}}/>
-                  </FormField>
-
                   {/* No `width`, so it asks for 420px and then takes the whole
                       rest of the line: a venue line is a building, a street, a
                       number and a city, and it is the only field on the page
@@ -986,6 +1004,10 @@ export default function CreateEventPage() {
                       placeholder="e.g., Tour & Taxis, Avenue du Port 86C, Brussels"
                       className={inputCls(!!fieldErrors.address)}
                     />
+                  </FormField>
+
+                  <FormField label="City" required inline width="sm">
+                    <LocationSelector value={city} onChange={next=>{setCity(next);if(next.timezone)setEventTimezone(next.timezone);}}/>
                   </FormField>
                 </div>
               )}
@@ -1092,6 +1114,7 @@ export default function CreateEventPage() {
 
               <FormField label="Ticket Price" required inline width="xs" error={fieldErrors.price}>
                 <div className="relative">
+                <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-meta font-medium" style={{ color: "var(--brand-hint)" }}>
                     {currencySymbol(currency)}
                   </span>
@@ -1105,9 +1128,13 @@ export default function CreateEventPage() {
                     className={`${inputCls(!!fieldErrors.price)} pl-8`}
                   />
                 </div>
-                {parseFloat(price) === 0 && (
-                  <p className="text-meta font-medium mt-1" style={{ color: "var(--brand-terracotta)" }}>Free event</p>
-                )}
+                  {/* Tablet: hangs below the input out of flow, so this field is
+                      no taller than Capacity/Currency and the grid row does not
+                      stretch their label rows (which pushed their inputs down). */}
+                  {parseFloat(price) === 0 && (
+                    <p className="text-meta font-medium mt-2 sm:max-lg:mt-1 sm:max-lg:absolute sm:max-lg:left-0 sm:max-lg:top-full" style={{ color: "var(--brand-terracotta)" }}>Free event</p>
+                  )}
+                </div>
               </FormField>
             </div>
 
@@ -1169,7 +1196,8 @@ export default function CreateEventPage() {
 
               ⚠️ The dialogs themselves are mounted AFTER the form, not here —
               see the note there. */}
-          <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+          {/* One row of three on tablet too, laid out as at xl (Gautham, 2026-12-01). */}
+          <div className="grid grid-cols-1 sm:max-lg:grid-cols-3 xl:grid-cols-3 gap-4 lg:gap-6">
 
             {/* ── Agenda (optional) ── */}
             <Section title="Agenda" optional>
@@ -1288,7 +1316,7 @@ export default function CreateEventPage() {
               `ml-auto` because the shell is `justify-between` and a lone child
               lands left. `share` is what makes two of these fit a 320px phone;
               from `sm` up it changes nothing. */}
-          <DetailStickyShell gutters={GUTTERS} compact>
+          <DetailStickyShell gutters={GUTTERS} compact staticBelowSm>
             <div className="ml-auto flex items-center gap-2 sm:gap-4 w-full sm:w-auto">
               <DetailStickyCTA
                 type="submit"
