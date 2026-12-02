@@ -53,6 +53,8 @@ import { TicketIcon, DownloadIcon } from "@/components/organizer/ConsoleIcons";
 
 /** Widened with the type scale — see the note on the Events page's TEMPLATE. */
 const TEMPLATE = "1.7fr 1.7fr 0.9fr 0.8fr 0.9fr 1.1fr 132px";
+/** Column names — the head row, and the card labels below lg. */
+const COLS = ["Attendee", "Contact", "Ticket", "Paid", "Booked", "Status", <span key="a" className="text-right block">Actions</span>];
 
 /** The "no filter" value for the event and ticket-type dropdowns. Not `""` — an
  *  empty string is indistinguishable from a missing param, and `FilterSelect`
@@ -215,15 +217,15 @@ function AttendeesInner() {
   // page — one is fixed by clearing the filter, the other by building an
   // endpoint.
   if (!isLoading && attendees.length === 0) {
-    return isError ? <div role="alert">Attendees could not be loaded. <button className="underline" onClick={()=>void refetch()}>Retry</button></div> : <EmptyState title="No attendees yet" body="Confirmed bookings will appear here." />;
+    return isError ? <div role="alert">Attendees could not be loaded. <button className="nf-hit underline" onClick={()=>void refetch()}>Retry</button></div> : <EmptyState title="No attendees yet" body="Confirmed bookings will appear here." />;
   }
 
   const narrowed = ticket !== ALL || status !== "any";
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div className="flex items-center gap-2 flex-wrap">
+      <div className="nf-tight flex items-center justify-between gap-4 flex-wrap sm:max-lg:flex-nowrap sm:max-lg:gap-2">
+        <div className="flex items-center gap-2 flex-wrap sm:max-lg:flex-nowrap">
           {/* All three filter rows already in memory, so all three WORK — the
               rule in ConsoleUI's FilterSelect note. `align="start"`: these lead
               their row, so the menu grows rightward, under the trigger. */}
@@ -252,7 +254,7 @@ function AttendeesInner() {
             align="start"
           />
         </div>
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap sm:max-lg:flex-nowrap">
           {/* Brand green at rest (Gautham, 2026-09-11) — it was the terracotta
               `accent`, the ink panel's primary, on a page with no ink panel.
               While the door is open it steps back to the outline so the row's
@@ -297,7 +299,7 @@ function AttendeesInner() {
         )
       ) : (
         <>
-          <div className="grid gap-3.5 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-2.5 sm:gap-3.5 grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
             <StatTile label="Confirmed" value={stats.confirmed} sub={`of ${rows.length} booked`} />
             {/* A number, not the em dash the Events page draws: this page DOES
                 record arrivals — on this device, via lib/checkin-store.ts — so
@@ -321,7 +323,7 @@ function AttendeesInner() {
             <TableScroller minWidth={1000}>
               <TableHead
                 template={TEMPLATE}
-                columns={["Attendee", "Contact", "Ticket", "Paid", "Booked", "Status", <span key="a" className="text-right block">Actions</span>]}
+                columns={COLS}
               />
               {rows.map((a) => (
                 <AttendeeRow key={a.id} attendee={a} checkedInAt={checkIns[a.id]} door={door} zone={events.find((e) => e.id === a.eventId)?.timezone} />
@@ -373,7 +375,7 @@ function AttendeeRow({
   ];
 
   return (
-    <TableRow template={TEMPLATE}>
+    <TableRow template={TEMPLATE} labels={COLS}>
       <div className="flex items-center gap-2.5 min-w-0">
         <span
           className="inline-flex items-center justify-center w-9 h-9 rounded-full shrink-0 text-meta font-bold"

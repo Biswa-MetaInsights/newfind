@@ -13,6 +13,7 @@ import { SocialSignIn } from "@/components/SocialSignIn";
 export default function AuthPage() {
   const router = useRouter();
   const setAuth = useAuthStore((s) => s.setAuth);
+  const sessionExpired = useAuthStore((s) => s.sessionExpired);
 
   const [isLogin, setIsLogin] = useState(true);
   const [name, setName] = useState("");
@@ -77,7 +78,7 @@ export default function AuthPage() {
     <div className="relative flex min-h-[100dvh] flex-col" style={{ backgroundColor: "var(--brand-bg)" }}>
       {/* Top bar and panel photo removed 2026-11-17 (Gautham): a page used for ~10 s should be simple
           and reliable. "Back to home" floats top-right; the logo stays the way home. */}
-      <Link href="/" className="absolute right-4 top-4 z-20 inline-flex min-h-11 items-center rounded-lg px-2 text-body font-bold text-[var(--brand-text)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--brand-green)] sm:right-6 lg:right-20">
+      <Link href="/" className="absolute right-4 top-4 z-20 inline-flex min-h-11 items-center rounded-lg px-2 text-body font-bold text-[var(--brand-text)] underline underline-offset-4 decoration-current focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--brand-green)] sm:right-6 lg:right-20">
         Back to home
       </Link>
       <div className="flex flex-1">
@@ -85,7 +86,7 @@ export default function AuthPage() {
         style={{ backgroundColor: "var(--brand-green)", color: "var(--brand-on-green)" }}>
         <div className="relative z-10 max-w-md">
           <Link href="/" aria-label="NewFind — home" className="inline-block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4">
-            <BrandLogo markSize={70} gap={14} className="mb-10" />
+            <BrandLogo markSize={70} gap={14} className="mb-6 lg:mb-10" />
           </Link>
           <h1 className="text-display font-extrabold leading-tight mb-6">
             Unlock Your Next<br />Great Experience.
@@ -97,15 +98,15 @@ export default function AuthPage() {
       </div>
 
       {/* Right panel — auth form */}
-      <div className="flex flex-1 items-center justify-center px-4 sm:px-6 py-12 lg:px-20" style={{ backgroundColor: "var(--brand-bg)" }}>
+      <div className="flex flex-1 items-center justify-center px-4 sm:px-6 py-8 lg:py-12 lg:px-20" style={{ backgroundColor: "var(--brand-bg)" }}>
         <div className="w-full max-w-md">
-          <Link href="/" aria-label="NewFind — home" className="mb-8 inline-flex rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--brand-green)] lg:hidden">
+          <Link href="/" aria-label="NewFind — home" className="mb-5 lg:mb-8 inline-flex rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--brand-green)] lg:hidden">
             <BrandLogo markSize={44} gap={12} style={{ color: "var(--brand-logo)" }} />
           </Link>
           <h2 className="text-heading font-bold text-[var(--brand-text)] mb-3">
             {isLogin ? "Welcome Back" : "Create Account"}
           </h2>
-          <p className="text-[var(--brand-hint)] mb-10">
+          <p className="text-[var(--brand-hint)] mb-6 lg:mb-10">
             {/* PARKED 2026-08-14 (MVP) — the sign-up line read "Join the EventMind
                 community to start your journey." One edit drops both the word
                 community (deferred to Phase 2) and the retired internal brand
@@ -172,18 +173,18 @@ export default function AuthPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full py-3 rounded-lg bg-[var(--brand-green)] text-[var(--brand-on-green)] text-control font-bold
+              className="nf-btn w-full py-3 rounded-lg bg-[var(--brand-green)] text-[var(--brand-on-green)] text-control font-bold
                          hover:bg-[var(--brand-green-hover)] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {isLoading ? "Please wait…" : isLogin ? "Sign In" : "Sign Up"}
             </button>
           </form>
-          {isLogin&&<Link href="/forgot-password" className="block mt-5 text-meta underline">Forgot your password?</Link>}
+          {isLogin&&<Link href="/forgot-password" className="nf-hit block mt-5 text-meta underline">Forgot your password?</Link>}
 
-          <div className="mt-8 text-center">
+          <div className="mt-5 lg:mt-8 text-center">
             <button
               onClick={() => { setIsLogin(!isLogin); setError(null); }}
-              className="text-[var(--brand-hint)] font-semibold hover:text-[var(--brand-green)] transition-colors"
+              className="nf-hit text-[var(--brand-hint)] font-semibold hover:text-[var(--brand-green)] transition-colors"
             >
               {isLogin
                 ? "Don't have an account? Sign Up"
@@ -191,12 +192,13 @@ export default function AuthPage() {
             </button>
           </div>
 
-          <div className="my-8 flex items-center gap-4">
+          <div className="my-5 lg:my-8 flex items-center gap-4">
             <div className="flex-1 h-px bg-[var(--brand-border)]" />
             <span className="text-[var(--brand-hint)] font-semibold text-meta">OR</span>
             <div className="flex-1 h-px bg-[var(--brand-border)]" />
           </div>
 
+          {sessionExpired && <p role="alert" className="mb-4 text-[var(--brand-text)]">Your session has expired. Please sign in again to continue.</p>}
           <SocialSignIn disabled={isLoading} />
         </div>
       </div>
@@ -206,13 +208,14 @@ export default function AuthPage() {
 }
 
 const inputCls =
-  "w-full text-control px-4 py-3 rounded-lg border border-[var(--brand-border)] bg-[var(--brand-bg)] text-[var(--brand-text)] " +
+  "nf-input w-full text-control px-4 py-3 rounded-lg border border-[var(--brand-border)] bg-[var(--brand-bg)] text-[var(--brand-text)] " +
   "placeholder:text-[var(--brand-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-green)]/30 " +
   "focus:border-[var(--brand-green)] transition-colors";
 
 function Field({ label, htmlFor, children }: { label: string; htmlFor: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-2">
+    // Label beside its input at every width (Biswajith, 2026-12-01).
+    <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-3">
       <label htmlFor={htmlFor} className="text-meta font-bold text-[var(--brand-text)]">{label}</label>
       {children}
     </div>

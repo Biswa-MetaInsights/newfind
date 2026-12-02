@@ -107,7 +107,7 @@ export function ConsoleSidebar({ badges = {} }: { badges?: NavBadges }) {
           borderBottom: "1px solid var(--brand-nav-border)",
         }}
       >
-        <div className="flex gap-1.5 overflow-x-auto scrollbar-hide px-4 py-2.5">
+        <div className="flex gap-1.5 overflow-x-auto scrollbar-hide px-4 py-2.5 max-sm:grid max-sm:grid-cols-3 max-sm:overflow-visible">
           {CONSOLE_NAV.map((s) => (
             <StripItem key={s.href} section={s} active={isActive(pathname, s.href)} badge={badges[s.href]} />
           ))}
@@ -173,7 +173,7 @@ function StripItem({ section, active, badge }: { section: ConsoleSection; active
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className="flex items-center gap-2 rounded-lg px-3 py-2 text-small whitespace-nowrap shrink-0"
+      className="nf-hit flex items-center gap-2 rounded-lg px-3 py-2 text-small whitespace-nowrap shrink-0 max-sm:justify-center max-sm:min-w-0"
       style={{
         backgroundColor: active ? "var(--brand-green)" : "transparent",
         color: active ? "var(--brand-on-green)" : "var(--brand-hint)",
@@ -181,7 +181,7 @@ function StripItem({ section, active, badge }: { section: ConsoleSection; active
       }}
     >
       <Icon className="w-4 h-4 shrink-0" />
-      {label}
+      <span className="truncate">{label}</span>
       {typeof badge === "number" && badge > 0 && <Badge active={active}>{badge}</Badge>}
     </Link>
   );

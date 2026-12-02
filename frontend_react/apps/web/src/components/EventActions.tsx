@@ -65,7 +65,7 @@ const TONE_FG: Record<Tone, string> = { green: GREEN, terracotta: BRAND.terracot
 // second `transition-colors` — both set `transition-property`, and Tailwind v4
 // does not resolve conflicting utilities by string order (same trap CLAUDE.md
 // documents on breakpoints). One utility, both properties.
-const BTN = 'rounded-full flex items-center justify-center transition-[border-color,transform] active:scale-90 disabled:cursor-not-allowed'
+const BTN = 'nf-hit nf-round rounded-full flex items-center justify-center transition-[border-color,transform] active:scale-90 disabled:cursor-not-allowed'
 const PILL = 'text-small font-semibold px-2 py-0.5 rounded-lg whitespace-nowrap'
 
 /**
@@ -135,7 +135,8 @@ const LABEL_POS: Record<LabelSide, string> = {
  * same trap on breakpoints).
  */
 export const HERO_CONTROL =
-  'text-body font-bold leading-[22px] whitespace-nowrap transition-colors'
+  // Compact below lg (12px / 13px type, 30px / 34px tall); the 14px-body, 48px laptop size from lg.
+  'text-meta sm:text-small lg:text-body font-bold leading-[18px] sm:leading-5 lg:leading-[22px] whitespace-nowrap transition-colors'
 
 /**
  * THE edge every control in that row wears — the round ones, the status chip,

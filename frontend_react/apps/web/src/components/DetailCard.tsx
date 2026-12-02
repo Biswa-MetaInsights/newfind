@@ -28,7 +28,7 @@ export const ON_GREEN_MUTED = "color-mix(in srgb, var(--brand-on-green) 70%, tra
 export const DETAIL_ICON = "w-[22px] h-[22px] shrink-0";
 
 /** Horizontal padding shared by the header and the body, so they line up. */
-const PAD_X = "px-5 sm:px-8";
+const PAD_X = "px-4 lg:px-8";
 
 // ── Shell ────────────────────────────────────────────────────────────────────
 
@@ -75,7 +75,7 @@ export function DetailCardHeader({
   verified?: boolean;
 }) {
   return (
-    <div className={`${PAD_X} pt-7 pb-8`} style={{ backgroundColor: GREEN }}>
+    <div className={`${PAD_X} pt-7 pb-5 lg:pb-8`} style={{ backgroundColor: GREEN }}>
       <p className="text-meta font-bold tracking-[0.08em] mb-3" style={{ color: ON_GREEN_MUTED }}>
         {eyebrow}
       </p>
@@ -245,7 +245,7 @@ export function DetailCTA({
   // ⚠️ `py-[10px]` on the outline, not `py-3`. Its 2px border is inside the box,
   // so 10 + 2 lands on exactly the solid button's 12px — the two are the same
   // height when stacked. Change one of these numbers and change the other.
-  const cls = `block w-full mt-5 ${
+  const cls = `${solid ? "nf-btn" : "nf-btn-sm"} block w-full mt-5 ${
     solid ? "py-3" : "py-[10px]"
   } rounded-lg text-control font-bold text-center transition-colors disabled:opacity-60 disabled:cursor-not-allowed`;
   // Inline, and hovered from JS, because that is what this file already does for
@@ -346,16 +346,24 @@ export const STICKY_BAR_HEIGHT_COMPACT = 72;
 export function DetailStickyShell({
   gutters,
   compact = false,
+  staticBelowSm = false,
   children,
 }: {
   /** The page's GUTTERS class — passed in so this file needs no layout import. */
   gutters: string;
   compact?: boolean;
+  /** Below 640 the bar is NOT fixed: it sits in the document flow under the form
+   *  (`mt-6`, its own gutters dropped because the host already pads). From `sm`
+   *  up it is the fixed bar it always was. The host must then not reserve the
+   *  bar's height below `sm`. */
+  staticBelowSm?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <div
-      className={`fixed bottom-0 left-0 right-0 flex items-center justify-between gap-3 sm:gap-4 bg-[var(--brand-bg)] z-30 ${gutters}`}
+      className={`fixed bottom-0 left-0 right-0 flex items-center justify-between gap-3 sm:gap-4 bg-[var(--brand-bg)] z-30 ${gutters} ${
+        staticBelowSm ? "max-sm:static max-sm:mt-6 max-sm:px-0" : ""
+      }`}
       style={{
         height: compact ? STICKY_BAR_HEIGHT_COMPACT : STICKY_BAR_HEIGHT,
         borderTop: compact
@@ -416,7 +424,7 @@ export function DetailStickyCTA({
   compact?: boolean;
 }) {
   const cls =
-    "inline-flex items-center justify-center rounded-lg text-control " +
+    "nf-btn inline-flex items-center justify-center rounded-lg text-control " +
     "font-bold text-[var(--brand-on-green)] transition-colors whitespace-nowrap " +
     "disabled:opacity-60 disabled:cursor-not-allowed " +
     (compact ? "h-12 " : "py-3 ") +

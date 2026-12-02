@@ -82,7 +82,7 @@ export default function ConsoleLayout({ children }: { children: React.ReactNode 
     return (
       <div className="min-h-screen" style={{ backgroundColor: "var(--brand-bg)" }}>
         <Navbar />
-        <main className={`${GUTTERS} py-12`}>
+        <main className={`${GUTTERS} py-8 lg:py-12`}>
           <div className="mx-auto" style={{ maxWidth: 720 }}>
             <EmptyState
               title="The organiser console is for organisers"
@@ -112,10 +112,13 @@ export default function ConsoleLayout({ children }: { children: React.ReactNode 
         <ConsoleSidebar badges={{ "/organizer/events": events.length }} />
 
         <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-7 lg:py-8">
-          <div className="mx-auto flex flex-col gap-6" style={{ maxWidth: PAGE_MAX_WIDTH }}>
+          <div className="mx-auto flex flex-col gap-4 lg:gap-6" style={{ maxWidth: PAGE_MAX_WIDTH }}>
             {/* ── Page header ── */}
-            <header className="flex items-end justify-between gap-5 flex-wrap">
-              <div className="min-w-0">
+            {/* Tablet: one row, search pinned top-right at a fixed 240px on every
+                console section; the description wraps beside it instead of
+                pushing the search to its own row. */}
+            <header className="flex items-end justify-between gap-4 lg:gap-5 flex-wrap sm:max-lg:flex-nowrap sm:max-lg:items-start">
+              <div className="min-w-0 sm:max-lg:flex-1">
                 {/* ⚠️ NO DATE LINE ABOVE THE HEADING (Gautham, 2026-09-11). A
                     "Friday 11 September" eyebrow used to sit here, on every
                     console section. It went: the person reading the console
@@ -129,8 +132,8 @@ export default function ConsoleLayout({ children }: { children: React.ReactNode 
                     tracking-[-0.01em]` — near enough to the public heading to
                     look like a mistake rather than a difference. */}
                 <h1
-                  className="font-extrabold tracking-[-0.5px]"
-                  style={{ fontSize: "clamp(22px, 3vw, 28px)", color: "var(--brand-text)" }}
+                  className="text-page font-extrabold tracking-[-0.5px]"
+                  style={{ color: "var(--brand-text)" }}
                 >
                   {title}
                 </h1>
@@ -144,13 +147,13 @@ export default function ConsoleLayout({ children }: { children: React.ReactNode 
                 )}
               </div>
 
-              <div className="flex items-center gap-2.5 flex-wrap">
+              <div className="flex items-center gap-2.5 flex-wrap sm:max-lg:shrink-0">
                 {/* Inert until there is an organiser-scoped search endpoint —
                     a box that swallows a query is worse than one that says it
                     is not ready. Disabled, not hidden, so the header keeps its
                     designed shape. */}
                 <div
-                  className="hidden sm:flex items-center gap-2 rounded-lg px-3.5 py-2.5 min-w-[296px]"
+                  className="hidden sm:flex items-center gap-2 rounded-lg px-3.5 py-2.5 min-w-[296px] sm:max-lg:min-w-0 sm:max-lg:w-[240px]"
                   style={{
                     backgroundColor: "var(--brand-surface)",
                     /* Brand black, not the pale nav-border grey (Gautham,

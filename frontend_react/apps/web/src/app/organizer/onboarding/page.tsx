@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { organizerApi } from "@eventmind/api";
+import { organizerApi, isAxiosError } from "@eventmind/api";
 import { useAuthStore } from "@eventmind/store";
 import { Navbar } from "@/components/navbar/Navbar";
 import {
@@ -64,7 +64,7 @@ const normaliseAccount = (v: string) => v.replace(/[\s-]/g, "");
 function subFromToken(token: string | null): string {
   if (!token) return "";
   try {
-    const payload = JSON.parse(atob(token.split(".")[1]));
+    const payload = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
     return payload.sub ?? "";
   } catch {
     return "";
@@ -122,11 +122,11 @@ export default function OrganizerOnboardingPage() {
       errors.companyWebsite = "Website must start with http:// or https://";
     if (!country) errors.country = "Please select a country.";
     if (registrationNumber.trim().length < 3) errors.registrationNumber = `${selectedCountry.regLabel} is required.`;
-    if (bankName.trim().length < 2) errors.bankName = "Bank name is required.";
+    if (bankName.trim() && bankName.trim().length < 2) errors.bankName = "Bank name is required.";
     /* 6–34 is the world's range: 34 is the IBAN maximum, and no domestic account
        number anywhere is shorter than six. Anything outside it is a typo rather
        than an unusual country. */
-    if (!/^[A-Za-z0-9]{6,34}$/.test(normaliseAccount(bankAccountNumber)))
+    if (bankAccountNumber.trim() && !/^[A-Za-z0-9]{6,34}$/.test(normaliseAccount(bankAccountNumber)))
       errors.bankAccountNumber = "Enter a valid account number or IBAN.";
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
@@ -153,8 +153,9 @@ export default function OrganizerOnboardingPage() {
       });
       setSuccess(true);
       setTimeout(() => router.push("/organizer/create"), 1500);
-    } catch {
-      setError("Failed to submit. Please check your details and try again.");
+    } catch (cause) {
+      const detail = isAxiosError(cause) ? cause.response?.data?.detail : undefined;
+      setError(typeof detail === "string" ? detail : "Unable to save your organiser details. Please try again. Bank details are optional.");
     } finally {
       setIsSubmitting(false);
     }
@@ -169,7 +170,7 @@ export default function OrganizerOnboardingPage() {
           card is not painted over by the bar. Both reasons are written up on
           `/organizer/create`; this page only follows. */}
       <div
-        className={`pt-8 max-w-[1536px] mx-auto ${GUTTERS}`}
+        className={`pt-5 lg:pt-8 max-w-[1536px] mx-auto ${GUTTERS}`}
         style={{ paddingBottom: STICKY_BAR_HEIGHT + 32 }}
       >
         {/* DEV ONLY — the forward half of the create ⇄ onboarding round trip.
@@ -181,16 +182,18 @@ export default function OrganizerOnboardingPage() {
             the door to the create page, and a real first-time organiser arrives
             from the console's empty state, which is where back should go. */}
         <div className="flex items-center gap-4 mb-6">
+          {/* PARKED 2026-12-01 — the back button, now removed on every device
+              (Gautham; phone and tablet already hid it).
           <button
             type="button"
             onClick={() => router.back()}
-            className="w-9 h-9 shrink-0 rounded-full flex items-center justify-center transition-colors"
+            className="hidden lg:flex w-9 h-9 shrink-0 rounded-full items-center justify-center transition-colors"
             style={{ border: "2px solid var(--brand-control-border)", backgroundColor: "var(--brand-bg)" }}
           >
             <svg className="w-4 h-4" style={{ color: "var(--brand-hint)" }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
             </svg>
-          </button>
+          </button> */}
           <div className="min-w-0">
             <h1 className="text-heading font-bold" style={{ color: "var(--brand-text)" }}>Set up your organisation</h1>
             <p className="text-body" style={{ color: "var(--brand-hint)" }}>
@@ -208,7 +211,7 @@ export default function OrganizerOnboardingPage() {
               {/* `smd`, the step the create page's Organisation Name set for a
                   name people type in full — `sm` reads tight and `md` is a
                   title's width. */}
-              <FormField label="Full Name" required inline width="smd" error={fieldErrors.fullName}>
+              <FormField label="Full Name" required inline narrowLabel width="smd" error={fieldErrors.fullName}>
                 <input
                   type="text"
                   value={fullName}
@@ -218,7 +221,7 @@ export default function OrganizerOnboardingPage() {
                 />
               </FormField>
 
-              <FormField label="Email" required inline width="smd" error={fieldErrors.contactEmail}>
+              <FormField label="Email" required inline narrowLabel width="smd" error={fieldErrors.contactEmail}>
                 <input
                   type="email"
                   value={contactEmail}
@@ -241,7 +244,7 @@ export default function OrganizerOnboardingPage() {
                   and website and be left holding "42 Innovation Street,
                   Brussels 1000" through ~300px. */}
               <div className={`sm:col-span-2 lg:w-full ${row()}`}>
-                <FormField label="Name" required inline width="smd" error={fieldErrors.companyName}>
+                <FormField label="Name" required inline narrowLabel width="smd" error={fieldErrors.companyName}>
                   <input
                     type="text"
                     value={companyName}
@@ -251,7 +254,7 @@ export default function OrganizerOnboardingPage() {
                   />
                 </FormField>
 
-                <FormField label="Address" required inline error={fieldErrors.companyAddress}>
+                <FormField label="Address" required inline stack error={fieldErrors.companyAddress}>
                   <input
                     type="text"
                     value={companyAddress}
@@ -265,7 +268,7 @@ export default function OrganizerOnboardingPage() {
               {/* `smd` rather than the URL step: a company email is typed in
                   full and "firstname.lastname@company.com" is ~210px in Roboto
                   15, which is the whole of `sm`'s interior. */}
-              <FormField label="Email" required inline width="smd" error={fieldErrors.companyEmail}>
+              <FormField label="Email" required inline narrowLabel width="smd" error={fieldErrors.companyEmail}>
                 <input
                   type="email"
                   value={companyEmail}
@@ -276,7 +279,7 @@ export default function OrganizerOnboardingPage() {
               </FormField>
 
               {/* `sm`, the create page's Event Website step. */}
-              <FormField label="Website" optional inline width="sm" error={fieldErrors.companyWebsite}>
+              <FormField label="Website" optional inline narrowLabel width="sm" error={fieldErrors.companyWebsite}>
                 <input
                   type="url"
                   value={companyWebsite}
@@ -290,7 +293,7 @@ export default function OrganizerOnboardingPage() {
                   the create page's rule for a menu: it opens on Belgium and
                   cannot be submitted blank, so the mark is enforced by the
                   control. `sm` clears "United Kingdom", the longest name here. */}
-              <FormField label="Country of Registration" required inline width="sm" error={fieldErrors.country}>
+              <FormField label="Country of Registration" required inline narrowLabel width="sm" error={fieldErrors.country}>
                 <select
                   value={country}
                   onChange={(e) => { setCountry(e.target.value); setRegistrationNumber(""); }}
@@ -306,7 +309,7 @@ export default function OrganizerOnboardingPage() {
                   (Australian Business Number)", wraps inside `FormField`'s 240px
                   label cap rather than pushing the input off the row. `sm`
                   holds the longest placeholder, India's 21-character CIN. */}
-              <FormField label={selectedCountry.regLabel} required inline width="sm" error={fieldErrors.registrationNumber}>
+              <FormField label={selectedCountry.regLabel} required inline narrowLabel width="sm" error={fieldErrors.registrationNumber}>
                 <input
                   type="text"
                   value={registrationNumber}
@@ -316,16 +319,8 @@ export default function OrganizerOnboardingPage() {
                 />
               </FormField>
 
-              {/* ── Payout details ──
-                  Where ticket revenue lands. Marked "(required)" because an
-                  organiser with no account on file cannot be paid for a paid
-                  event, and this form is the one time we ask.
-
-                  `sm` for both: a bank name's longest realistic form here is
-                  "State Bank of India" and an IBAN is 34 characters at its
-                  longest, which is ~230px in Roboto 15 — both inside the step
-                  that already holds the registration number beside them. */}
-              <FormField label="Bank Name" required inline width="sm" error={fieldErrors.bankName}>
+              {/* Payout details are optional during organiser registration. */}
+              <FormField label="Bank Name" optional inline narrowLabel width="sm" error={fieldErrors.bankName}>
                 <input
                   type="text"
                   value={bankName}
@@ -340,7 +335,7 @@ export default function OrganizerOnboardingPage() {
               {/* Not `inputMode="numeric"`: an IBAN opens with two letters, so a
                   numeric keypad would lock half the world out of its own
                   account number. */}
-              <FormField label="Account Number" required inline width="sm" error={fieldErrors.bankAccountNumber}>
+              <FormField label="Account Number" optional inline stack width="sm" error={fieldErrors.bankAccountNumber}>
                 <input
                   type="text"
                   value={bankAccountNumber}

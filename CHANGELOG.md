@@ -1,3 +1,15 @@
+## 2026-12-01
+
+- Compact phone/tablet render below 1024px: smaller type scale (12px floor), compact spacing, `nf-btn`/`nf-btn-sm`/`nf-input`/`nf-hit` control sizes with 44px tap areas; laptop render unchanged.
+
+## 2026-11-27
+
+- Recover expired frontend sessions, handle protected API 401 responses, decode organiser JWT subjects as base64url, and label optional bank fields clearly.
+
+# Recovery — 2026-11-16
+
+- Restore tested frontend API/auth and mobile fixes on main while preserving privacy and terms pages; backend unchanged.
+
 # NewFind — Changelog
 
 > **One short line per meaningful change** — a feature landing, a decision, a revert. Newest first.

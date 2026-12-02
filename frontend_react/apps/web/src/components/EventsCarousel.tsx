@@ -101,7 +101,7 @@ const TOUCH_REVEAL = 'opacity-0 [@media(pointer:coarse)]:opacity-100'
 // THE card grid — 1-up below sm, 2-up to xl, 4-up from xl. Exported so every
 // surface that lays out EventCardItems (/dashboard's three list tabs) sits on
 // the same columns as home; a card is "the same size" only if its grid is too.
-export const CARD_GRID = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5'
+export const CARD_GRID = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-5'
 
 // Keyed to CARD_GRID's breakpoints: 1-up below sm (px-4 gutters), 2-up to lg,
 // 3-up to xl, 4-up from xl, capped at 311px by the home page's 1400px column.
@@ -120,32 +120,20 @@ const ONLINE_TABS_WITH_SUGGESTED = [ONLINE_FILTER_TABS[0], SUGGESTED_TAB, ...ONL
 // blocks on one silhouette with a "change both together" note; this is the
 // "one control = one component" rule applied, so they cannot drift.
 //
-// Two renders. The tab ROW is for a wide screen driven by a mouse; everything
-// else gets the DROPDOWN (Biswajith, 2026-09-07: "only when the screen is too
-// small, and touch is needed — starting from tablet"). Concretely:
-//   · `lg` (1024px) and up WITH a fine pointer — the tab row exactly as it
-//     was: `rounded-lg`, 20px semibold, 2px border on BOTH states, green fill
-//     when picked. Same silhouette as the card's "View details" CTA and the
-//     console's `Tabs` — move the three together (CLAUDE.md, Shape).
-//   · below lg, OR any device whose primary pointer is a finger — a NATIVE
-//     <select> wearing the picked tab's silhouette. Six tabs at this size are
-//     ~670px wide, so on a phone the row only fit by scrolling sideways, and a
-//     hidden-scrollbar row does not advertise that it scrolls — "Music" and
-//     "Food" were simply unreachable to anyone who didn't guess. A native
-//     select opens the OS picker sheet on touch, which is the most reliable
-//     dropdown a phone or tablet has; /explore's city and sort controls set the
-//     precedent for a native select on a public page, and globals.css already
-//     themes its <option> rows. `appearance-none` drops the browser's own
-//     arrow so the caret matches the console's `FilterSelect`; the caret is
-//     `pointer-events-none` so a tap on it still opens the select underneath.
-//
-// ⚠️ Both renders gate on the SAME stacked variant, `lg:[@media(pointer:fine)]`,
-// so they are complementary by construction. Do not rewrite it as `lg:flex`
-// plus a separate `[@media(pointer:coarse)]:hidden`: this build emits
-// arbitrary media variants BEFORE the built-in screens (CLAUDE.md,
-// Responsiveness), so the `lg:` rule would win on an iPad in landscape and
-// both controls would render. The `pointer` query, not a width, is what
-// catches that iPad — it is exactly 1024px wide.
+// Two renders, split by WIDTH only (Gautham, 2026-12-01; was "below lg or on
+// touch → dropdown"):
+//   · `sm` (640px) and up — the tab row: `rounded-lg`, 20px semibold, 2px
+//     border on BOTH states, green fill when picked. Same silhouette as the
+//     card's "View details" CTA and the console's `Tabs` — move the three
+//     together (CLAUDE.md, Shape). Six tabs are ~670px, so they fit a tablet.
+//   · phones — FilterDropdown: a NATIVE <select> wearing the picked tab's
+//     silhouette, placed right of the section title. On a phone the row only
+//     fit by scrolling sideways with no hint, so "Music" and "Food" were
+//     unreachable. A native select opens the OS picker sheet; `appearance-none`
+//     drops the browser arrow so the caret matches the console's
+//     `FilterSelect`, and the caret is `pointer-events-none`.
+// `hidden sm:block` / `sm:hidden` are built-in screens, so they cannot both
+// render at any width.
 function FilterTabs({
   tabs,
   active,
@@ -158,10 +146,11 @@ function FilterTabs({
   /** What the row filters — announced to screen readers, never drawn. */
   label: string
 }) {
+  // Tablet and laptop: the tab row (Gautham, 2026-12-01: tablets match laptop).
+  // Phone: FilterDropdown, rendered in the section header instead.
   return (
-    <div className="px-4 sm:px-6 lg:px-12 mb-5">
-      {/* lg+ with a mouse: the tab row */}
-      <div className="hidden lg:[@media(pointer:fine)]:flex gap-2 overflow-x-auto scrollbar-hide pb-0.5" role="group" aria-label={label}>
+    <div className="hidden sm:block px-4 sm:px-6 lg:px-12 mb-5">
+      <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-0.5" role="group" aria-label={label}>
         {tabs.map((tab) => {
           const on = tab === active
           return (
@@ -169,7 +158,7 @@ function FilterTabs({
               key={tab}
               onClick={() => onChange(tab)}
               aria-pressed={on}
-              className="flex-none px-4 py-1.5 rounded-lg text-control font-semibold whitespace-nowrap transition-all duration-150"
+              className="nf-hit flex-none px-4 py-1.5 rounded-lg text-control font-semibold whitespace-nowrap transition-all duration-150"
               style={
                 on
                   ? { backgroundColor: GREEN, color: ON_GREEN, border: `2px solid ${GREEN}` }
@@ -181,16 +170,31 @@ function FilterTabs({
           )
         })}
       </div>
+    </div>
+  )
+}
 
-      {/* below lg, or on touch: the dropdown. `leading-normal` pins the select's
-          line box to the buttons' 1.5, so the control is the same 46px tall as
-          a tab. */}
-      <div className="relative inline-flex lg:[@media(pointer:fine)]:hidden">
+/** Phone only: FilterTabs as a native select in the tab's silhouette, sitting
+ *  right of the section title. `leading-normal` pins the select's line box to
+ *  the buttons' 1.5, so it is the same height as a tab. */
+function FilterDropdown({
+  tabs,
+  active,
+  onChange,
+  label,
+}: {
+  tabs: readonly string[]
+  active: string
+  onChange: (tab: string) => void
+  label: string
+}) {
+  return (
+      <div className="relative inline-flex shrink-0 sm:hidden">
         <select
           aria-label={label}
           value={active}
           onChange={(e) => onChange(e.target.value)}
-          className="appearance-none pl-4 pr-11 py-1.5 rounded-lg text-control leading-normal font-semibold cursor-pointer focus:outline-none"
+          className="nf-input appearance-none pl-3 pr-8 py-1.5 rounded-lg text-control leading-normal font-semibold cursor-pointer focus:outline-none"
           style={{ backgroundColor: GREEN, color: ON_GREEN, border: `2px solid ${GREEN}` }}
         >
           {tabs.map((tab) => (
@@ -199,14 +203,13 @@ function FilterTabs({
         </select>
         <svg
           aria-hidden="true"
-          className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4"
+          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4"
           style={{ color: ON_GREEN }}
           fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}
         >
           <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
         </svg>
       </div>
-    </div>
   )
 }
 
@@ -276,7 +279,7 @@ function EditLocationButton() {
 /** The CTA every card carries by default — exported so a caller filling the
  *  `action` slot can put a differently-labelled button in the SAME silhouette
  *  (the dashboard's Remove / Manage / Join Chat). Colours are the caller's. */
-export const CARD_CTA = 'shrink-0 px-4 py-1.5 rounded-lg text-control font-bold transition-all duration-150 active:scale-[0.98]'
+export const CARD_CTA = 'nf-btn-sm shrink-0 px-4 py-1.5 rounded-lg text-control font-bold transition-all duration-150 active:scale-[0.98]'
 
 /**
  * THE event card — home, /explore, the /event/[id] rail AND /dashboard's three
@@ -333,7 +336,7 @@ export function EventCardItem({
     >
       {/* Image — or whatever the caller put in the picture slot, at the same
           aspect so the card keeps its height. */}
-      <div className={['relative w-full aspect-video overflow-hidden', event.isSoldOut ? 'grayscale opacity-60' : ''].join(' ')}>
+      <div className={['relative w-full aspect-[2/1] sm:aspect-video overflow-hidden', event.isSoldOut ? 'grayscale opacity-60' : ''].join(' ')}>
         {media ?? (
           <>
             <Image
@@ -370,7 +373,7 @@ export function EventCardItem({
         {/* Date + venue. Each glyph is bound tight to its own label (gap-[3px]) and the
             pairs are spaced apart (gap-3.5), so the row reads as three fields
             rather than six evenly-spaced things. */}
-        <div className="flex items-center gap-3.5 min-w-0 max-sm:flex-wrap">
+        <div className="flex items-center gap-3.5 min-w-0">
           <span className="flex items-center gap-[3px] shrink-0">
             <CalendarIcon color={TEXT} />
             <span className="text-body" style={{ color: TEXT }}>
@@ -384,7 +387,7 @@ export function EventCardItem({
             </span>
           </span>
           {event.venue && (
-            <span className="flex items-center gap-[3px] min-w-0">
+            <span className="flex items-center gap-[3px] min-w-0 flex-1">
               <LocationPinIcon color={TEXT} />
               <span className="text-body truncate min-w-0" style={{ color: TEXT }}>
                 {event.venue}
@@ -459,7 +462,7 @@ function OnlineEventCard({
       }}
     >
       {/* Image */}
-      <div className={['relative w-full aspect-video overflow-hidden', event.isSoldOut ? 'grayscale opacity-60' : ''].join(' ')}>
+      <div className={['relative w-full aspect-[2/1] sm:aspect-video overflow-hidden', event.isSoldOut ? 'grayscale opacity-60' : ''].join(' ')}>
         <Image
           src={event.imageUrl}
           alt={event.title}
@@ -491,7 +494,7 @@ function OnlineEventCard({
         </h3>
 
         {/* Date, time + venue in one row — same glyph/label pairing as EventCardItem */}
-        <div className="flex items-center gap-3.5 min-w-0 max-sm:flex-wrap">
+        <div className="flex items-center gap-3.5 min-w-0">
           <span className="flex items-center gap-[3px] shrink-0">
             <CalendarIcon color={TEXT} />
             <span className="text-body" style={{ color: TEXT }}>
@@ -505,7 +508,7 @@ function OnlineEventCard({
             </span>
           </span>
           {event.venue && (
-            <span className="flex items-center gap-[3px] min-w-0">
+            <span className="flex items-center gap-[3px] min-w-0 flex-1">
               <VideoCallIcon color={TEXT} />
               <span className="text-body truncate min-w-0" style={{ color: TEXT }}>
                 {event.venue}
@@ -532,7 +535,7 @@ function OnlineEventCard({
             onClick={(e) => { e.preventDefault(); e.stopPropagation(); onBookNow?.(event.id) }}
             aria-label={`View details for ${event.title}`}
             disabled={event.isSoldOut}
-            className="shrink-0 px-4 py-1.5 rounded-lg text-control font-bold transition-all duration-150 active:scale-[0.98]"
+            className="nf-btn-sm shrink-0 px-4 py-1.5 rounded-lg text-control font-bold transition-all duration-150 active:scale-[0.98]"
             style={{
               backgroundColor: event.isSoldOut ? MUTED_FILL : GREEN,
               color: ON_GREEN,
@@ -585,16 +588,17 @@ function OnlineEventsRow({
   const visibleOnlineEvents = showSeeAll ? filteredOnline.slice(0, GRID_LIMIT - 1) : filteredOnline
 
   return (
-    <section aria-label="Online Events" className="pb-10">
+    <section aria-label="Online Events" className="pb-6 lg:pb-10">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 sm:px-6 lg:px-12 mb-4">
-        <h2 className="font-extrabold tracking-[-0.5px]" style={{ fontSize: "clamp(20px, 3vw, 26px)", color: TEXT }}>
+      <div className="flex items-center justify-between max-sm:gap-3 px-4 sm:px-6 lg:px-12 mb-4">
+        <h2 className="text-section font-extrabold tracking-[-0.5px]" style={{ color: TEXT }}>
           Online Events
         </h2>
+        <FilterDropdown tabs={tabs} active={activeTab} onChange={setActiveTab} label="Filter online events" />
         <Link
           href={seeAllHref}
           aria-label="View all online events"
-          className="hidden sm:flex items-center gap-1.5 text-body font-semibold transition-opacity hover:opacity-70"
+          className="nf-hit hidden sm:flex items-center gap-1.5 text-body font-semibold transition-opacity hover:opacity-70"
           style={{ color: GREEN }}
         >
           View all
@@ -604,29 +608,28 @@ function OnlineEventsRow({
         </Link>
       </div>
 
-      {/* Filter tabs — tab row on a wide mouse-driven screen, dropdown below lg
-          or on touch (see FilterTabs) */}
+      {/* Filter tabs — tab row from sm; phones get FilterDropdown in the header */}
       <FilterTabs tabs={tabs} active={activeTab} onChange={setActiveTab} label="Filter online events" />
 
       <div className="px-4 sm:px-6 lg:px-12 pb-3">
         {isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-5">
             {Array.from({ length: GRID_LIMIT }).map((_, i) => (
               <div key={i} className={lgTrim(true, i, GRID_LIMIT)}><SkeletonCard /></div>
             ))}
           </div>
         ) : onlineEvents.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-14 gap-3" style={{ color: MUTED }}>
+          <div className="flex flex-col items-center justify-center py-9 lg:py-14 gap-3" style={{ color: MUTED }}>
             <VideoCallIcon color={MUTED} />
             <p className="text-body">No online events right now. Check back soon.</p>
           </div>
         ) : filteredOnline.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-14 gap-3" style={{ color: MUTED }}>
+          <div className="flex flex-col items-center justify-center py-9 lg:py-14 gap-3" style={{ color: MUTED }}>
             <VideoCallIcon color={MUTED} />
             <p className="text-body">No online events in this category yet.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-5">
             {visibleOnlineEvents.map((event, i) => (
               <div key={event.id} className={lgTrim(showSeeAll, i, visibleOnlineEvents.length)}>
                 <OnlineEventCard event={event} onBookNow={onBookNow} />
@@ -657,7 +660,7 @@ function SeeAllTile({ events, href }: { events: CarouselEvent[]; href: string })
       aria-label="View all events"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className="rounded-lg flex flex-col items-center justify-center gap-5"
+      className="rounded-lg flex flex-col items-center justify-center gap-4 lg:gap-5"
       style={{
         backgroundColor: tileBg,
         // Borderless at rest, exactly like EventCardItem — this tile IS a card in
@@ -775,12 +778,12 @@ export function EventsCarousel({
     : filteredEvents
 
   return (
-    <section aria-label={`Happening in ${location}`} className="py-8">
+    <section aria-label={`Happening in ${location}`} className="py-5 lg:py-8">
 
       {/* ── Section header ── */}
-      <div className="flex items-center justify-between px-4 sm:px-6 lg:px-12 mb-5">
+      <div className="flex items-center justify-between max-sm:gap-3 px-4 sm:px-6 lg:px-12 mb-5">
         <div className="flex min-w-0 items-center">
-          <h2 className={`font-extrabold tracking-[-0.5px] ${locationSlot ? "mr-[0.25em]" : ""}`} style={{ fontSize: "clamp(20px, 3vw, 26px)", color: TEXT }}>
+          <h2 className={`text-section font-extrabold tracking-[-0.5px] ${locationSlot ? "mr-[0.25em]" : ""}`} style={{ color: TEXT }}>
             Happening in{' '}
             {/* With a locationSlot the picker's own trigger prints the city (so the name
                 opens it too); without one the name is plain text beside EditLocationButton. */}
@@ -791,14 +794,14 @@ export function EventsCarousel({
           {/* The picker is a sibling of the heading, not inside it: its dropdown
               would otherwise inherit the heading's large extrabold type. The city
               name above keeps the title style; the control and menu stay ordinary. */}
-          <span className="relative inline-flex items-center font-extrabold" style={{ fontSize: "clamp(20px, 3vw, 26px)", color: GREEN }}>
+          <span className="text-section relative inline-flex items-center font-extrabold" style={{ color: GREEN }}>
             {locationSlot ?? <EditLocationButton />}
           </span>
         </div>
         <Link
           href={seeAllHref}
           aria-label={`View all events in ${location}`}
-          className="hidden sm:flex items-center gap-1.5 text-body font-semibold transition-opacity hover:opacity-70"
+          className="nf-hit hidden sm:flex items-center gap-1.5 text-body font-semibold transition-opacity hover:opacity-70"
           style={{ color: GREEN }}
         >
           View all
@@ -806,22 +809,23 @@ export function EventsCarousel({
             <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
           </svg>
         </Link>
+        <FilterDropdown tabs={tabs} active={activeTab} onChange={setActiveTab} label={`Filter events in ${location}`} />
       </div>
 
-      {/* ── Filter tabs — tab row on a wide mouse-driven screen, dropdown below
-          lg or on touch (see FilterTabs) ── */}
+      {/* ── Filter tabs — tab row from sm; phones get FilterDropdown in the
+          header above ── */}
       <FilterTabs tabs={tabs} active={activeTab} onChange={setActiveTab} label={`Filter events in ${location}`} />
 
       {/* ── Event grid ── */}
-      <div className="px-4 sm:px-6 lg:px-12 pb-8">
+      <div className="px-4 sm:px-6 lg:px-12 pb-5 lg:pb-8">
         {isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-5">
             {Array.from({ length: GRID_LIMIT }).map((_, i) => (
               <div key={i} className={lgTrim(true, i, GRID_LIMIT)}><SkeletonCard /></div>
             ))}
           </div>
         ) : filteredEvents.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-14 gap-3" style={{ color: MUTED }}>
+          <div className="flex flex-col items-center justify-center py-9 lg:py-14 gap-3" style={{ color: MUTED }}>
             <svg className="w-10 h-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} role="img" aria-label="Sad face">
               <circle cx="12" cy="12" r="9" />
               <circle cx="9" cy="10" r="1" fill="currentColor" stroke="none" />
@@ -831,7 +835,7 @@ export function EventsCarousel({
             <p className="text-body">No events in this category yet.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-5">
             {visibleEvents.map((event, i) => (
               <div key={event.id} className={lgTrim(showSeeAll, i, visibleEvents.length)}>
                 <EventCardItem event={event} onBookNow={onBookNow} />

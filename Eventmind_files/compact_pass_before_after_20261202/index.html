@@ -1,0 +1,93 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NewFind Before and After</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a record of a design pass
+   IDEA a contact sheet: every screen, before beside after
+   PICTURE the screenshot pairs themselves
+   COLOUR white / deep green-black ground, ink, NewFind green as the one accent, muted grey for "before"
+   TYPE Inter
+   LAYOUT sticky bar with device and section filters; each screen a row of two equal columns; stacks below 600px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1514);--ink:light-dark(#111816,#e9efed);--mute:light-dark(#53625e,#a7b5b1);--line:light-dark(#dfe6e4,#25302d);--acc:light-dark(#1f7a69,#4fc0a8);--tint:light-dark(#ecf6f3,#15231f);--bar:light-dark(rgba(255,255,255,.94),rgba(15,21,20,.94))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.wrap{max-width:1400px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{padding-block:32px 20px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;font-weight:800}
+.lede{color:var(--mute);margin:0;max-width:70ch}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bar);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding-block:10px}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{font:600 14px Inter,system-ui,sans-serif;padding:9px 14px;min-height:40px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+select{font:600 14px Inter,system-ui,sans-serif;padding:9px 12px;min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.count{color:var(--mute);font-size:14px}
+.grp{font-size:14px;font-weight:700;color:var(--acc);margin:36px 0 0;padding-bottom:6px;border-bottom:2px solid var(--acc)}
+.shot{padding-block:22px;border-bottom:1px solid var(--line)}
+.shot h2{font-size:20px;line-height:1.2;margin:0 0 12px;font-weight:800;letter-spacing:-.01em}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.col h3{font-size:14px;font-weight:700;margin:0 0 6px;color:var(--mute)}
+.col.after h3{color:var(--acc)}
+.frame{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#000;margin:0 auto}
+.frame img{display:block;width:100%;height:auto}
+.w390 .frame{max-width:390px}
+.w768 .frame{max-width:640px}
+.none{border:1px dashed transparent;background:var(--tint);border-radius:8px;padding:18px;color:var(--mute);font-size:15px}
+.col a{color:inherit}
+.foot{color:var(--mute);font-size:14px;padding-block:28px 48px}
+@media(max-width:600px){.pair{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<header class="wrap">
+  <h1>NewFind before and after</h1>
+  <p class="lede">Every captured screen, before round 1 (1 Dec 2026) beside the latest version (round 5, 2 Dec 2026). Pick a device to compare. Laptop is unchanged except where you asked for an all-devices change, so most laptop pairs only differ in their live data (dates, event lists). Tap a screenshot to open it full size.</p>
+</header>
+
+<div class="bar">
+  <div class="wrap">
+    <div class="seg" role="group" aria-label="Device">
+      <button type="button" data-w="390" aria-pressed="true">Phone 390</button>
+      <button type="button" data-w="768" aria-pressed="false">Tablet 768</button>
+      <button type="button" data-w="1280" aria-pressed="false">Laptop 1280</button>
+    </div>
+    <select id="grp" aria-label="Section"><option value="">All sections</option></select>
+    <span class="count" id="count"></span>
+  </div>
+</div>
+
+<main class="wrap" id="list"></main>
+<p class="wrap foot">Screens with no "before" are new states added during the pass (the draft Publish bar, the row menu, the full-width assistant, the enlarged ticket QR). Six screens in the old capture set (the free, sold-out, online and hybrid event pages, and two Explore variants) were dropped from later captures, so they have no "after" and aren't shown.</p>
+
+<script>
+{
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let data = [], W = '390', G = '';
+try { W = localStorage.getItem('ba-w') || '390'; } catch (e) {}
+const list = document.getElementById('list'), grp = document.getElementById('grp'), count = document.getElementById('count');
+const img = (src, alt) => `<a href="${src}" target="_blank" rel="noopener"><div class="frame"><img src="${src}" alt="${esc(alt)}" loading="lazy"></div></a>`;
+function render() {
+  document.querySelectorAll('.seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.w === W)));
+  let html = '', last = '', n = 0;
+  for (const v of data) {
+    if (G && v.group !== G) continue;
+    const w = v.w[W]; if (!w) continue;
+    if (v.group !== last) { html += `<h2 class="grp">${esc(v.group)}</h2>`; last = v.group; }
+    n++;
+    const before = w.b ? img(`before/${W}/${v.id}.jpg`, v.title + ' before') : '<div class="none">No before: this state is new in this pass.</div>';
+    html += `<section class="shot w${W}"><h2>${esc(v.title)}</h2><div class="pair"><div class="col"><h3>Before</h3>${before}</div><div class="col after"><h3>After</h3>${img(`after/${W}/${v.id}.jpg`, v.title + ' after')}</div></div></section>`;
+  }
+  list.innerHTML = html || '<p class="none">No screens for this device and section.</p>';
+  count.textContent = n + ' screens';
+}
+document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => { W = b.dataset.w; try { localStorage.setItem('ba-w', W); } catch (e) {} render(); }));
+grp.addEventListener('change', () => { G = grp.value; render(); });
+data = [{"id":"home","group":"Public","title":"Home","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"explore","group":"Public","title":"Explore — events","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"explore-filters","group":"Public","title":"Explore — filter panel open","w":{"390":{"b":true},"768":{"b":true}}},{"id":"explore-online","group":"Public","title":"Explore — Online format","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"event-paid","group":"Public","title":"Event — paid, selling fast","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"modal-share","group":"Modals","title":"Share dialog (event)","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"about","group":"Public","title":"About","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"help","group":"Public","title":"Help","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"privacy","group":"Public","title":"Privacy policy","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"terms","group":"Public","title":"Terms & conditions","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"badge-preview","group":"Public","title":"Badge preview","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"auth-signin","group":"Auth","title":"Sign in","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"auth-signup","group":"Auth","title":"Sign up","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"forgot-password","group":"Auth","title":"Forgot password","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"reset-password","group":"Auth","title":"Reset password","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"verify-email","group":"Auth","title":"Verify email","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"auth-google-callback","group":"Auth","title":"Social sign-in callback","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"dash-tickets","group":"Signed in","title":"Dashboard — Tickets","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"dash-wishlist","group":"Signed in","title":"Dashboard — Wishlist","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"dash-events","group":"Signed in","title":"Dashboard — My Events","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"dash-profile","group":"Signed in","title":"Dashboard — Profile","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"dash-empty","group":"Signed in","title":"Dashboard — new user (empty)","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"modal-profile-picture","group":"Modals","title":"Profile picture dialog","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"notifications","group":"Signed in","title":"Notifications","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"chat","group":"Signed in","title":"Chat — inbox","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"chat-room","group":"Signed in","title":"Chat — event room","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"checkout","group":"Signed in","title":"Checkout","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"console-live","group":"Organiser","title":"Console — Events · Live","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"console-all","group":"Organiser","title":"Console — Events · All","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"console-upcoming","group":"Organiser","title":"Console — Events · Upcoming","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"console-drafts","group":"Organiser","title":"Console — Events · Drafts","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"console-past","group":"Organiser","title":"Console — Events · Past","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"console-archived","group":"Organiser","title":"Console — Events · Archived","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"console-attendees","group":"Organiser","title":"Console — Attendees","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"console-earnings","group":"Organiser","title":"Console — Earnings","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"create","group":"Organiser","title":"Create event","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"modal-agenda","group":"Modals","title":"Create — agenda dialog","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"modal-faq","group":"Modals","title":"Create — FAQ dialog","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"modal-cover","group":"Modals","title":"Create — cover image dialog","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"onboarding","group":"Organiser","title":"Organiser onboarding","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"event-owner","group":"Organiser","title":"Event — organiser view","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"event-owner-participant","group":"Organiser","title":"Event — organiser in participant view","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"event-draft","group":"Organiser","title":"Event — draft (owner)","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"event-owner-screen","group":"Organiser","title":"Event — organiser view (screen, fixed elements)","w":{"390":{"b":false},"768":{"b":false},"1280":{"b":false}}},{"id":"event-draft-bar","group":"Organiser","title":"Event — draft (screen, Publish bar)","w":{"390":{"b":false},"768":{"b":false},"1280":{"b":false}}},{"id":"console-rowmenu","group":"Organiser","title":"Console — attendee row menu open","w":{"390":{"b":false},"768":{"b":false}}},{"id":"chat-assistant-open","group":"Modals","title":"Event assistant panel open","w":{"390":{"b":false},"768":{"b":false},"1280":{"b":false}}},{"id":"dash-ticket-qr","group":"Modals","title":"Tickets — QR enlarged (phone)","w":{"390":{"b":false}}},{"id":"modal-edit","group":"Modals","title":"Edit event dialog","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"modal-duplicate","group":"Modals","title":"Duplicate event dialog","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"modal-cancel","group":"Modals","title":"Cancel event dialog","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"modal-publish","group":"Modals","title":"Publish dialog (draft)","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"modal-edit-description","group":"Modals","title":"Edit description dialog","w":{"390":{"b":true},"768":{"b":true},"1280":{"b":true}}},{"id":"menu-mobile","group":"Chrome","title":"Mobile menu (signed out)","w":{"390":{"b":true},"768":{"b":true}}},{"id":"menu-mobile-signed-in","group":"Chrome","title":"Mobile menu (organiser)","w":{"390":{"b":true},"768":{"b":true}}},{"id":"bell-open","group":"Chrome","title":"Notification bell open","w":{"1280":{"b":true}}},{"id":"menu-participants","group":"Chrome","title":"Navbar — Participants menu","w":{"1280":{"b":true}}},{"id":"menu-organisers","group":"Chrome","title":"Navbar — Organisers menu","w":{"1280":{"b":true}}},{"id":"menu-avatar","group":"Chrome","title":"Navbar — account menu","w":{"1280":{"b":true}}}];
+[...new Set(data.map((v) => v.group))].forEach((g) => { const o = document.createElement('option'); o.value = g; o.textContent = g; grp.appendChild(o); });
+render();
+}
+</script>

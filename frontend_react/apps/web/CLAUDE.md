@@ -90,7 +90,7 @@ headings are `text-body`, their helper line `text-small` (`DESIGN_NOTES.md` §8)
 the *Type scale* block of `globals.css`. **Never write `text-[18px]`.** Resizing the site = editing
 that block only.
 
-- Section / page heading: inline `clamp(…)` **extrabold** `tracking-[-0.5px]` (`EventsCarousel`, console `h1`)
+- Section heading `text-section`, console page heading `text-page` — **extrabold** `tracking-[-0.5px]` (`EventsCarousel`, console `h1`). Never an inline `clamp(…)` again.
 - `text-title` **bold** card/row title · `text-figure` **extrabold** `StatTile` figure
 - `text-body` body + card meta · `text-small` secondary copy, console cells
 - `text-control` buttons, CTAs, tabs, nav links · `text-meta` labels, counts (the floor)
@@ -139,7 +139,7 @@ Dark theme is deliberately not lifted — the blending problem is light-only. Se
 layout change — 1024px especially, where the navbar breaks first.** The probe also names the
 elements that cross the edge, so an OVERFLOW line points at the culprit.
 
-> ⚠️ **A wider breakpoint does NOT automatically beat a narrower one in this Tailwind v4 build.** Both arbitrary (`min-[1400px]:`) and custom registered (`band:`) media variants are emitted **before** the built-in screens, so `band:grid-cols-7 lg:grid-cols-4` on one element renders **four** columns at 1600px — both match, and `lg` is later in the stylesheet. **Fix by making the ranges disjoint, not by reordering the class string:** bound every narrower step with `max-band:` (`max-band:lg:grid-cols-4 band:grid-cols-7`). `FeatureBand` is the worked example, `--breakpoint-band: 1400px` is registered in `globals.css`, and the trap is written up beside it. This shipped once and read as a layout bug. **Verify in the compiled CSS — do not assume the sort order.**
+> ⚠️ **A wider breakpoint does NOT automatically beat a narrower one in this build** — arbitrary (`min-[1400px]:`), custom (`band:`) and `max-*` variants are all emitted BEFORE the built-in screens. Make ranges disjoint (`max-band:lg:grid-cols-4 band:grid-cols-7`, `FeatureBand`); full write-up beside `--breakpoint-band` in `globals.css`. **Verify in the compiled CSS.**
 
 Standard patterns:
 
@@ -148,13 +148,16 @@ Standard patterns:
 - **Horizontal padding:** import `GUTTERS`. Never hand-write the trio.
 - **Two-column bodies:** `grid-cols-1 lg:grid-cols-[Nfr_1fr]`, never a bare `gridTemplateColumns` — a hard `fr` ratio has no narrow layout, it just squeezes the sidebar until it overflows.
 - **Form rows:** `grid-cols-1 sm:grid-cols-N`. A bare `grid-cols-3` puts three ~100px cells on a phone.
-- **Wide tables:** keep the width, wrap in `overflow-x-auto` with `min-w-[720px]`. Six columns have no honest narrow layout; scrolling beats crushing.
+- **Wide tables:** from `lg`, keep the width and scroll (`TableScroller`). Below `lg` the console's `TableRow` becomes a card (pass `labels`; cells wrap in `lg:contents`, so laptop is untouched).
 - **Full-bleed hero titles:** one line via `heroTitleSize()` on `lg+`; below `lg` the `.hero-title` rule in `globals.css` lets it wrap to 3 lines instead.
-- **Hover-revealed controls must also exist on touch.** The card overlay (share, wishlist, tags) uses `EventsCarousel`'s `TOUCH_REVEAL` — `opacity-0 [@media(pointer:coarse)]:opacity-100` — so a phone shows them and a mouse still gets the reveal. A hover-opened menu also needs a tap toggle (the navbar dropdowns and avatar menu do) because 1024px is an iPad — **and its `onMouseEnter`/`onMouseLeave` must be wrapped in `hoverCapable()` (`lib/pointer.ts`)**: a tap synthesises mouseenter before click, so unguarded it opens and closes the menu in one tap. A hover *tooltip* that opens sideways is `hidden lg:block`; every hover tooltip is also `[@media(hover:none)]:hidden` (no mouseleave follows a tap, so it would stick).
-- **Touch targets: 44px under a finger, geometry unchanged under a mouse.** `[@media(pointer:coarse)]:w-11 …` plus a matching negative margin (`EditPencil`, the hero dots, `EventActions`' `sm`). **Never enlarge the mouse render.**
-- **A control row that only fits by scrolling sideways is a dropdown below `lg` and on touch** — `EventsCarousel`'s `FilterTabs` (native `<select>` in the tab's silhouette, gated on `lg:[@media(pointer:fine)]`). A hidden scrollbar does not tell a finger the row scrolls.
-- **Forms on touch render at 16px** via the coarse-pointer rule under the font-size floor in `globals.css` (iOS zooms for less); desktop keeps the role's size. `touch-action: manipulation` + no tap highlight on controls live beside it.
-- **Full-height layouts use `dvh`, not `vh`** (`h-[100dvh]`, `calc(100dvh-…)`): a phone's URL bar makes `100vh` taller than the visible screen, pushing the bottom control (a chat composer, the menu's last item) off it.
-- **Two nowrap chips in one row need `flex-wrap`** — `TAG_SHAPE` is nowrap by design, and a detail card's chip row is wider than a stacked 320–375px card. Without it the overflow-hidden shell clipped the second chip silently, which the scroll-width sweep cannot see.
-- **A back button beside a heading is `shrink-0`, and the heading block `min-w-0`** — otherwise the 36px circle is the thing that squashes.
-- When stacked, `/event/[id]` orders the **booking card above the description** so price/date/Book Now are visible without scrolling past the reviews.
+- **Hover-revealed controls must also exist on touch.** The card overlay (share, wishlist, tags) uses `EventsCarousel`'s `TOUCH_REVEAL` — `opacity-0 [@media(pointer:coarse)]:opacity-100`. A hover-opened menu also needs a tap toggle, **and its `onMouseEnter`/`onMouseLeave` wrapped in `hoverCapable()` (`lib/pointer.ts`)** — else one tap opens and closes it. A sideways hover tooltip is `hidden lg:block`; every hover tooltip is also `[@media(hover:none)]:hidden`.
+- **⚠️ Two renders: COMPACT below `lg`, laptop from `lg`** (Biswajith, 2026-12-01). Spacing is compact-first, `py-8 lg:py-12` — no `sm:`/`md:` size steps, and no `max-lg:` (it loses to `sm:`). **≥1024px must not move** — diff computed styles.
+- **Every control carries a size class** (`globals.css`, below `lg` only): `nf-btn` the brand-filled primary action, 44px; `nf-btn-sm` any other labelled button, 34px; `nf-input` fields, 44px; `nf-hit` other small tappables; `nf-round` round icon buttons (30px phone, 36px tablet); `nf-chip-xs` dense multi-select chips on phones. A new button without one is a bug.
+- **Phone forms put the label left, input right** — `FormField` `side` (`phone`/`touch`/`always`/`fromSm`); `inline` fields default to `phone`, `stack` opts out, `narrowLabel` narrows the phone label column. **A card's date, time and venue are always one row**; the venue truncates.
+- **Touch targets: 44px under a finger, the visible control may be smaller** (Apple HIG). `nf-btn-sm`/`nf-hit` add an invisible 44×44 `::before` on touch. **Never enlarge the mouse render.**
+- **A control row that only fits by scrolling sideways is a dropdown on phones** — `EventsCarousel`'s `FilterDropdown` (native `<select>` in the tab's silhouette, beside the section title); tablets get the tab row.
+- **Forms on touch render at 16px** via the coarse-pointer rule under the font-size floor in `globals.css` (iOS zooms for less); desktop keeps the role's size. It matches the input's own class — an inherited size slips past.
+- **Full-height layouts use `dvh`, not `vh`** (`h-[100dvh]`, `calc(100dvh-…)`): a phone's URL bar makes `100vh` taller than the screen.
+- **Two nowrap chips in one row need `flex-wrap`** (`TAG_SHAPE` is nowrap) — else the second chip clips silently.
+- **A back button beside a heading is `shrink-0`, and the heading block `min-w-0`**, or the circle squashes.
+- Stacked, `/event/[id]` puts the **booking card above the description**.

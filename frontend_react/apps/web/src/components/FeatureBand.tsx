@@ -66,12 +66,14 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import Link from 'next/link'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { isDummyMode } from '@/lib/data-source'
 import { BRAND } from '@/lib/theme'
 import { GUTTERS } from '@/lib/layout'
 import { Wordmark } from './brand'
 import { TAG_SHAPE } from './EventBadges'
 import { SparkleIcon } from './EventIcons'
+import { ArrowButton } from './Rail'
 
 const GREEN = BRAND.green
 const TEXT = BRAND.text
@@ -326,7 +328,9 @@ const CTAS: Record<Audience, AudienceCTA> = {
  *  which is a separate and still-standing decision (DESIGN_NOTES.md §1: "left
  *  align the whole thing"). Do not centre the section while centring the cards. */
 const TILE =
-  'group h-full rounded-lg p-5 flex flex-col gap-2.5 border-2 transition-colors duration-200 ' +
+  'group h-full rounded-lg p-4 lg:p-5 flex flex-col gap-2.5 border-2 transition-colors duration-200 ' +
+  // Phone snap row: the tile itself is the flex item (no wrapper — see `tiles()`).
+  'max-sm:basis-[80%] max-sm:shrink-0 max-sm:snap-start ' +
   'items-center text-center ' +
   'bg-[var(--brand-surface)] border-[var(--brand-control-border)]'
 
@@ -536,8 +540,40 @@ function tiles() {
 // ─── Section ─────────────────────────────────────────────────────────────────
 
 export function FeatureBand() {
+  // Phone only: the tiles are a swipe row there (`max-sm:flex` below), and the
+  // header gets CategoryGrid's arrows (Gautham, 2026-12-02). Same logic as
+  // CategoryGrid's rail — one tile + the 16px `gap-4` per click.
+  const rail = useRef<HTMLDivElement>(null)
+  const [atStart, setAtStart] = useState(true)
+  const [atEnd, setAtEnd] = useState(true)
+  const sync = useCallback(() => {
+    const el = rail.current
+    if (!el) return
+    setAtStart(el.scrollLeft <= 1)
+    setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 1)
+  }, [])
+  useEffect(() => {
+    const el = rail.current
+    if (!el) return
+    sync()
+    el.addEventListener('scroll', sync, { passive: true })
+    window.addEventListener('resize', sync)
+    return () => {
+      el.removeEventListener('scroll', sync)
+      window.removeEventListener('resize', sync)
+    }
+  }, [sync])
+  const scrollBy = (dir: -1 | 1) => {
+    const el = rail.current
+    if (!el) return
+    const first = el.firstElementChild as HTMLElement | null
+    const step = first ? first.getBoundingClientRect().width + 16 : el.clientWidth * 0.8
+    el.scrollBy({ left: dir * step, behavior: 'smooth' })
+  }
+  const overflows = !(atStart && atEnd)
+
   return (
-    <section aria-label="What you can do on NewFind" className="py-8">
+    <section aria-label="What you can do on NewFind" className="py-5 lg:py-8">
       {/* No inner width cap — `GUTTERS` alone, so the band runs the full page
           width like `EventsCarousel` and `CategoryGrid`. See the header note. */}
       <div className={GUTTERS}>
@@ -546,9 +582,10 @@ export function FeatureBand() {
         {/* Deliberately normal inline flow, NOT a flex row — the wordmark has to
             sit on the text baseline, and flex alignment can only centre or
             stretch the whole box (swashes included). See the constants above. */}
+        <div className="flex items-center justify-between gap-3">
         <h2
-          className="font-extrabold tracking-[-0.5px]"
-          style={{ fontSize: 'clamp(20px, 3vw, 26px)', color: TEXT }}
+          className="flex-1 min-w-0 text-section font-extrabold tracking-[-0.5px]"
+          style={{ color: TEXT }}
         >
           Why
           <Wordmark
@@ -565,6 +602,13 @@ export function FeatureBand() {
             }}
           />
         </h2>
+        {overflows && (
+          <div className="flex items-center gap-2 shrink-0 sm:hidden">
+            <ArrowButton dir={-1} disabled={atStart} onClick={() => scrollBy(-1)} />
+            <ArrowButton dir={1} disabled={atEnd} onClick={() => scrollBy(1)} />
+          </div>
+        )}
+        </div>
 
         {/* ⚠️ NO SUBTITLE under the heading (Gautham, 2026-08-19). The badges
             say who each half is for, so a line explaining that was repeating
@@ -604,7 +648,11 @@ export function FeatureBand() {
             an auto-height grid all resolve to the tallest row's content, which
             is exactly what is wanted here. Do not drop it when changing the
             column counts. */}
-        <div className="mt-6 grid gap-5 auto-rows-fr grid-cols-1 max-band:sm:grid-cols-2 max-band:md:grid-cols-3 max-band:lg:grid-cols-4 band:grid-cols-7">
+        {/* PHONE ONLY (<640): the grid becomes a horizontal snap row, each tile 80%
+            wide (see `TILE`) so the next one peeks in; `-mx-4 px-4` lets it bleed
+            to the screen edge past the section gutter. Added as `max-sm:` classes
+            alongside the existing `max-band:` ones, which are untouched. */}
+        <div ref={rail} className="mt-6 grid gap-4 lg:gap-5 auto-rows-fr grid-cols-1 max-band:sm:grid-cols-2 max-band:md:grid-cols-3 max-band:lg:grid-cols-4 band:grid-cols-7 max-sm:flex max-sm:overflow-x-auto max-sm:snap-x max-sm:snap-mandatory max-sm:scrollbar-hide max-sm:items-stretch max-sm:-mx-4 max-sm:px-4 max-sm:scroll-px-4">
           {tiles()}
         </div>
       </div>

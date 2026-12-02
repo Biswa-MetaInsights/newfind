@@ -252,21 +252,21 @@ export function EventStatusChip({
           and burying the one action the page exists for inside a menu makes an
           organiser hunt for it. The menu is the complete list of states; this is
           the obvious next one. Both land in `PublishEventModal`. */}
+      {/* PARKED 2026-12-02 (Gautham): "Publish event" now lives in the page's
+          full-width sticky bar at every width, styled like Book Now
+          (event/[id]/page.tsx). Restore = uncomment.
       {state === "draft" && onPublish && (
         <button
           type="button"
           onClick={onPublish}
-          // Colours as CLASSES, not an inline style — an inline colour outranks
-          // the `hover:` rule and the darker fill would never appear. Fourth
-          // time this has bitten the repo; see CLAUDE.md's hover section.
-          className={`${HERO_CONTROL} shrink-0 rounded-lg px-4 py-[11px]
+          className={`nf-btn ${HERO_CONTROL} shrink-0 rounded-lg px-4 py-[11px]
                       bg-[var(--brand-green)] text-[var(--brand-on-green)]
                       hover:bg-[var(--brand-green-hover)]`}
           style={{ border: HERO_EDGE }}
         >
           Publish event
         </button>
-      )}
+      )} */}
     </div>
   );
 }
@@ -301,7 +301,7 @@ function FixedStatusChip({ state }: { state: EventLifecycle }) {
         </ActionLabel>
       )}
       <span
-        className={`${HERO_CONTROL} inline-flex items-center rounded-lg px-3.5 py-[11px]`}
+        className={`${HERO_CONTROL} inline-flex items-center rounded-lg px-2 py-[3px] sm:px-3 sm:py-[5px] lg:px-3.5 lg:py-[11px]`}
         style={{
           color: hovered ? "var(--brand-green)" : "var(--brand-hint)",
           backgroundColor: "var(--brand-surface)",
@@ -446,7 +446,7 @@ function StatusSelect({
           setHovered(true);
         }}
         onMouseLeave={() => setHovered(false)}
-        className={`${HERO_CONTROL} inline-flex items-center gap-2 rounded-lg px-3.5 py-[11px] disabled:opacity-60`}
+        className={`nf-hit ${HERO_CONTROL} inline-flex items-center gap-2 rounded-lg px-2 py-[3px] sm:px-3 sm:py-[5px] lg:px-3.5 lg:py-[11px] disabled:opacity-60`}
         style={{
           color: lit ? "var(--brand-green)" : "var(--brand-hint)",
           backgroundColor: "var(--brand-surface)",

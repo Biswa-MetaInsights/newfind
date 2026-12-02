@@ -25,7 +25,7 @@ const BORDER = BRAND.border;
 const NAV_BORDER = BRAND.navBorder;
 const HINT = BRAND.hint;
 
-type MenuKey = "participants" | "organisers" | "groups" | "avatar" | null;
+type MenuKey = "participants" | "organisers" | "groups" | "avatar" | "avatarTablet" | null;
 
 // ── displayName: "biswajith.gopinathan@gmail.com" → "Biswajith" ──────────────
 function displayName(email: string | null): string {
@@ -150,7 +150,8 @@ interface AvatarMenuProps {
   isOrganizer: boolean;
 }
 
-function AvatarMenu({ name, photo, isOpen, onOpen, onClose, onLogout, isOrganizer }: AvatarMenuProps) {
+// `isOrganizer` stays on the props for the PARKED item below; unread while it is parked.
+function AvatarMenu({ name, photo, isOpen, onOpen, onClose, onLogout }: AvatarMenuProps) {
   const router = useRouter();
   const [hovered, setHovered] = useState(false);
 
@@ -205,9 +206,11 @@ function AvatarMenu({ name, photo, isOpen, onOpen, onClose, onLogout, isOrganize
               2026-08-21). Do not add either back here: a second door to the same
               page is exactly the drift the audience split was meant to remove. */}
           <DropdownItem emoji="🎟️" label="My Dashboard" onTap={() => { onClose(); router.push("/dashboard"); }} />
+          {/* PARKED 2026-12-01 — "My Organised Events" moved to the Organisers
+              section (organiserItems in Navbar), Gautham.
           {isOrganizer && (
             <DropdownItem emoji="📋" label="My Organised Events" onTap={() => { onClose(); router.push("/organizer/events"); }} />
-          )}
+          )} */}
           <div className="my-1 mx-3 h-px" style={{ backgroundColor: BORDER }} />
           <DropdownItem emoji="⚙️" label="Settings" onTap={() => {}} />
           <LogoutItem onLogout={onLogout} />
@@ -305,7 +308,7 @@ function ThemeToggle() {
 function Toast({ message }: { message: string }) {
   return (
     <div
-      className="fixed bottom-6 left-1/2 -translate-x-1/2 px-5 py-3 rounded-lg text-body font-medium shadow-lg z-[100]"
+      className="fixed bottom-6 left-1/2 -translate-x-1/2 px-4 lg:px-5 py-3 rounded-lg text-body font-medium shadow-lg z-[100]"
       style={{ backgroundColor: GREEN, color: ON_GREEN }}
     >
       {message}
@@ -316,7 +319,7 @@ function Toast({ message }: { message: string }) {
 // ── Navbar ────────────────────────────────────────────────────────────────────
 function subFromToken(token: string | null): string {
   if (!token) return "";
-  try { return JSON.parse(atob(token.split(".")[1])).sub ?? ""; }
+  try { return JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub ?? ""; }
   catch { return ""; }
 }
 
@@ -453,6 +456,10 @@ export function Navbar() {
     // Console" for a day; it is "Dashboard" again (Gautham, 2026-09-08), and the
     // Organisers dropdown around it is what says whose dashboard it is.
     { emoji: "📊", label: "Dashboard", onTap: () => { closeAll(); router.push(isAuthenticated ? "/organizer/events" : "/auth"); } },
+    // Moved here from the avatar menu / mobile account list (Gautham, 2026-12-01).
+    ...(isAuthenticated && isOrganizer
+      ? [{ emoji: "📋", label: "My Organised Events", onTap: () => { closeAll(); router.push("/organizer/events"); } }]
+      : []),
   ];
 
   /* PARKED 2026-08-14 (MVP) — the Communities dropdown's items. Communities are
@@ -479,10 +486,10 @@ export function Navbar() {
         <nav className="flex items-center h-14 lg:h-16 px-4 sm:px-6 lg:px-12">
           {/* ── Logo + wordmark (always visible; tints via --brand-logo per theme) ── */}
           <div className="flex items-center shrink-0" onMouseEnter={closeOnHover}>
-            <Link href="/" className="no-underline" aria-label="NewFind — home">
+            <Link href="/" className="nf-hit no-underline" aria-label="NewFind — home">
               {/* markSize 46 → wordmark ~27px (46 × 0.58); visible mark circle
                   ~38px, so it sits comfortably in the 56–64px navbar. */}
-              <BrandLogo markSize={46} gap={14} style={{ color: BRAND.logo }} />
+              <BrandLogo markSize={46} gap={14} compactMarkSize={36} compactGap={10} style={{ color: BRAND.logo }} />
             </Link>
           </div>
 
@@ -634,6 +641,27 @@ export function Navbar() {
             )}
           </div>
 
+          {/* ══════════ Tablet account cluster (md to lg) ══════════ */}
+          {/* Messages, the bell and the avatar sit in the bar from 768px (Gautham,
+              2026-12-02); everything else stays in the menu, which keeps its
+              full list. Its own menu key, so the hidden laptop avatar menu never
+              opens alongside it. */}
+          {isAuthenticated && (
+            <div className="hidden md:flex lg:hidden items-center gap-2 ml-auto">
+              <ChatButton hasUnread={hasUnread} />
+              <BellButton />
+              <AvatarMenu
+                name={displayName(userEmail)}
+                photo={isDummyMode ? avatarFor(avatars, userEmail) : privateAvatar.data ?? ""}
+                isOpen={activeMenu === "avatarTablet"}
+                onOpen={() => setActiveMenu("avatarTablet")}
+                onClose={closeAll}
+                isOrganizer={isOrganizer}
+                onLogout={handleLogout}
+              />
+            </div>
+          )}
+
           {/* ══════════ Mobile hamburger (below lg) ══════════ */}
           {/* p-2.5 + the 24px glyph = a 44px tap target. */}
           <button
@@ -641,7 +669,7 @@ export function Navbar() {
             ref={mobileToggleRef}
             aria-expanded={mobileOpen}
             aria-controls={mobileOpen ? mobilePanelId : undefined}
-            className="lg:hidden ml-auto p-2.5 -mr-0.5 rounded-lg"
+            className={`nf-hit lg:hidden ml-auto ${isAuthenticated ? "md:ml-2" : ""} p-2.5 -mr-0.5 rounded-lg`}
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
             onClick={() => setMobileOpen((v) => !v)}
             style={{ color: TEXT }}
@@ -667,7 +695,7 @@ export function Navbar() {
           >
             {/* Search + inline city picker — one row, mirrors the desktop bar */}
             <div
-              className="flex items-center h-14 rounded-lg px-3 gap-2"
+              className="flex items-center h-14 max-sm:h-12 rounded-lg px-3 gap-2"
               style={{ backgroundColor: LINEN, border: `1.5px solid ${GREEN}` }}
               onMouseEnter={() => setSearchActive(true)}
               onMouseLeave={() => setSearchActive(false)}
@@ -692,15 +720,19 @@ export function Navbar() {
                 aria-label="Find events"
                 enterKeyHint="search"
                 placeholder={searchPlaceholder}
-                className="flex-1 text-control bg-transparent outline-none min-w-0"
+                className="nf-input flex-1 text-control bg-transparent outline-none min-w-0"
                 style={{ color: TEXT }}
               />
               <div className="w-px self-stretch shrink-0" style={{ backgroundColor: NAV_BORDER }} />
               <CityPicker variant="inline" />
             </div>
 
-            {/* Theme toggle */}
-            <MobileThemeRow />
+            {/* Theme toggle + Help: Help under it on phones, beside it on
+                tablets (the desktop bar's Help button is lg-only). */}
+            <div className="flex flex-col gap-0.5 sm:grid sm:grid-cols-3 sm:gap-x-8">
+              <MobileThemeRow />
+              <MobileNavButton emoji="❓" label="Help" onTap={() => { setMobileOpen(false); router.push("/help"); }} />
+            </div>
 
             {/* The same two audiences as the desktop row — one section each. */}
             <MobileNavSection title="Participants" items={participantItems} onNavigate={() => setMobileOpen(false)} />
@@ -720,21 +752,22 @@ export function Navbar() {
               <Link
                 href="/auth"
                 onClick={() => setMobileOpen(false)}
-                className="w-full text-center px-5 py-3 rounded-lg text-control font-semibold no-underline"
+                className="nf-btn w-full text-center px-5 py-3 rounded-lg text-control font-semibold no-underline"
                 style={{ backgroundColor: GREEN, color: ON_GREEN }}
               >
                 Sign In
               </Link>
             ) : (
-              <div className="flex flex-col">
+              <div className="flex flex-col sm:grid sm:grid-cols-3 sm:gap-x-8">
                 {<MobileNavButton emoji="💬" label="Messages" showDot={hasUnread} onTap={() => { setMobileOpen(false); router.push("/chat"); }} />}
                 <MobileNavButton emoji="🔔" label="Notifications" onTap={() => {setMobileOpen(false);router.push("/notifications");}} />
                 {/* Mirrors AvatarMenu — wishlist and the organiser dashboard
                     live in the two sections above, not here. */}
                 <MobileNavButton emoji="🎟️" label="My Dashboard" onTap={() => { setMobileOpen(false); router.push("/dashboard"); }} />
+                {/* PARKED 2026-12-01 — moved to the Organisers section above.
                 {isOrganizer && (
                   <MobileNavButton emoji="📋" label="My Organised Events" onTap={() => { setMobileOpen(false); router.push("/organizer/events"); }} />
-                )}
+                )} */}
                 <MobileNavButton emoji="🚪" label="Log Out" onTap={() => { setMobileOpen(false); handleLogout(); }} />
               </div>
             )}
@@ -752,14 +785,18 @@ function MobileNavSection({ title, items, onNavigate }: { title: string; items: 
   return (
     <div className="flex flex-col gap-0.5">
       <p className="px-2 text-meta font-bold uppercase tracking-wide" style={{ color: HINT }}>{title}</p>
-      {items.map((item) => (
-        <MobileNavButton
-          key={item.label}
-          emoji={item.emoji}
-          label={item.label}
-          onTap={() => { item.onTap(); onNavigate(); }}
-        />
-      ))}
+      {/* Tablet: up to 3 items per line in shared columns, so every section's
+          links line up (Gautham, 2026-12-01). Phone: one per line. */}
+      <div className="flex flex-col gap-0.5 sm:grid sm:grid-cols-3 sm:gap-x-8">
+        {items.map((item) => (
+          <MobileNavButton
+            key={item.label}
+            emoji={item.emoji}
+            label={item.label}
+            onTap={() => { item.onTap(); onNavigate(); }}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -770,7 +807,7 @@ function MobileThemeRow() {
   return (
     <button
       onClick={toggleTheme}
-      className="flex items-center gap-3 px-2 py-3 text-control font-medium text-left rounded-lg"
+      className="nf-hit flex items-center gap-3 px-2 py-2.5 lg:py-3 text-control font-medium text-left rounded-lg"
       style={{ color: TEXT }}
       aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
     >
@@ -784,7 +821,7 @@ function MobileNavButton({ emoji, label, onTap, showDot }: { emoji: string; labe
   return (
     <button
       onClick={onTap}
-      className="flex items-center gap-3 px-2 py-3 text-control font-medium text-left rounded-lg"
+      className="nf-hit flex items-center gap-3 px-2 py-2.5 lg:py-3 text-control font-medium text-left rounded-lg"
       style={{ color: TEXT }}
     >
       <span className="text-body leading-none">{emoji}</span>

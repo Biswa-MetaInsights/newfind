@@ -100,7 +100,7 @@ export function ListEditorModal({
           type="button"
           onClick={submit}
           disabled={saving}
-          className="w-full py-3 rounded-lg text-small font-bold text-[var(--brand-on-green)] transition-colors disabled:opacity-60"
+          className="nf-btn w-full py-3 rounded-lg text-small font-bold text-[var(--brand-on-green)] transition-colors disabled:opacity-60"
           style={{ backgroundColor: "var(--brand-green)" }}
         >
           {saving ? "Saving…" : "Save changes"}

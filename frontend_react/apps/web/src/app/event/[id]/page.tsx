@@ -25,7 +25,8 @@ import { OrganiserViewToggle, type EventViewMode } from "@/components/organizer/
 import { EventStatusChip, lifecycleOf } from "@/components/organizer/EventStatus";
 import {
   OrganiserEventCard,
-  manageAttendeesHref,
+  // PARKED 2026-12-02 with the organiser sticky bar below — its only user here.
+  // manageAttendeesHref,
 } from "@/components/organizer/OrganiserEventCard";
 import { EditEventModal } from "@/components/organizer/EditEventModal";
 import { CancelEventModal } from "@/components/organizer/CancelEventModal";
@@ -57,6 +58,8 @@ import {
   DetailPeopleChip,
   DetailPriceRow,
   DetailStickyBar,
+  DetailStickyCTA,
+  DetailStickyShell,
 } from "@/components/DetailCard";
 import { ReviewsSection } from "@/components/Reviews";
 import { SimilarEvents } from "@/components/SimilarEvents";
@@ -96,6 +99,8 @@ export default function EventDetailPage({
   const { data: event, isLoading } = useQuery({
     queryKey: ["event", id],
     queryFn: () => eventsSource.get(id).then((r) => r.data),
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
 
   const registration = useRegistrationState(event);
@@ -170,9 +175,21 @@ export default function EventDetailPage({
     );
   }
 
+  const lifecycle = lifecycleOf(event);
+  const cancelled = lifecycle === "cancelled";
+  if (cancelled && !organiserView) {
+    return (
+      <div className="min-h-screen bg-[var(--brand-bg)]">
+        <Navbar />
+        <CancelledBanner />
+      </div>
+    );
+  }
+
   const isFree = event.price === 0;
   const category = event.category ?? "General";
-  const eventId = String(event.id);
+  // PARKED 2026-12-02 with the organiser sticky bar (its only reader).
+  // const eventId = String(event.id);
   // The organiser-authored blocks. Read through the helpers, never off the
   // event directly — the real backend serves these keys as `undefined` and a
   // `.map()` over that throws (`lib/event-extras.ts`).
@@ -195,16 +212,6 @@ export default function EventDetailPage({
   // handler; the dialog only receives the finished row.
   const openList = (kind: ListKind, count: number) =>
     setEditingList({ kind, extraRow: count === 0 ? blankRow(kind) : null });
-  // A cancelled event keeps its page — a link already shared has to explain
-  // itself rather than 404 — but everything that would sell a ticket is off,
-  // and the page wears the same greyed-out treatment as a sold-out card
-  // (EventsCarousel: `grayscale opacity-60`). One visual language for "this is
-  // not available", so a visitor reads it without being told twice.
-  // Through `lifecycleOf`, not a bare `===`: `status` is a plain string that
-  // arrives in whatever case the row was written with, and that helper is the
-  // one place that decides what each value means.
-  const lifecycle = lifecycleOf(event);
-  const cancelled = lifecycle === "cancelled";
   // ⚠️ "Registration closed" is NOT dimmed and gets NO banner. The event is
   // still happening and its page is still the reference for everyone holding a
   // ticket — only the join is off. The grey-out and the band are reserved for
@@ -269,12 +276,16 @@ export default function EventDetailPage({
             never against a sibling of the row. Every dropped label and the
             status menu hang off controls in here, so the row as a whole has to
             outrank the title. **Raise this, not the label.** */}
-        <div className={`absolute inset-x-0 top-0 z-20 flex flex-wrap items-start justify-between gap-3 py-6 ${GUTTERS}`}>
+        <div className={`absolute inset-x-0 top-0 z-20 flex flex-wrap items-start justify-between gap-2 py-3 lg:gap-3 lg:py-6 ${GUTTERS}`}>
           {/* All labels in this row drop BELOW their control. A side label would
               either collide with the neighbour or run past the 48px gutter into
               the hero's overflow-hidden edge; dropping it keeps the row pinned
               no matter which control is hovered. */}
-          <EventBackButton onClick={() => router.back()} labelSide="bottom" size="lg" />
+          {/* Phone + tablet: no back button here (the browser's own back does
+              the job); `lg:contents` lets the laptop render exactly as before. */}
+          <div className="hidden lg:contents">
+            <EventBackButton onClick={() => router.back()} labelSide="bottom" size="lg" />
+          </div>
           {/* Same controls as the event cards, one size up so they hold their own
               against a full-bleed photo.
 
@@ -310,7 +321,13 @@ export default function EventDetailPage({
               are labelled controls, not 48px circles, and a draft at 375px has
               no honest single line. `shrink-0` on the cluster is what would
               break that. */}
-          <div className="flex flex-wrap items-center justify-end gap-2.5">
+          <div
+            className={`ml-auto flex flex-wrap items-center justify-end gap-2.5 ${
+              // Phone, organiser view: Live, Edit, Duplicate, Cancel and the
+              // view switch on ONE row (the switch last).
+              organiserView ? "max-sm:w-full max-sm:flex-nowrap max-sm:justify-between max-sm:gap-1" : ""
+            }`}
+          >
             {organiserView ? (
               <EventStatusChip
                 event={event}
@@ -320,7 +337,11 @@ export default function EventDetailPage({
             ) : (
               <EventStatusChip event={event} view="participant" />
             )}
-            {isOwner && <OrganiserViewToggle mode={viewMode} onChange={setViewMode} />}
+            {isOwner && (
+              <div className={`sm:contents ${organiserView ? "max-sm:order-last" : ""}`}>
+                <OrganiserViewToggle mode={viewMode} onChange={setViewMode} />
+              </div>
+            )}
             {organiserView ? (
               <>
                 <EventEditButton
@@ -351,7 +372,7 @@ export default function EventDetailPage({
         </div>
 
         {/* Title block */}
-        <div className={`relative z-10 pb-12 pt-6 ${GUTTERS}`}>
+        <div className={`relative z-10 pb-8 lg:pb-12 pt-6 ${GUTTERS}`}>
           {/* One line, centred, on lg+. overflow-hidden is the last-resort guard:
               a title long enough to defeat heroTitleSize() clips instead of
               wrapping or pushing the page into a horizontal scroll. BELOW lg the
@@ -379,17 +400,17 @@ export default function EventDetailPage({
       </section>
 
       {/* ── Main content ── */}
-      <div className={`py-10 ${GUTTERS}`} style={{ maxWidth: 1400, margin: "0 auto" }}>
+      <div className={`py-6 lg:py-10 ${GUTTERS}`} style={{ maxWidth: 1400, margin: "0 auto" }}>
 
         {/* Two-column grid on lg+, stacked below it. */}
         {/* 2.4fr (not 2fr) pulls the booking card's left edge further right; its
             right edge stays on the gutter line shared with the navbar + sticky bar.
             Stacked, the booking card comes FIRST (order-1/order-2 below) so price,
             date and Book Now are visible without scrolling past the description. */}
-        <div className="grid grid-cols-1 lg:grid-cols-[2.4fr_1fr] gap-10 lg:gap-16 items-start">
+        <div className="grid grid-cols-1 md:max-lg:grid-cols-[minmax(0,1fr)_300px] lg:grid-cols-[2.4fr_1fr] gap-6 lg:gap-16 items-start">
 
           {/* ── Left column ── */}
-          <div className="order-2 lg:order-1" style={{ textAlign: "left" }}>
+          <div className="order-2 md:order-1" style={{ textAlign: "left" }}>
             {/* ⚠️ The pencil is the SAME control the home page puts beside the
                 city name (`EditPencil`), on purpose (Gautham, 2026-09-02) — one
                 glyph, one tooltip shape, one meaning: "the text next to me is
@@ -485,7 +506,7 @@ export default function EventDetailPage({
               page telling a visitor "this is not available"; the organiser is
               the one person who still has work to do here, and greying out
               their attendee list is the opposite of helpful. */}
-          <div className={`order-1 lg:order-2 ${organiserView ? "" : DIMMED}`}>
+          <div className={`order-1 md:order-2 ${organiserView ? "" : DIMMED}`}>
             {organiserView ? (
               <OrganiserEventCard event={event} organiserName={organizerName} verified={organizerVerified} />
             ) : (
@@ -533,7 +554,7 @@ export default function EventDetailPage({
 
       {/* ── AI Event Assistant widget ── */}
       {/* Dummy mode only in the product; the dev flag adds real mode locally. */}
-      {(isDummyMode || SHOW_EVENT_ASSISTANT) && <EventChatWidget event={event} />}
+      {(isDummyMode || SHOW_EVENT_ASSISTANT) && <EventChatWidget event={event} bar={!organiserView || lifecycle === "draft" ? "always" : "none"} />}
 
       {/* ── Sticky bar ──
           ⚠️ It follows the sidebar: the organiser's says what they came to find
@@ -541,17 +562,24 @@ export default function EventDetailPage({
           goes. A "Book Now" pinned to the bottom of an organiser's own event is
           the same mistake as the booking card, made twice on one screen. */}
       {organiserView ? (
-        <DetailStickyBar
-          caption="Tickets sold"
-          amount={
-            event.capacity > 0
-              ? `${event.tickets_sold} / ${event.capacity}`
-              : String(event.tickets_sold)
-          }
-          cta="Manage attendees"
-          href={manageAttendeesHref(eventId)}
-          gutters={GUTTERS}
-        />
+        // PARKED 2026-12-02 (Gautham): the organiser's "Tickets sold · Manage
+        // attendees" bar, at every width — the organiser card already carries
+        // "Manage attendees". Restore = put this back in place of the draft bar.
+        // <DetailStickyBar
+        //   caption="Tickets sold"
+        //   amount={event.capacity > 0 ? `${event.tickets_sold} / ${event.capacity}` : String(event.tickets_sold)}
+        //   cta="Manage attendees"
+        //   href={manageAttendeesHref(eventId)}
+        //   gutters={GUTTERS}
+        // />
+        // A draft's "Publish event" sits in the same bar Book Now uses, at every
+        // width (Gautham, 2026-12-02); the hero-row button is PARKED in EventStatus.
+        lifecycle === "draft" ? (
+          <DetailStickyShell gutters={GUTTERS}>
+            <span />
+            <DetailStickyCTA label="Publish event" onClick={() => setPublishing(true)} />
+          </DetailStickyShell>
+        ) : null
       ) : (
         <DetailStickyBar
           caption={external ? "Event details" : "Starting from"}
@@ -697,12 +725,16 @@ function BookingCard({
         {/* Date + time row wraps rather than truncating: in the stacked mobile
             layout the card is the full column, but a long weekday date plus a
             time is still more than a 375px phone holds. */}
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-4">
+        {/* Phone + laptop: date and time, then the location on its own line
+            (16px row gap + `mt-1` = the 20px it always had). Tablet only: all
+            three on ONE row — date left, time in the middle, location right and
+            truncating (`sm:max-lg:`, so the other two sizes never see it). */}
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-4 sm:max-lg:flex-nowrap sm:max-lg:[&>*:not(:last-child)]:shrink-0">
           <DetailLine icon={<CalendarIcon color={GREEN} className={DETAIL_ICON} />} text={dateLabel} />
           <DetailLine icon={<ClockIcon color={GREEN} className={DETAIL_ICON} />} text={timeLabel} suffix={timeZoneLabel} />
-        </div>
-        <div className="mt-5">
-          <DetailLine icon={<LocationPinIcon color={GREEN} className={DETAIL_ICON} />} text={location} />
+          <div className="basis-full mt-1 min-w-0 sm:max-lg:basis-auto sm:max-lg:mt-0">
+            <DetailLine icon={<LocationPinIcon color={GREEN} className={DETAIL_ICON} />} text={location} />
+          </div>
         </div>
 
         {/* Social proof + scarcity. flex-wrap: both chips are nowrap TAG_SHAPE,

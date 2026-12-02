@@ -16,6 +16,7 @@ import { formatPrice, currencySymbol } from "@/lib/currency";
 import { Navbar } from "@/components/navbar/Navbar";
 import { EventCardItem } from "@/components/EventsCarousel";
 import { SegmentedControl } from "@/components/SegmentedControl";
+import { inputCls } from "@/components/FormControls";
 // PARKED 2026-08-14 (MVP) — import { CommunityCardItem } from "@/components/CommunityCarousel";
 // PARKED 2026-08-14 (MVP) — `toCommunityItem` dropped from this import.
 import { toCarouselEvent } from "@/lib/card-adapters";
@@ -286,12 +287,14 @@ function ExploreContent() {
   const [q, setQ] = useState(searchParams.get("q") ?? "");
   const [category, setCategory] = useState(searchParams.get("category") ?? "All");
   const [eventType, setEventType] = useState(searchParams.get("event_type") ?? "All");
-  const [city, setCity] = useState<City>(() => {
+  const [localCity, setCity] = useState<City | null>(() => {
     const lat=Number(searchParams.get('lat')), lng=Number(searchParams.get('lng'));
     if(searchParams.has('lat')&&searchParams.has('lng')&&Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180)
       return {name:searchParams.get('city')||'Chosen location',country:'',lat,lng};
-    return CITIES.find(c=>c.name===searchParams.get('city'))??selectedCity;
+    return CITIES.find(c=>c.name===searchParams.get('city'))??null;
   });
+  const city = localCity ?? selectedCity;
+  const locationReady = localCity !== null || hasHydrated;
   // Either end may be null, which means "unbounded that way" — not 0, and not
   // PRICE_SLIDER_MAX. Both are read from the URL so a filtered search is
   // shareable, exactly like ?category= above.
@@ -313,11 +316,13 @@ function ExploreContent() {
   // Lazy initialiser so presetRange() runs once, not on every render. A URL that
   // carries either date wins outright — including a deliberately empty one, so a
   // shared "All events" link doesn't silently snap back to this week.
+  const upcomingQuickPick = searchParams.get("free") === "true" ||
+    searchParams.get("event_type") === EVENT_FORMATS.online;
   const [dateFrom, setDateFrom] = useState(
-    () => searchParams.get("date_from") ?? (searchParams.has("date_to") ? "" : presetRange(DEFAULT_PRESET)[0])
+    () => searchParams.get("date_from") ?? (searchParams.has("date_to") ? "" : upcomingQuickPick ? isoDate(new Date()) : presetRange(DEFAULT_PRESET)[0])
   );
   const [dateTo, setDateTo] = useState(
-    () => searchParams.get("date_to") ?? (searchParams.has("date_from") ? "" : presetRange(DEFAULT_PRESET)[1])
+    () => searchParams.get("date_to") ?? (searchParams.has("date_from") || upcomingQuickPick ? "" : presetRange(DEFAULT_PRESET)[1])
   );
   // Below lg the filter panel is collapsed behind the "Filters" button beside Sort
   // by (Gautham, 2026-11-18). From lg up the sidebar is always open and this state
@@ -325,11 +330,12 @@ function ExploreContent() {
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   useEffect(()=>{
+    if (!locationReady) return;
     const params=new URLSearchParams({city:city.name,lat:String(city.lat),lng:String(city.lng),radius:String(radius),sort,q,category,event_type:eventType,currency:priceCurrency,date_from:dateFrom,date_to:dateTo,selling_fast:String(sellingFast)});
     if(priceMin!=null)params.set('price_min',String(priceMin));if(priceMax!=null)params.set('price_max',String(priceMax));
     window.history.replaceState(null,'',`/explore?${params}`);
-  },[city,radius,sort,q,category,eventType,priceCurrency,dateFrom,dateTo,sellingFast,priceMin,priceMax]);
-  const online = isOnlineCity(city);
+  },[locationReady,city,radius,sort,q,category,eventType,priceCurrency,dateFrom,dateTo,sellingFast,priceMin,priceMax]);
+  const online = isOnlineCity(city) || eventType === EVENT_FORMATS.online;
   const showEvents = view !== "communities";
   // PARKED 2026-08-14 (MVP) — its only reader was the community query's `enabled`.
   // const showCommunities = view !== "events";
@@ -368,6 +374,7 @@ function ExploreContent() {
   // applies here: picking Online + Music now gives online music events, where the
   // old category="online" query silently threw the category selection away.
   const buildEventParams = useCallback(() => {
+    const end = /^\d{4}-\d{2}-\d{2}$/.test(dateTo) ? `${dateTo}T23:59:59.999999Z` : dateTo || undefined;
     if (online) {
       return {
         q: q || undefined,
@@ -380,7 +387,7 @@ function ExploreContent() {
         price_min: priceMin ?? undefined,
         price_max: priceMax ?? undefined,
         date_from: dateFrom || undefined,
-        date_to: dateTo || undefined,
+        date_to: end,
       };
     }
     return {
@@ -398,7 +405,7 @@ function ExploreContent() {
         price_min: priceMin ?? undefined,
       price_max: priceMax ?? undefined,
       date_from: dateFrom || undefined,
-      date_to: dateTo || undefined,
+      date_to: end,
     };
   }, [online, q, category, eventType, city, priceMin, priceMax, dateFrom, dateTo, radius, priceCurrency, sellingFast, sort]);
 
@@ -422,7 +429,7 @@ function ExploreContent() {
     initialPageParam: 0,
     queryFn: ({pageParam}) => eventsSource.search({...buildEventParams(),offset:pageParam}).then((r) => r.data),
     getNextPageParam: (last, pages) => last.length===200?pages.length*200:undefined,
-    enabled: showEvents,
+    enabled: showEvents && (locationReady || online),
   });
 
   /* PARKED 2026-08-14 (MVP) — the community fetch. Not merely hidden at the
@@ -499,7 +506,7 @@ function ExploreContent() {
   // 3-up, not the 4-up used elsewhere in the app: the always-present sidebar
   // takes 300px + a 24px gap out of the row, which is almost exactly one card's
   // worth, so three cells here are the same width as four on the home grid.
-  const resultGridCls = "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5";
+  const resultGridCls = "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 lg:gap-5";
 
   const activeFiltersCount = [
     category !== "All",
@@ -576,7 +583,7 @@ function ExploreContent() {
     <div className="min-h-screen" style={{ backgroundColor: "var(--brand-bg)" }}>
       <Navbar />
 
-      <div className="px-4 sm:px-6 lg:px-12 pt-10 pb-4" style={{ maxWidth: PAGE_MAX_WIDTH, margin: "0 auto" }}>
+      <div className="px-4 sm:px-6 lg:px-12 pt-6 lg:pt-10 pb-4" style={{ maxWidth: PAGE_MAX_WIDTH, margin: "0 auto" }}>
         {/* Page title + search */}
         <div className="flex flex-col gap-2 mb-6">
           <h1 className="text-figure font-extrabold tracking-tight" style={{ color: "var(--brand-text)" }}>
@@ -614,7 +621,7 @@ function ExploreContent() {
               onChange={(e) => setQ(e.target.value)}
               // PARKED 2026-08-14 (MVP) — was "Search events or communities…"
               placeholder="Search events…"
-              className="w-full pl-10 pr-4 py-3 rounded-lg text-meta focus:outline-none focus:ring-2"
+              className="nf-input w-full pl-10 pr-4 py-3 rounded-lg text-meta focus:outline-none focus:ring-2"
               style={{
                 border: "2px solid var(--brand-control-border)",
                 backgroundColor: "var(--brand-bg)",
@@ -637,15 +644,15 @@ function ExploreContent() {
           </div>
          </div>
 
-         <div className="flex items-center gap-3 lg:contents">
+         <div className="flex items-center gap-3 lg:contents max-sm:w-full">
           {/* Sort by */}
-          <label className="flex items-center gap-2 px-3 py-2.5 rounded-lg text-meta shrink-0 max-sm:px-2 max-sm:gap-1.5"
+          <label className="flex items-center gap-2 px-3 py-2.5 rounded-lg text-meta shrink-0 max-sm:px-2 max-sm:gap-1.5 max-sm:flex-1 max-sm:justify-center"
             style={{ border: "2px solid var(--brand-control-border)", backgroundColor: "var(--brand-bg)", color: "var(--brand-text)" }}>
             <span className="font-medium whitespace-nowrap" style={{ color: "var(--brand-hint)" }}>Sort by</span>
             <select
               value={sort}
               onChange={(e) => selectSort(e.target.value as Sort)}
-              className="bg-transparent text-meta font-semibold focus:outline-none cursor-pointer max-sm:w-[5.5rem] max-sm:truncate"
+              className="bg-transparent text-meta font-semibold focus:outline-none cursor-pointer"
               style={{ color: "var(--brand-text)" }}
             >
               {SORT_OPTIONS.map((o) => (
@@ -663,7 +670,7 @@ function ExploreContent() {
             onClick={() => setFiltersOpen((o) => !o)}
             aria-expanded={filtersOpen}
             aria-controls="explore-filters"
-            className={`group lg:hidden shrink-0 flex items-center gap-1.5 px-2.5 sm:px-3 py-2.5 rounded-lg border-2 text-meta font-semibold transition-colors ${
+            className={`nf-btn-sm group lg:hidden shrink-0 max-sm:flex-1 max-sm:justify-center flex items-center gap-1.5 px-2.5 sm:px-3 py-2.5 rounded-lg border-2 text-meta font-semibold transition-colors ${
               filtersOpen
                 ? "border-[var(--brand-green)] bg-[var(--brand-green)] text-[var(--brand-on-green)]"
                 : "border-[var(--brand-control-border)] bg-[var(--brand-bg)] text-[var(--brand-text)] hover:border-[var(--brand-green)] hover:bg-[var(--brand-green)] hover:text-[var(--brand-on-green)]"
@@ -686,7 +693,7 @@ function ExploreContent() {
         {/* Create button. It used to share this row with the Events/Communities/Both
             view switch, and was contextual on it — now Explore is events-only, so
             the button is unconditional and sits alone, right-aligned. */}
-        <div className="mt-4 hidden lg:flex items-center justify-end gap-3 flex-wrap">
+        <div className="mt-4 hidden sm:flex items-center justify-end gap-3 flex-wrap">
           {/* PARKED 2026-08-14 (MVP) — the segmented view switch (View Events /
               View Communities / View Both) and the Create Community button.
               Communities are deferred to Phase 2; a one-option switch reads as
@@ -736,7 +743,7 @@ function ExploreContent() {
           page scrolling past it no longer moves it. Gautham's call.
           `items-start` keeps it from stretching to the height of the results
           column; below lg it stacks above the results instead. */}
-      <div className="px-4 sm:px-6 lg:px-12 pb-20 flex flex-col lg:flex-row items-start gap-6" style={{ maxWidth: PAGE_MAX_WIDTH, margin: "0 auto" }}>
+      <div className="px-4 sm:px-6 lg:px-12 pb-20 flex flex-col lg:flex-row items-start gap-4 lg:gap-6" style={{ maxWidth: PAGE_MAX_WIDTH, margin: "0 auto" }}>
           {/* Below lg the whole panel — Clear all included — is hidden until the
               Filters button in the top bar opens it (Gautham, 2026-11-18). From lg
               it is the always-open sidebar. */}
@@ -748,7 +755,7 @@ function ExploreContent() {
             <div>
               {/* Header: count + clear all */}
               <div
-                className="flex items-center justify-between gap-3 px-5 py-3.5 border-b"
+                className="flex items-center justify-between gap-3 px-4 lg:px-5 py-3.5 border-b"
                 style={{ borderColor: "var(--brand-border)" }}
               >
                 <div className="flex items-center gap-2.5">
@@ -791,7 +798,7 @@ function ExploreContent() {
                       e.currentTarget.style.color = "var(--brand-hint)";
                       e.currentTarget.style.borderColor = "var(--brand-control-border)";
                     }}
-                    className="flex items-center gap-1.5 shrink-0 px-2.5 py-1 rounded-lg text-meta font-bold transition-colors"
+                    className="nf-btn-sm flex items-center gap-1.5 shrink-0 px-2.5 py-1 rounded-lg text-meta font-bold transition-colors"
                     style={{
                       backgroundColor: "transparent",
                       color: "var(--brand-hint)",
@@ -825,7 +832,10 @@ function ExploreContent() {
                       cross-faded and popped; a switch with a moving part reads
                       as a switch. The forms' Event Type field is the same
                       component, so a change here changes both. */}
-                  <FilterSection label="Format">
+                  {/* Tablet: Format and Availability share ONE row (wrapper is flex only at sm–lg);
+                      phone and laptop: a plain block, two stacked sections as before. */}
+                  <div className="sm:max-lg:flex sm:max-lg:[&>*:last-child]:grow">
+                  <FilterSection label="Format" row>
                     <SegmentedControl
                       options={EVENT_TYPES}
                       value={eventType}
@@ -842,7 +852,7 @@ function ExploreContent() {
                       It is NOT a Category chip — an event is Music *and* selling
                       fast, and Category is single-select, so filing it there
                       would make the two mutually exclusive. */}
-                  <FilterSection label="Availability">
+                  <FilterSection label="Availability" row>
                     <div className="flex flex-wrap gap-2">
                       <Chip active={!sellingFast} onClick={() => setSellingFast(false)}>
                         All
@@ -852,6 +862,7 @@ function ExploreContent() {
                       </Chip>
                     </div>
                   </FilterSection>
+                  </div>
 
                   {showRadius && (
                     <FilterSection
@@ -903,7 +914,7 @@ function ExploreContent() {
                       cannot hit. There is no "Any price" chip — the range starts
                       cleared, and the Active chip's × or Clear all removes it. */}
                   <FilterSection label="Price">
-<label className="block mb-3">Compare prices in<select aria-label="Price currency" value={priceCurrency} onChange={e=>setPriceCurrency(e.target.value)} className="block w-full rounded-lg border p-2 mt-2">{['EUR','GBP','USD','INR','CHF','CAD','AUD','JPY','AED','SGD'].map(code=><option key={code}>{code}</option>)}</select></label>
+<label className="flex items-center gap-3 mb-3">Compare prices in<span className="w-28 shrink-0"><select aria-label="Price currency" value={priceCurrency} onChange={e=>setPriceCurrency(e.target.value)} className={inputCls(false)}>{['EUR','GBP','USD','INR','CHF','CAD','AUD','JPY','AED','SGD'].map(code=><option key={code}>{code}</option>)}</select></span></label>
                     <PriceSlider currency={priceCurrency} min={priceMin} max={priceMax} onChange={setPriceRange} />
 
                     <div className="flex items-center gap-2 mt-4">
@@ -937,7 +948,7 @@ function ExploreContent() {
 
               {/* Active chips — every applied filter, individually removable */}
               {activeFiltersCount > 0 && (
-                <div className="px-5 py-4 border-t" style={{ borderColor: "var(--brand-border)" }}>
+                <div className="px-4 lg:px-5 py-4 border-t" style={{ borderColor: "var(--brand-border)" }}>
                   <span className="block text-meta font-bold uppercase tracking-[0.12em] mb-2.5" style={{ color: "var(--brand-hint)" }}>
                     Active
                   </span>
@@ -985,12 +996,12 @@ function ExploreContent() {
         </div>
 
         {eventsError ? <p role="alert">Events could not be loaded. Check your filters and try again.</p> : isLoading ? (
-          <div className="flex justify-center py-16">
+          <div className="flex justify-center py-10 lg:py-16">
             <div className="w-10 h-10 rounded-full border-4 border-t-transparent animate-spin"
               style={{ borderColor: `${GREEN} transparent transparent transparent` }} />
           </div>
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center py-14 gap-3">
+          <div className="flex flex-col items-center py-9 lg:py-14 gap-3">
             <svg className="w-10 h-10" style={{ color: "var(--brand-hint)" }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M15.182 16.318A4.486 4.486 0 0 0 12.016 15a4.486 4.486 0 0 0-3.198 1.318M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM9.75 9.75c0 .414-.168.75-.375.75S9 10.164 9 9.75 9.168 9 9.375 9s.375.336.375.75Zm-.375 0h.008v.015h-.008V9.75Zm5.625 0c0 .414-.168.75-.375.75s-.375-.336-.375-.75.168-.75.375-.75.375.336.375.75Zm-.375 0h.008v.015h-.008V9.75Z" />
             </svg>
@@ -999,7 +1010,7 @@ function ExploreContent() {
             {activeFiltersCount > 0 && (
               <button
                 onClick={clearFilters}
-                className="mt-2 text-meta font-bold px-4 py-2 rounded-lg transition-all duration-150 active:scale-[0.98]"
+                className="nf-btn mt-2 text-meta font-bold px-4 py-2 rounded-lg transition-all duration-150 active:scale-[0.98]"
                 style={{ backgroundColor: GREEN, color: "var(--brand-on-green)" }}
               >
                 Clear filters
@@ -1008,7 +1019,7 @@ function ExploreContent() {
           </div>
         ) : (
           <div className={resultGridCls}>
-            {eventQuery.hasNextPage&&<button disabled={eventQuery.isFetchingNextPage} onClick={()=>void eventQuery.fetchNextPage()} className="col-span-full px-5 py-3 rounded-lg border-2 border-[var(--brand-border)]">{eventQuery.isFetchingNextPage?'Loading…':'Load more events'}</button>}
+            {eventQuery.hasNextPage&&<button disabled={eventQuery.isFetchingNextPage} onClick={()=>void eventQuery.fetchNextPage()} className="nf-btn-sm col-span-full px-5 py-3 rounded-lg border-2 border-[var(--brand-border)]">{eventQuery.isFetchingNextPage?'Loading…':'Load more events'}</button>}
             {items.map((item) =>
               item.kind === "event" ? (
                 <EventCardItem
@@ -1046,7 +1057,7 @@ function CreateButton({ label, onClick }: { label: string; onClick: () => void }
   return (
     <button
       onClick={onClick}
-      className="flex items-center gap-2 px-4 py-1.5 rounded-lg text-control font-bold text-[var(--brand-on-green)] transition-all duration-150 active:scale-[0.98]"
+      className="nf-btn flex items-center gap-2 px-4 py-1.5 rounded-lg text-control font-bold text-[var(--brand-on-green)] transition-all duration-150 active:scale-[0.98]"
       style={{ backgroundColor: GREEN }}
     >
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -1060,13 +1071,14 @@ function CreateButton({ label, onClick }: { label: string; onClick: () => void }
 /** One stacked block of the filter sidebar, separated from the one above by a
  *  rule. `first` drops that rule so the top section doesn't double up with the
  *  header's own bottom border. */
-function FilterSection({ label, first, children }: { label: React.ReactNode; first?: boolean; children: React.ReactNode }) {
+function FilterSection({ label, first, row, children }: { label: React.ReactNode; first?: boolean; row?: boolean; children: React.ReactNode }) {
+  // `row`: below lg the title and its controls share one row; from lg stacked as ever.
   return (
     <div
-      className={`px-5 py-4 ${first ? "" : "border-t"}`}
+      className={`px-4 lg:px-5 py-4 ${first ? "" : "border-t"} ${row ? "max-lg:flex max-lg:items-center max-lg:gap-3" : ""}`}
       style={{ borderColor: "var(--brand-border)" }}
     >
-      <span className="block text-meta font-bold uppercase tracking-[0.12em] mb-3" style={{ color: "var(--brand-hint)" }}>
+      <span className={`block text-meta font-bold uppercase tracking-[0.12em] mb-3 ${row ? "max-lg:mb-0 max-lg:shrink-0" : ""}`} style={{ color: "var(--brand-hint)" }}>
         {label}
       </span>
       {children}
@@ -1079,7 +1091,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
     <button
       onClick={onClick}
       aria-pressed={active}
-      className={`nf-chip ${active ? "nf-chip-selected" : ""} px-3.5 py-1.5 rounded-lg text-meta font-bold whitespace-nowrap`}
+      className={`nf-btn-sm nf-chip ${active ? "nf-chip-selected" : ""} px-3.5 py-1.5 rounded-lg text-meta font-bold whitespace-nowrap`}
       style={{
         backgroundColor: active ? GREEN : "transparent",
         color: active ? "var(--brand-on-green)" : "var(--brand-text)",
@@ -1150,7 +1162,7 @@ function PriceField({
           const digits = e.target.value.replace(/[^0-9]/g, "");
           onChange(digits === "" ? null : Number(digits));
         }}
-        className="w-full pl-7 pr-3 py-2 rounded-lg text-meta font-bold border-2 focus:outline-none focus:ring-2 focus:ring-[var(--brand-green)]/20 focus:border-[var(--brand-green)]
+        className="nf-input w-full pl-7 pr-3 py-2 rounded-lg text-meta font-bold border-2 focus:outline-none focus:ring-2 focus:ring-[var(--brand-green)]/20 focus:border-[var(--brand-green)]
           border-[var(--brand-control-border)] bg-[var(--brand-bg)] text-[var(--brand-text)]"
       />
     </span>
@@ -1314,7 +1326,7 @@ function DateField({
         onClick={openPicker}
         onBlur={() => setFocused(false)}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full px-3 py-2 rounded-lg text-meta font-bold border-2 focus:outline-none focus:ring-2 focus:ring-[var(--brand-green)]/20 focus:border-[var(--brand-green)]
+        className="nf-input w-full px-3 py-2 rounded-lg text-meta font-bold border-2 focus:outline-none focus:ring-2 focus:ring-[var(--brand-green)]/20 focus:border-[var(--brand-green)]
           border-[var(--brand-control-border)] bg-[var(--brand-bg)] text-[var(--brand-text)]
           [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0
           [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full

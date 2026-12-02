@@ -1,10 +1,30 @@
 # NewFind — Current State
 
-Owner: **Biswajith Gopinathan (Biswa-MetaInsights)**. Reviewed 2026-11-12.
+Last reviewed: 2026-11-27
 
-## Live frontend
+## Frontend release
 
-The integrated Gautham design is live at `https://www.newfind.events/`, source commit `6bb9ac3c7486d40c78cd068d4d197c9f9d18190c`, production deployment `6qR5LyCLegpA7XaZjQAWKhAhEeMd` (Ready, 34-second build). The restored PR 9 hero, Roboto font, original stylesheet and component geometry are retained. The original unintegrated rollback remains `d72f4b022e0db5ac121b6d9e9aa71c4652f7b602` / deployment `APq2aaEGNWqM72nViksqQhDvY4vE`.
+The current production baseline is 7cfe2fa974293ce3504903ea32c3983fed05444d, assigned to www.newfind.events. It retains Gautham's design, same-origin backend routing and the privacy and terms pages. Bank name and account number are optional at organiser registration.
+
+Session-recovery release 0c66a7af993adad6c4c2f6054847226043d903cd is live on www.newfind.events (Vercel DwSxoGsxYVP8HKQZifFdWLqaLLtH, Ready). A live browser confirmed that the previously failing dashboard redirects its expired session to sign-in and displays a clear explanation. Bank fields are labelled optional. Backend containers and database schemas are unchanged.
+
+Cancelling an event puts it in the organiser console’s Archived tab. Public discovery and share previews omit it. An attendee following an existing link sees a cancellation notice. Existing ticket and cancellation history is retained.
+
+## Verification
+
+61 automated tests passed across the session client/store, event registration rules and isolated gateway/service journeys. One optional backup test was skipped. The TypeScript check, production build and focused lint passed; one existing Navbar warning remains. The shipping TypeScript booking client passed booking/retry/restart/account-isolation checks against isolated services. Live read-only checks passed for discovery and the public application pages.
+
+Detailed coverage and limitations are in Eventmind_files/NEWFIND_QA_20261127.md. Automated test results do not constitute a full live-production or real-device sign-off.
+
+## Remaining work
+
+Live organiser registration, event creation and booking still need verification. The requested live organiser submission awaits approval of the exact contact/address details. No production test accounts, tickets or messages were created during this run. Mobile touch, real-device and production concurrency tests remain open. Facebook sign-in, paid checkout and external catalogue activation are not part of this correction.
+
+Communities remain parked for Phase 2. Gautham's UI and existing backend permission checks are preserved. Other hosted applications are unchanged.
+
+## Gautham's frontend work (kept from the integration branch)
+
+> ⚠️ Written before PR #18 was released to `main` (2026-11-29, `19daf8c`). Statements below that say "local only" or "not deployed" may now be live. Confirm against the deployed site before relying on them.
 
 **Local only, not deployed:** the home hero is now `HeroChatCollage` (four tilted polaroids around a fake group chat; its search bar + quick picks are parked, `PARKED_README.md`; from the "Photos 1 — polaroids" mockups) in place of `HeroCarousel`, which was deleted. It uses borrowed photos from `public/hero/`; the briefed pottery / run-club / gig shots are still to come. The live site above still serves the old hero until this ships.
 
@@ -12,19 +32,7 @@ The integrated Gautham design is live at `https://www.newfind.events/`, source c
 
 **Also local only (type scale, 2026-11-18):** every font size is one of nine role classes (`text-meta` … `text-display`) whose px per breakpoint live once in `globals.css`'s *Type scale* block, brought down ~10–15% to common web sizes on every page, public ones included (floor 15→14px, body 18→16px, buttons 18–20→15–16px, card titles 20→18px). Images and buttons came down too: the event and community hero banners are 360/440/520px tall (was 420/520/600), the home collage is ~12% smaller (polaroids 176–194px wide, column 420px) and tall-padded buttons are `py-3`. No Tailwind default sizes (`text-xs`/`sm`/`base`) remain outside dead `EventCard.tsx`. The navbar is 56px (64px from `lg`), card grids gained a 3-up `lg` step, and home below the hero, `/explore` and the `/event/[id]` rails sit in the 1400px column. No `text-[Npx]` remains except the OG/story image routes, dead `EventCard.tsx` and `HeroChatCollage`'s polaroid art. Rationale in `DESIGN_NOTES.md` §8. Checked locally 2026-11-18: signed-in and signed-out sweeps at nine widths show no overflow; `type-check` passes.
 
-The frontend reconnects the existing API proxy, social callbacks, recovery, persistent free booking/private QR, organiser operations, event content, place discovery, profile, notification, conversation and community APIs. Help and About routes work. Prepared OpenAgenda importer code is included in the repository but has not been installed or run on the backend host. Production backend containers and database schemas are unchanged.
-
-## Verification and blockers
-
-A booking-date correction is prepared: the reported QA event actually starts on 2030-11-09, but the old display omitted the year. Event details show the year; event cards no longer do (to fit the venue, Gautham 2026-11-17). Shared registration checks close native bookings at the start, label ended/completed events, and keep the card/sticky/checkout controls consistent. Twelve regression cases passed, including exact start/end instants and time-zone offsets; live validation is pending.
-
-56 isolated automated tests passed; one optional restic test was skipped. The actual TypeScript booking client passed retry/restart/account-isolation checks against isolated running services. Production build and TypeScript passed. ESLint has no errors and four existing warnings. A follow-up commit converts the test harness to ESM; it does not change the deployed application.
-
-Desktop browser verification confirms the original hero/font, sign-in header/photo/home link, live Help page, API-backed Leuven search and an enabled Google button. Production `/api/auth/capabilities` returns Google/recovery/verification enabled and Facebook disabled.
-
-The owner selected Google and reached consent and the live NewFind callback. That email already has a password account, so explicit linking is required. Password sign-in then returned `Incorrect username or password`. Password recovery and subsequent Dashboard → Profile linking require the owner's input. This is not evidence of a completed Google session.
-
-Automatic approval review rejected the separate production-data QA run because it would create persistent live accounts, tickets and messages. It must not be rerun without explicit permission for those records. Device emulation is blocked by the organisation's DevTools policy. Normal browser zoom provides a narrow CSS viewport for geometry checks: at 454 px the event-heading location panel started at x=-104 px. The viewport-bounded scrollable picker with a mobile Close button is live. Boundary checks passed at 340, 454, 545, 681, 779 and 909 CSS pixels; the mobile-menu and event-heading entry points passed, and the live 340 px panel fits at x=16..321, y=16..218 inside a 340×234 CSS viewport. Home, sign-in and discovery, including the expanded discovery location section, have no horizontal overflow at 340 px. These are narrow CSS-viewport checks using normal browser zoom, not real-device/touch evidence. Authenticated browser journeys remain pending. Detailed evidence is in `Eventmind_files/GAUTHAM_FRONTEND_INTEGRATION_QA.md`.
+**Also local only (compact below 1024px, 2026-12-01, in review):** phones and tablets get one compact type set (12px floor, 14px body/buttons), compact spacing, and size classes on every control (`nf-btn` 44px, `nf-btn-sm` 34px, `nf-input` 44px, 44px invisible tap areas, all in `globals.css`); smaller navbar/footer logo and home hero below `lg`. Laptop render verified unchanged by a computed-style diff of 57 screens at 1280px. Round 2 of his review applied (phone/tablet layout fixes per page; all-device: one-row card date·time·venue, venue on tickets, coloured profile interests, Explore price row, agenda When/What row, venue before city on create, underlined Back to home; ticket `seat_info` "General Admission" parked). Rounds 3–4 applied (2026-12-02): the organiser "Manage attendees" sticky bar parked at every width; draft Publish in a Book-Now-style bar at every width (hero-row button parked, round 5); console tables become cards below `lg`; phone dashboard 2×2 tabs and compact ticket rows; tablet navbar shows messages/bell/avatar from `md`; event assistant hidden under dialogs below `lg`; event page two columns from `md` (round 5). Every phone/tablet list item is now fixed or closed by his decision. Awaiting his review.
 
 ## Backend and operations
 

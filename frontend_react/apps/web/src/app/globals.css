@@ -221,6 +221,8 @@
   --text-heading: var(--fs-heading);
   --text-figure: var(--fs-figure);
   --text-display: var(--fs-display);
+  --text-section: var(--fs-section);
+  --text-page: var(--fs-page);
 }
 
 /* ── Type scale — ONE place, every width ──────────────────────────────────────
@@ -243,33 +245,43 @@
      figure    StatTile figures
      display   the largest non-hero type
 
-   Phone first; 640px (sm) and 1024px (lg) step up. Section headings and hero
-   titles use their own fluid clamp()s at the call sites. */
+     section   section headings ("Happening in …", "Online Events") — text-section
+     page      console page headings — text-page
+
+   TWO STEPS, NOTHING BETWEEN (Biswajith, 2026-12-01): one COMPACT set below
+   1024px (phones AND tablets) and the laptop set from `lg`. The compact values
+   follow the published mobile guidance — iOS HIG (body 17pt, caption 12pt,
+   11pt minimum), Material 3 (body 14sp, body-small 12sp) and Lighthouse's old
+   legibility bar (≥12px) — so 12px is the floor and reading text is 14px.
+   Form fields still render at 16px under a finger (iOS zooms below that; see
+   the coarse-pointer rule further down). The `lg` block is the laptop render
+   and must not change when the compact set is tuned. */
 :root {
-  --fs-meta: 14px;
-  --fs-small: 15px;
-  --fs-body: 15px;
-  --fs-control: 15px;
-  --fs-title: 17px;
-  --fs-subhead: 18px;
-  --fs-heading: 22px;
-  --fs-figure: 24px;
-  --fs-display: 28px;
+  --fs-meta: 12px;
+  --fs-small: 13px;
+  --fs-body: 14px;
+  --fs-control: 14px;
+  --fs-title: 16px;
+  --fs-subhead: 17px;
+  --fs-heading: 20px;
+  --fs-figure: 22px;
+  --fs-display: 24px;
+  --fs-section: 18px;
+  --fs-page: 20px;
 }
-@media (min-width: 640px) {
+@media (min-width: 1024px) {
   :root {
+    --fs-meta: 14px;
+    --fs-small: 15px;
     --fs-body: 16px;
+    --fs-control: 16px;
     --fs-title: 18px;
     --fs-subhead: 20px;
     --fs-heading: 24px;
     --fs-figure: 28px;
-    --fs-display: 32px;
-  }
-}
-@media (min-width: 1024px) {
-  :root {
-    --fs-control: 16px;
     --fs-display: 34px;
+    --fs-section: clamp(20px, 3vw, 26px);
+    --fs-page: clamp(22px, 3vw, 28px);
   }
 }
 
@@ -341,7 +353,7 @@ optgroup {
 }
 
 /* ── Font-size floor ──────────────────────────────────────────────────────────
-   No text on the site renders below --fs-meta (14px). Any Tailwind class that
+   No text on the site renders below --fs-meta (12px below lg, 14px from lg). Any Tailwind class that
    would be smaller — `text-xs` (12px), and arbitrary `text-[9px]`…`text-[13px]`
    — is raised to the floor. `text-sm` is 14px already and stays in the list so
    the floor still holds if --fs-meta is raised.
@@ -395,6 +407,110 @@ optgroup {
   }
 }
 
+/* ── Control sizes below lg (phones + tablets) ────────────────────────────────
+   Biswajith, 2026-12-01, following Apple's HIG: every tap target is at least
+   44×44, and the VISIBLE control may be smaller than its target.
+
+     .nf-btn      primary action (Book Now, Sign In, Publish, Save, Checkout,
+                  the main button of a dialog or form): 44px tall
+     .nf-btn-sm   secondary / inline (View details, Cancel beside a primary,
+                  card actions, chips, filter and menu buttons): 34px tall,
+                  with an invisible 44×44 hit box under a finger
+     .nf-input    text inputs and selects: 44px, level with a primary button
+     .nf-hit      ANY other small tappable (tab, icon link): adds only the
+                  invisible 44×44 hit box, no size change
+
+   Why plain CSS and not Tailwind classes: these rules are UNLAYERED, so they
+   beat Tailwind's `@layer utilities` (py-3, px-5, sm:py-4 …) whatever the
+   breakpoint — while a `max-lg:` utility loses to `sm:`/`md:` ones, because
+   this build emits `max-*` variants BEFORE the min-width screens. And they
+   sit inside `max-width: 1023.98px`, so from lg up they do nothing and the
+   laptop render is exactly what the call site's own classes say.
+   Line-height is pinned so the height does not depend on which type role the
+   label uses; min-height absorbs the 2px border outline buttons carry.
+   Never set `display` here — it would override a call site's `hidden`. */
+@media (max-width: 1023.98px) {
+  .nf-btn {
+    min-height: 44px;
+    padding-block: 10px;
+    padding-inline: 16px;
+    line-height: 20px;
+    font-size: var(--fs-control);
+  }
+  .nf-btn-sm {
+    min-height: 34px;
+    padding-block: 5px;
+    padding-inline: 12px;
+    line-height: 20px;
+    font-size: var(--fs-control);
+  }
+  .nf-input {
+    min-height: 44px;
+    padding-block: 10px;
+    line-height: 20px;
+  }
+}
+/* Round icon buttons (EventActions: card overlays and the event-page hero row):
+   30px on phones, 36px on tablets, the call site's own size from lg. Unlayered,
+   so it beats the coarse-pointer `w-10 h-10` utilities. The 44px tap area comes
+   from `nf-hit`. */
+@media (max-width: 1023.98px) {
+  .nf-round { width: 36px; height: 36px; }
+  .nf-round svg { width: 18px; height: 18px; }
+}
+@media (max-width: 639.98px) {
+  .nf-round { width: 30px; height: 30px; }
+  .nf-round svg { width: 15px; height: 15px; }
+  /* Dense multi-select chips (AudienceChip) on phones: overrides .nf-btn-sm,
+     which must stay ABOVE this rule in the file (same specificity). */
+  .nf-chip-xs {
+    min-height: 28px;
+    padding-block: 3px;
+    padding-inline: 8px;
+    font-size: var(--fs-meta);
+  }
+}
+/* A tablet control row that must fit on one line (console Attendees filters):
+   its buttons step down to 13px with narrower padding. Two classes, so it
+   beats .nf-btn/.nf-btn-sm. */
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  .nf-tight :is(.nf-btn, .nf-btn-sm) { font-size: var(--fs-small); padding-inline: 10px; }
+}
+/* BrandLogo's size: the laptop size from lg, the compact one below (its
+   `compactMarkSize` prop). Set per instance as --nf-mark-lg / --nf-mark-sm. */
+.nf-logo { --nf-mark: var(--nf-mark-lg); --nf-gap: var(--nf-gap-lg); }
+@media (max-width: 1023.98px) {
+  .nf-logo { --nf-mark: var(--nf-mark-sm); --nf-gap: var(--nf-gap-sm); }
+}
+/* `nf-logo-phone-only`: the compact size applies below 640 only, so a tablet gets
+   the laptop lockup (the footer, Gautham 2026-12-02). */
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  .nf-logo.nf-logo-phone-only { --nf-mark: var(--nf-mark-lg); --nf-gap: var(--nf-gap-lg); }
+}
+/* The event assistant's launcher and panel step aside while a dialog is open on
+   phones and tablets, where they would otherwise sit over its content. */
+@media (max-width: 1023.98px) {
+  body:has([aria-modal="true"]) .nf-chat-widget { display: none; }
+}
+
+/* The hit box: a transparent ::before centred on the control, never smaller
+   than 44×44. Touch only, below lg only. The control becomes its containing
+   block unless it is already positioned (an absolute close button stays put). */
+@media (max-width: 1023.98px) and (pointer: coarse) {
+  :is(.nf-btn-sm, .nf-hit):not(.absolute, .fixed, .sticky) {
+    position: relative;
+  }
+  :is(.nf-btn-sm, .nf-hit)::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
 /* ── Full-bleed hero title (/event/[id], /community/[slug]) ───────────────────
    On lg+ the title is one line and heroTitleSize() shrinks the font to fit it —
    see lib/hero-title.ts. That trade stops working on a phone: a long title hits
@@ -405,7 +521,7 @@ optgroup {
    for the desktop case. */
 @media (max-width: 1023.98px) {
   .hero-title {
-    font-size: clamp(24px, 6vw, 34px) !important;
+    font-size: clamp(20px, 4.5vw, 26px) !important;
     white-space: normal !important;
     display: -webkit-box;
     -webkit-line-clamp: 3;

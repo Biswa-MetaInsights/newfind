@@ -38,7 +38,7 @@ export function ReviewsSection({
 
   return (
     <>
-      <div className="flex items-start justify-between gap-4 mb-8">
+      <div className="flex items-start justify-between gap-4 mb-5 lg:mb-8">
         <div className="min-w-0">
           <h2 className="text-subhead font-bold text-[var(--brand-text)]">{title}</h2>
           {subtitle && <p className="text-small mt-1 text-[var(--brand-hint)]">{subtitle}</p>}
@@ -57,7 +57,7 @@ export function ReviewsSection({
       {reviews.length === 0 ? (
         <p className="text-[var(--brand-hint)] text-small">{emptyText}</p>
       ) : (
-        <div className="space-y-8">
+        <div className="space-y-5 lg:space-y-8">
           {reviews.map((r) => (
             <ReviewCard key={r.id} review={r} />
           ))}

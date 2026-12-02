@@ -23,7 +23,7 @@ export function ParticipantProfile() {
   if (profile.isPending) return <p>Loading profile…</p>;
   if (!profile.data) return <p role="alert">Your profile could not be loaded. Please sign in again.</p>;
   const data = profile.data;
-  return <section className="max-w-2xl space-y-6">
+  return <section className="max-w-2xl sm:mx-auto space-y-6">
     <h2 className="text-heading font-bold">Your profile</h2>
     <p className="text-body">Save your name and interests for more relevant event suggestions. Your profile picture is private to your account.</p>
     {avatar.data && <img src={avatar.data} alt="Your profile picture" className="w-28 h-28 rounded-full object-cover" /> /* eslint-disable-line @next/next/no-img-element -- authenticated image loaded as a data URL */}
@@ -43,9 +43,9 @@ export function ParticipantProfile() {
       <label className="block text-small font-semibold">About you<textarea name="bio" defaultValue={data.bio ?? ''} maxLength={4000} rows={3} className={`${inputCls(false)} mt-2 w-full`} /></label>
       <label className="block text-small font-semibold">Interests<input name="interests" defaultValue={data.interests.join(', ')} maxLength={1000} placeholder="Music, technology, family activities" className={`${inputCls(false)} mt-2 w-full`} /></label>
       <p>Separate interests with commas.</p>
-      <button type="submit" disabled={save.isPending} className="px-6 py-3 rounded-lg bg-[var(--brand-green)] text-[var(--brand-on-green)] font-bold">{save.isPending ? 'Saving…' : 'Save profile'}</button>
+      <button type="submit" disabled={save.isPending} className="nf-btn px-6 py-3 rounded-lg bg-[var(--brand-green)] text-[var(--brand-on-green)] font-bold">{save.isPending ? 'Saving…' : 'Save profile'}</button>
     </form>
-    <button className={`px-5 py-3 rounded-lg ${OUTLINE_BUTTON}`} onClick={async () => { try { await apiClient.post('/auth/request-verification'); setMessage('Verification email requested.'); } catch {setMessage('Email verification is not available yet.');} }}>Verify email address</button>
+    <button className={`nf-btn-sm px-5 py-3 rounded-lg ${OUTLINE_BUTTON}`} onClick={async () => { try { await apiClient.post('/auth/request-verification'); setMessage('Verification email requested.'); } catch {setMessage('Email verification is not available yet.');} }}>Verify email address</button>
     {message && <p role="status">{message}</p>}
     <section className="space-y-4 border-t border-[var(--brand-border)] pt-6">
       <h3 className="text-title font-bold leading-snug">Connected sign-in accounts</h3>
