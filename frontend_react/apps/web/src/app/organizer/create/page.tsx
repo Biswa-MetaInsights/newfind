@@ -194,12 +194,10 @@ function DurationInput({
     };
   }
 
-  /* Phone: two native selects (Gautham, 2026-12-02) — two ~2.5ch segments in
-     one box were too small to tap. "" (unset) shows as 0 / 00, as the
-     placeholders do; a typed value off the 5-minute grid stays selectable. */
+  // Keep the native phone controls and offer the same minute range as desktop.
   const hourOptions = Array.from({ length: MAX_DURATION_HOURS }, (_, i) => String(i + 1));
-  const minuteOptions = Array.from({ length: 11 }, (_, i) => String((i + 1) * 5).padStart(2, "0"));
-  if (minutes && !minuteOptions.includes(minutes.padStart(2, "0")) && minutes !== "0" && minutes !== "00") minuteOptions.push(minutes);
+  const minuteOptions = Array.from({ length: 59 }, (_, i) => String(i + 1).padStart(2, "0"));
+  const selectedMinutes = Number(minutes) ? minutes.padStart(2, "0") : "";
   const selectCls = `${inputCls(hasError)} w-auto min-w-0 flex-1 pl-3 pr-1`;
 
   return (
@@ -210,7 +208,7 @@ function DurationInput({
           {hourOptions.map((h) => <option key={h} value={h}>{h}</option>)}
         </select>
         <span aria-hidden="true" style={{ color: "var(--brand-hint)" }}>h</span>
-        <select aria-label="Duration in minutes" value={minutes === "0" || minutes === "00" ? "" : minutes} onChange={(e) => onMinutes(e.target.value)} className={`${selectCls} ml-1`}>
+        <select aria-label="Duration in minutes" value={selectedMinutes} onChange={(e) => onMinutes(e.target.value)} className={`${selectCls} ml-1`}>
           <option value="">00</option>
           {minuteOptions.map((m) => <option key={m} value={m}>{m}</option>)}
         </select>
