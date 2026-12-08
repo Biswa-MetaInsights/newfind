@@ -5,7 +5,7 @@ from urllib.parse import parse_qs, urlsplit
 import httpx
 import pytest
 
-from backend.shared.free_events import (collect, coordinates, instant, normalize_helsinki,
+from backend.shared.free_events import (collect, coordinates, deduplicate, instant, normalize_helsinki,
                                        normalize_openagenda, safe_provider_url)
 from backend.tests.test_core_integration import core
 
@@ -77,6 +77,25 @@ def test_url_and_coordinate_boundaries():
     assert safe_provider_url('unknown', 'https://hel.fi/a') is None
     assert coordinates(float('nan'), 4) is None and coordinates(50, float('inf')) is None
     assert instant('2035-12-26') is None and instant('2035-12-26T10:00:00') is None
+
+
+def test_syndicated_duplicates_hide_reversibly_but_other_sessions_remain():
+    first = normalize_openagenda(oa(), since=SINCE)
+    duplicate = {**deepcopy(first), 'external_id': 'zz-copy'}
+    different_end = {**deepcopy(first), 'external_id': 'zz-copy-end', 'end_date': '2035-12-26T17:00:00+00:00'}
+    other_time = {**deepcopy(first), 'external_id': 'other-time', 'start_date': '2035-12-27T13:00:00+00:00'}
+    other_place = {**deepcopy(first), 'external_id': 'other-place',
+                   'location': {**first['location'], 'latitude': 51.1}}
+    rows = deduplicate([duplicate, different_end, other_time, first, other_place])
+    assert first['visibility'] == 'public' and duplicate['visibility'] == 'unlisted'
+    assert different_end['visibility'] == 'unlisted'
+    assert other_time['visibility'] == other_place['visibility'] == 'public'
+    assert len(rows) == 5  # Source history remains, no deletion.
+
+
+def test_provider_attendance_mode_is_preserved():
+    assert normalize_openagenda({**oa(), 'attendancemode': '{"id":2}'}, since=SINCE)['event_type'] == 'Online'
+    assert normalize_openagenda({**oa(), 'attendancemode': '{"id":3}'}, since=SINCE)['event_type'] == 'Hybrid'
 
 
 def test_country_fairness_deduplication_and_independent_source_failure():

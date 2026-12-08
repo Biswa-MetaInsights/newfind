@@ -214,6 +214,9 @@ def normalize_openagenda(raw, *, since=LAUNCH, until=None):
                      organization=raw.get('originagenda_title'), language='French', tags=tags, image=image)
     if result and status_id == 4:
         result['status'] = 'cancelled'
+    if result:
+        attendance = decoded(raw.get('attendancemode'), {})
+        result['event_type'] = {1: 'In-Person', 2: 'Online', 3: 'Hybrid'}.get(attendance.get('id', 1), 'In-Person')
     return result
 
 
@@ -288,6 +291,26 @@ def request_json(url, *, data=None, headers=None, attempts=3):
             time.sleep(2)
 
 
+def deduplicate(events):
+    """Hide equivalent syndicated listings while retaining their source history.
+
+    Distinct provider IDs alone do not identify distinct real events. Only an
+    exact title/venue-coordinate/session match is hidden; different sessions or
+    venues remain separate. A stable ID ordering keeps the primary consistent.
+    """
+    seen = set()
+    for event in sorted(events, key=lambda e: (e['source'], e['external_id'])):
+        if event['status'] != 'published':
+            continue
+        loc = event['location']
+        fingerprint = (' '.join(event['title'].casefold().split()), loc['country'],
+                       round(loc['latitude'], 4), round(loc['longitude'], 4),
+                       event['start_date'])
+        event['visibility'] = 'unlisted' if fingerprint in seen else 'public'
+        seen.add(fingerprint)
+    return events
+
+
 def collect(*, since=LAUNCH, per_country=100, fetch=request_json, pages=3):
     """Fair country quotas and a separate Lille scope for Belgian border coverage."""
     since = max(since, datetime.now(timezone.utc))
@@ -352,7 +375,7 @@ def collect(*, since=LAUNCH, per_country=100, fetch=request_json, pages=3):
         if accepted >= per_country or not body.get('meta', {}).get('next'):
             break
         time.sleep(.2)
-    return events, errors
+    return deduplicate(events), errors
 
 
 def run(*, dry_run=False, since=LAUNCH, per_country=100):
@@ -360,6 +383,8 @@ def run(*, dry_run=False, since=LAUNCH, per_country=100):
     summary = {'providers': dict(Counter(e['source'] for e in events)),
                'countries': dict(Counter(e['location']['country'] for e in events)),
                'fetched_valid': len(events), 'imported': 0, 'failed': 0, 'errors': errors,
+               'listed': sum(e['visibility'] == 'public' and e['status'] == 'published' for e in events),
+               'duplicates_hidden': sum(e['visibility'] == 'unlisted' for e in events),
                'dry_run': dry_run, 'since': max(since, datetime.now(timezone.utc)).isoformat()}
     if not dry_run:
         key = os.environ.get('INTERNAL_API_KEY', '')
