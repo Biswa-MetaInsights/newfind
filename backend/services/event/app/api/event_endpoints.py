@@ -159,8 +159,11 @@ def ingest_event(event_in: EventIngest, x_internal_key: str = Header(""), db: Se
     if not expected or not secrets.compare_digest(x_internal_key, expected):
         raise HTTPException(403, "Internal access only")
     from backend.shared.ticketmaster import safe_ticket_url
-    if event_in.source != "ticketmaster" or not safe_ticket_url(event_in.event_website):
-        raise HTTPException(422, "A valid Ticketmaster listing URL is required")
+    from backend.shared.free_events import safe_provider_url
+    valid_url = (safe_ticket_url(event_in.event_website) if event_in.source == 'ticketmaster'
+                 else safe_provider_url(event_in.source, event_in.event_website))
+    if not valid_url:
+        raise HTTPException(422, "A valid supported provider listing URL is required")
     existing = (
         db.query(Event)
         .filter(Event.source == event_in.source, Event.external_id == event_in.external_id)
