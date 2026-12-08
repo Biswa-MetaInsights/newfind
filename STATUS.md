@@ -16,8 +16,15 @@ Cancelling an event puts it in the organiser console’s Archived tab. Public di
 
 Detailed coverage and limitations are in Eventmind_files/NEWFIND_QA_20261127.md. Automated test results do not constitute a full live-production or real-device sign-off.
 
+## Free European listings
+
+The frontend supports original-source links for OpenAgenda and City of Helsinki
+listings. New visitors default to Brussels; explicit saved city choices are retained.
+The backend import uses free feeds only and requires a separate event-service release.
+Live catalogue totals and the twice-daily refresh remain pending verification.
+
 ## Remaining work
 
-Live organiser registration, event creation and booking still need verification. The requested live organiser submission awaits approval of the exact contact/address details. No production test accounts, tickets or messages were created during this run. Mobile touch, real-device and production concurrency tests remain open. Facebook sign-in, paid checkout and external catalogue activation are not part of this correction.
+Live organiser registration, event creation and booking still need verification. The requested live organiser submission awaits approval of the exact contact/address details. No production test accounts, tickets or messages were created during this run. Mobile touch, real-device and production concurrency tests remain open. Facebook sign-in and paid checkout are outside the free catalogue release.
 
 Communities remain parked for Phase 2. Gautham's UI and existing backend permission checks are preserved. Other hosted applications are unchanged.

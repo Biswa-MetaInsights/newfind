@@ -1,3 +1,6 @@
+## 2026-12-08
+- Support free European catalogue source links and default Benelux discovery to Brussels while preserving explicitly saved city choices.
+
 ## 2026-11-27
 
 - Recover expired frontend sessions, handle protected API 401 responses, decode organiser JWT subjects as base64url, and label optional bank fields clearly.
