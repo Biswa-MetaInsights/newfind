@@ -96,6 +96,7 @@ def verify(destination):
          '--cpus', '0.25', '--tmpfs', '/var/lib/postgresql/data:rw,size=256m',
          '-e', 'POSTGRES_HOST_AUTH_METHOD=trust', 'postgres:15-alpine'])
     prefix = ['docker', 'exec', name]
+    stage = 'database readiness'
     try:
         for attempt in range(60):
             probe = subprocess.run(prefix + ['pg_isready', '-U', 'postgres'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
@@ -106,6 +107,7 @@ def verify(destination):
         else:
             raise RuntimeError('Isolated restore database did not become ready')
         for database in DATABASES:
+            stage = 'restore ' + database
             dump = (destination / (database + '.dump')).read_bytes()
             if hashlib.sha256(dump).hexdigest() != manifest['databases'][database]['sha256']:
                 raise RuntimeError('Backup checksum mismatch')
@@ -115,6 +117,18 @@ def verify(destination):
             if counts(prefix, database) != manifest['databases'][database]['rows']:
                 raise RuntimeError('Restored table row counts differ')
         print('PASS isolated restore, checksums and all public-table row counts for four databases', flush=True)
+    except subprocess.CalledProcessError as error:
+        # Report only fixed diagnostic flags; never print SQL, rows or credentials.
+        try:
+            state = json.loads(run(['docker', 'inspect', name]))[0]['State']
+            message = (error.stderr or b'').decode(errors='replace').lower()
+            flags = [term for term in ('connection refused', 'server closed', 'no space left',
+                     'out of memory', 'already exists', 'does not exist', 'no such file') if term in message]
+            print(json.dumps({'restore_stage': stage, 'container_exit': state['ExitCode'],
+                              'oom_killed': state['OOMKilled'], 'flags': flags}), flush=True)
+        except (ValueError, KeyError, subprocess.SubprocessError):
+            pass
+        raise
     finally:
         # Only the freshly created disposable verification container is removed.
         run(['docker', 'rm', '-f', name])
