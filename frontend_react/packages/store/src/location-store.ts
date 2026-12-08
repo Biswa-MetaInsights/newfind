@@ -24,6 +24,10 @@ export const CITIES: City[] = [
   { name: "Berlin",        country: "DE", lat: 52.5200,  lng: 13.4050   },
   { name: "Amsterdam",     country: "NL", lat: 52.3676,  lng: 4.9041    },
   { name: "Brussels",      country: "BE", lat: 50.8503,  lng: 4.3517    },
+  { name: "Luxembourg",    country: "LU", lat: 49.6116,  lng: 6.1319    },
+  { name: "Lille",         country: "FR", lat: 50.6292,  lng: 3.0573    },
+  { name: "Helsinki",      country: "FI", lat: 60.1699,  lng: 24.9384   },
+  { name: "Budapest",      country: "HU", lat: 47.4979,  lng: 19.0402   },
   { name: "Zurich",        country: "CH", lat: 47.3769,  lng: 8.5417    },
   { name: "Dubai",         country: "AE", lat: 25.2048,  lng: 55.2708   },
   { name: "Singapore",     country: "SG", lat: 1.3521,   lng: 103.8198  },
@@ -36,7 +40,7 @@ export const CITIES: City[] = [
   { name: "Cape Town",     country: "ZA", lat: -33.9249, lng: 18.4241   },
 ];
 
-export const DEFAULT_CITY = CITIES.find((c) => c.name === "New York")!;
+export const DEFAULT_CITY = CITIES.find((c) => c.name === "Brussels")!;
 
 /** True when the given city is the "Online" pseudo-city. */
 export const isOnlineCity = (city: City) => city.name === "Online";
@@ -61,6 +65,9 @@ export const useLocationStore = create<LocationState>()(
     {
       name: "eventmind-location",
       onRehydrateStorage: () => (state) => {
+        // Old visitors may have persisted the former New York default without
+        // choosing it. Keep explicit choices; use the Benelux default otherwise.
+        if (state && !state.hasSelectedCity) state.selectedCity = DEFAULT_CITY;
         state?.setHasHydrated(true);
       },
     }
