@@ -186,7 +186,28 @@ $env:PYTHONUTF8=1; python backend\scripts\seed_events.py   # UTF8 so seed prints
 - **Host port is 55432, not 5432** — `docker-compose.yml` maps `55432:5432` to avoid clashing with a native Postgres. Override via `PG_DSN_BASE`.
 - Inspect: `docker compose exec -T postgres psql -U user -d event_db -c "\dt"`.
 
-### Real events from Ticketmaster (optional)
+### Free European event catalogue
+
+Run `python3 backend/scripts/sync_free_events.py --dry-run` on the existing host to
+preview free OpenAgenda open-data and City of Helsinki listings. The module runs in
+the event container; no provider credentials, AI services or new infrastructure are
+required. After verifying the release and live import, `--install-timer` installs
+`newfind-free-events.timer` for twice-daily refreshes. The launch cutoff is 25 December
+2026; later refreshes use the current time. Country quotas prevent France from
+crowding out smaller countries, and Nord has a separate scope for Belgian border
+coverage. Coverage remains incomplete and Luxembourg currently has no confirmed
+listings from these feeds.
+
+Imports use the private `/events/ingest` route and stable `(source, external_id)`
+identities. Source URLs are restricted by provider, descriptions contain the original
+publisher, update date and licence/credit information, and recurring OpenAgenda
+events show the next real session. Missing times or unusable coordinates are skipped.
+Provider prices and availability are checked at the source: unknown prices never
+become a Free badge or a native ticket. Expired listings remain in history and are
+omitted by public discovery. A capped feed refresh must not infer that every omitted
+event was deleted. Refresh failures retain existing listings and report their scope.
+
+### Legacy Ticketmaster integration (inactive after access rejection)
 
 ```powershell
 # One-time: TICKETMASTER_API_KEY in the project-root .env (free key at developer.ticketmaster.com)
