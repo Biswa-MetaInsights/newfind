@@ -1,10 +1,10 @@
 # NewFind — Current State
 
-Last reviewed: 2026-11-27
+Last reviewed: 2026-12-09
 
 ## Frontend release
 
-The current production baseline is 7cfe2fa974293ce3504903ea32c3983fed05444d, assigned to www.newfind.events. It retains Gautham's design, same-origin backend routing and the privacy and terms pages. Bank name and account number are optional at organiser registration.
+The European-launch frontend baseline is 700adc527efe4280327e6b9fe25b8a89e8f928f5, assigned to www.newfind.events. It retains Gautham's design, same-origin backend routing and the privacy and terms pages. Bank name and account number are optional at organiser registration.
 
 Session-recovery release 0c66a7af993adad6c4c2f6054847226043d903cd is live on www.newfind.events (Vercel DwSxoGsxYVP8HKQZifFdWLqaLLtH, Ready). A live browser confirmed that the previously failing dashboard redirects its expired session to sign-in and displays a clear explanation. Bank fields are labelled optional. Backend containers and database schemas are unchanged.
 
@@ -18,10 +18,27 @@ Detailed coverage and limitations are in Eventmind_files/NEWFIND_QA_20261127.md.
 
 ## Free European listings
 
-The frontend supports original-source links for OpenAgenda and City of Helsinki
-listings. New visitors default to Brussels; explicit saved city choices are retained.
-The backend import uses free feeds only and requires a separate event-service release.
-Live catalogue totals and the twice-daily refresh remain pending verification.
+The European-launch frontend is live with European city presets, Brussels as the
+default, and original-source links for OpenAgenda and City of Helsinki listings.
+Explicit saved city choices are retained. The event-service release at 012ccf0 passed
+protected backup, isolated restore, startup and health checks without restarting
+unrelated applications. The one-time import saved 394 upcoming listings across 14
+European countries, from 25 December 2026 onward, with zero import failures and no
+paid API activation. Public cards, local times, attribution and original-provider
+navigation were checked in the browser. The public count was confirmed as 394 on
+9 December 2026. Coverage is uneven; Luxembourg currently has no confirmed listings
+from these feeds.
+
+Follow-up duplicate protection is committed and 18 backend tests passed; it is not
+deployed. Its guarded release stopped at an isolated backup restore check before
+replacing the API. Diagnosis and the duplicate-cleanup import need Hetzner access;
+the console signed out and the secure sign-in request was cancelled. The original
+394-listing import remains live. Frontend validation passed TypeScript, production
+build and 27 regression tests.
+
+Automatic refresh is off. Automatic approval review rejected installing a persistent
+twice-daily server timer because recurring work had not been explicitly authorised.
+The owner approval question remains pending; a one-time import does not install it.
 
 ## Remaining work
 
