@@ -312,7 +312,7 @@ def deduplicate(events):
 
 
 def collect(*, since=LAUNCH, per_country=100, fetch=request_json, pages=3):
-    """Fair country quotas and a separate Lille scope for Belgian border coverage."""
+    """Reserve online coverage alongside country quotas and Belgian border coverage."""
     since = max(since, datetime.now(timezone.utc))
     until = since + timedelta(days=180)
     bounds = "lastdate_end >= date'" + since.date().isoformat() + "'"
@@ -324,6 +324,11 @@ def collect(*, since=LAUNCH, per_country=100, fetch=request_json, pages=3):
               for code in COUNTRIES if code in available]
     # Country-wide French results otherwise bury listings close to Belgium.
     scopes = [('FR-border', "location_countrycode = 'FR' AND location_department = 'Nord'")] + scopes
+    # Country quotas can fill before any online records are encountered. Query
+    # the provider's explicit attendance label separately; normalization still
+    # requires its Online mode, European scope and a real upcoming session.
+    countries = ','.join("'" + code + "'" for code in COUNTRIES)
+    scopes.insert(0, ('Online', "attendancemode like '%En ligne%' AND location_countrycode in (" + countries + ")"))
     events, seen, errors = [], set(), []
     for scope, expression in scopes:
         accepted = 0
@@ -341,6 +346,8 @@ def collect(*, since=LAUNCH, per_country=100, fetch=request_json, pages=3):
                     event = normalize_openagenda(raw, since=since, until=until)
                 except (TypeError, ValueError, AttributeError):
                     event = None
+                if event and scope == 'Online' and event['event_type'] != 'Online':
+                    continue
                 if event and ('openagenda', event['external_id']) not in seen:
                     seen.add(('openagenda', event['external_id']))
                     events.append(event)
