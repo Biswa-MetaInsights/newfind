@@ -6,6 +6,13 @@ Last reviewed: 2026-12-09
 
 The European-launch frontend baseline is 700adc527efe4280327e6b9fe25b8a89e8f928f5, assigned to www.newfind.events. It retains Gautham's design, same-origin backend routing and the privacy and terms pages. Bank name and account number are optional at organiser registration.
 
+The discovery follow-up removes the implicit This week limit from Browse All and
+shares Explore's location with the navbar. Explicit date filters remain intact.
+31 frontend tests, TypeScript validation, focused lint and a production build pass;
+live release verification is pending. Read-only production API checks returned nine
+listings within 200 km of London and nine within 200 km of Zurich. The current
+catalogue contains no Online/Hybrid listings; changing filters cannot populate it.
+
 Session-recovery release 0c66a7af993adad6c4c2f6054847226043d903cd is live on www.newfind.events (Vercel DwSxoGsxYVP8HKQZifFdWLqaLLtH, Ready). A live browser confirmed that the previously failing dashboard redirects its expired session to sign-in and displays a clear explanation. Bank fields are labelled optional. Backend containers and database schemas are unchanged.
 
 Cancelling an event puts it in the organiser console’s Archived tab. Public discovery and share previews omit it. An attendee following an existing link sees a cancellation notice. Existing ticket and cancellation history is retained.

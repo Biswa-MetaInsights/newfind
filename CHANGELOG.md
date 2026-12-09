@@ -1,3 +1,6 @@
+## 2026-12-09
+- Fix Browse All's implicit week cutoff and synchronize Explore and navbar locations; clarify empty location and online results.
+
 ## 2026-12-08
 - Support free European catalogue source links and default Benelux discovery to Brussels while preserving explicitly saved city choices.
 

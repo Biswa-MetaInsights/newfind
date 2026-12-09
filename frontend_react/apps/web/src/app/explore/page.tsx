@@ -22,6 +22,7 @@ import { inputCls } from "@/components/FormControls";
 import { toCarouselEvent } from "@/lib/card-adapters";
 import { isoDate, addDays } from "@/lib/date-range";
 import { PAGE_MAX_WIDTH } from "@/lib/layout";
+import { initialExploreDates } from "@/lib/explore-dates";
 
 const GREEN = "var(--brand-green)";
 
@@ -120,11 +121,8 @@ const DATE_PRESETS: { value: DatePreset; label: string }[] = [
   { value: "month", label: "This month" },
 ];
 
-// The page opens pre-filtered to this week rather than to everything — a wall of
-// events six months out is not what someone browsing has come for. "All events"
-// is a chip away, and the Active row names the constraint so it never looks like
-// the catalogue is simply empty.
-const DEFAULT_PRESET: DatePreset = "week";
+// Browse all opens without a date limit. Week/month limits are explicit choices,
+// otherwise a catalogue with later upcoming listings can incorrectly look empty.
 
 // "2026-07-21" → "21/07/26", for DISPLAY only — state and the API stay on ISO.
 // Split rather than `new Date(iso)`, which parses a bare date as UTC midnight and
@@ -287,14 +285,16 @@ function ExploreContent() {
   const [q, setQ] = useState(searchParams.get("q") ?? "");
   const [category, setCategory] = useState(searchParams.get("category") ?? "All");
   const [eventType, setEventType] = useState(searchParams.get("event_type") ?? "All");
-  const [localCity, setCity] = useState<City | null>(() => {
+  const setCity = useLocationStore((s) => s.setCity);
+  const [initialCity] = useState<City | null>(() => {
     const lat=Number(searchParams.get('lat')), lng=Number(searchParams.get('lng'));
     if(searchParams.has('lat')&&searchParams.has('lng')&&Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180)
       return {name:searchParams.get('city')||'Chosen location',country:'',lat,lng};
     return CITIES.find(c=>c.name===searchParams.get('city'))??null;
   });
-  const city = localCity ?? selectedCity;
-  const locationReady = localCity !== null || hasHydrated;
+  const city = selectedCity;
+  const locationReady = hasHydrated;
+  const locationInitialized = useRef(false);
   // Either end may be null, which means "unbounded that way" — not 0, and not
   // PRICE_SLIDER_MAX. Both are read from the URL so a filtered search is
   // shareable, exactly like ?category= above.
@@ -313,17 +313,9 @@ function ExploreContent() {
   // const [mapOpen, setMapOpen] = useState(false);
   const [sellingFast, setSellingFast] = useState(searchParams.get("selling_fast") === "true");
   const [radius, setRadius] = useState(Math.min(200,Math.max(1,Number(searchParams.get("radius")) || DEFAULT_RADIUS)));
-  // Lazy initialiser so presetRange() runs once, not on every render. A URL that
-  // carries either date wins outright — including a deliberately empty one, so a
-  // shared "All events" link doesn't silently snap back to this week.
-  const upcomingQuickPick = searchParams.get("free") === "true" ||
-    searchParams.get("event_type") === EVENT_FORMATS.online;
-  const [dateFrom, setDateFrom] = useState(
-    () => searchParams.get("date_from") ?? (searchParams.has("date_to") ? "" : upcomingQuickPick ? isoDate(new Date()) : presetRange(DEFAULT_PRESET)[0])
-  );
-  const [dateTo, setDateTo] = useState(
-    () => searchParams.get("date_to") ?? (searchParams.has("date_from") || upcomingQuickPick ? "" : presetRange(DEFAULT_PRESET)[1])
-  );
+  const [initialDates] = useState(() => initialExploreDates(searchParams, isoDate(new Date())));
+  const [dateFrom, setDateFrom] = useState(initialDates[0]);
+  const [dateTo, setDateTo] = useState(initialDates[1]);
   // Below lg the filter panel is collapsed behind the "Filters" button beside Sort
   // by (Gautham, 2026-11-18). From lg up the sidebar is always open and this state
   // is ignored.
@@ -331,10 +323,19 @@ function ExploreContent() {
 
   useEffect(()=>{
     if (!locationReady) return;
+    // A shared URL seeds the same store both selectors use. Afterwards changes
+    // from either selector update results and the URL together.
+    if (!locationInitialized.current) {
+      locationInitialized.current = true;
+      if (initialCity) {
+        setCity(initialCity);
+        return;
+      }
+    }
     const params=new URLSearchParams({city:city.name,lat:String(city.lat),lng:String(city.lng),radius:String(radius),sort,q,category,event_type:eventType,currency:priceCurrency,date_from:dateFrom,date_to:dateTo,selling_fast:String(sellingFast)});
     if(priceMin!=null)params.set('price_min',String(priceMin));if(priceMax!=null)params.set('price_max',String(priceMax));
     window.history.replaceState(null,'',`/explore?${params}`);
-  },[locationReady,city,radius,sort,q,category,eventType,priceCurrency,dateFrom,dateTo,sellingFast,priceMin,priceMax]);
+  },[locationReady,initialCity,setCity,city,radius,sort,q,category,eventType,priceCurrency,dateFrom,dateTo,sellingFast,priceMin,priceMax]);
   const online = isOnlineCity(city) || eventType === EVENT_FORMATS.online;
   const showEvents = view !== "communities";
   // PARKED 2026-08-14 (MVP) — its only reader was the community query's `enabled`.
@@ -630,8 +631,7 @@ function ExploreContent() {
             />
           </div>
 
-          {/* City picker — the navbar's CityPicker, controlled by this page's local
-              `city` (seeded from the URL) so a search here doesn't move the navbar's.
+          {/* City picker — shares the location store with the navbar.
               PARKED 2026-11-17 — the <details> + inline LocationSelector it replaced
               (keeps city picking simple):
           <details className="min-w-0"><summary className="cursor-pointer py-3">Location: {city.name}</summary><div className="py-3"><LocationSelector value={city} onChange={setCity}/></div></details>
@@ -1005,8 +1005,8 @@ function ExploreContent() {
             <svg className="w-10 h-10" style={{ color: "var(--brand-hint)" }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M15.182 16.318A4.486 4.486 0 0 0 12.016 15a4.486 4.486 0 0 0-3.198 1.318M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM9.75 9.75c0 .414-.168.75-.375.75S9 10.164 9 9.75 9.168 9 9.375 9s.375.336.375.75Zm-.375 0h.008v.015h-.008V9.75Zm5.625 0c0 .414-.168.75-.375.75s-.375-.336-.375-.75.168-.75.375-.75.375.336.375.75Zm-.375 0h.008v.015h-.008V9.75Z" />
             </svg>
-            <p className="text-body font-semibold" style={{ color: "var(--brand-hint)" }}>Nothing matches your search</p>
-            <p className="text-small" style={{ color: "var(--brand-hint)" }}>Try widening your search or clearing some filters.</p>
+            <p className="text-body font-semibold" style={{ color: "var(--brand-hint)" }}>{online ? "No online events match your search" : "Nothing matches your search"}</p>
+            <p className="text-small" style={{ color: "var(--brand-hint)" }}>{online ? "Online events are shown across all locations. Try clearing filters or check back for new listings." : `No matching listings within ${radius} km of ${city.name}. Try another location or clear your filters.`}</p>
             {activeFiltersCount > 0 && (
               <button
                 onClick={clearFilters}
