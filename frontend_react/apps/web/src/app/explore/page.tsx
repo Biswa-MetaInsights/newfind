@@ -120,12 +120,6 @@ const DATE_PRESETS: { value: DatePreset; label: string }[] = [
   { value: "month", label: "This month" },
 ];
 
-// The page opens pre-filtered to this week rather than to everything — a wall of
-// events six months out is not what someone browsing has come for. "All events"
-// is a chip away, and the Active row names the constraint so it never looks like
-// the catalogue is simply empty.
-const DEFAULT_PRESET: DatePreset = "week";
-
 // "2026-07-21" → "21/07/26", for DISPLAY only — state and the API stay on ISO.
 // Split rather than `new Date(iso)`, which parses a bare date as UTC midnight and
 // would show the previous day for anyone west of Greenwich.
@@ -313,17 +307,9 @@ function ExploreContent() {
   // const [mapOpen, setMapOpen] = useState(false);
   const [sellingFast, setSellingFast] = useState(searchParams.get("selling_fast") === "true");
   const [radius, setRadius] = useState(Math.min(200,Math.max(1,Number(searchParams.get("radius")) || DEFAULT_RADIUS)));
-  // Lazy initialiser so presetRange() runs once, not on every render. A URL that
-  // carries either date wins outright — including a deliberately empty one, so a
-  // shared "All events" link doesn't silently snap back to this week.
-  const upcomingQuickPick = searchParams.get("free") === "true" ||
-    searchParams.get("event_type") === EVENT_FORMATS.online;
-  const [dateFrom, setDateFrom] = useState(
-    () => searchParams.get("date_from") ?? (searchParams.has("date_to") ? "" : upcomingQuickPick ? isoDate(new Date()) : presetRange(DEFAULT_PRESET)[0])
-  );
-  const [dateTo, setDateTo] = useState(
-    () => searchParams.get("date_to") ?? (searchParams.has("date_from") || upcomingQuickPick ? "" : presetRange(DEFAULT_PRESET)[1])
-  );
+  // Browse all events is unbounded by default. Explicit URL dates still win.
+  const [dateFrom, setDateFrom] = useState(() => searchParams.get("date_from") ?? "");
+  const [dateTo, setDateTo] = useState(() => searchParams.get("date_to") ?? "");
   // Below lg the filter panel is collapsed behind the "Filters" button beside Sort
   // by (Gautham, 2026-11-18). From lg up the sidebar is always open and this state
   // is ignored.
