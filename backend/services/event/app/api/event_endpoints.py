@@ -172,7 +172,7 @@ def search_events(
         # BOTH an "Online" and an "In-Person" filter — an exact == would drop it
         # from every list. Asking for Hybrid explicitly still means only Hybrid.
         if event_type.lower() in ("online", "in-person"):
-            query = query.filter(Event.event_type.in_([event_type, "Hybrid"]))
+            query = query.filter(func.lower(Event.event_type).in_([event_type.lower(), "hybrid"]))
         else:
             query = query.filter(Event.event_type == event_type)
     if date_from:
@@ -189,7 +189,7 @@ def search_events(
 
     query = query.order_by(Event.start_date)
 
-    if lat is not None and lng is not None:
+    if lat is not None and lng is not None and (event_type or "").lower() != "online":
         all_events = query.all()
         filtered = []
         for ev in all_events:
