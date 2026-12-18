@@ -13,6 +13,7 @@ import math
 import os
 import time
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from html.parser import HTMLParser
 from urllib.error import HTTPError, URLError
@@ -40,7 +41,27 @@ COUNTRIES = {
     'LT': 'Europe/Vilnius', 'IS': 'Atlantic/Reykjavik', 'MT': 'Europe/Malta',
     'CY': 'Asia/Nicosia', 'RS': 'Europe/Belgrade', 'AL': 'Europe/Tirane',
     'BA': 'Europe/Sarajevo', 'ME': 'Europe/Podgorica', 'MK': 'Europe/Skopje',
+    'MC': 'Europe/Monaco', 'AD': 'Europe/Andorra', 'SM': 'Europe/San_Marino',
 }
+# Product discovery regions are explicit, mutually exclusive country groups.
+# Other regions can be classified before their licensed source adapters launch.
+DISCOVERY_REGIONS = {
+    'Europe': frozenset(COUNTRIES),
+    'Middle East': frozenset({'AE', 'SA', 'QA', 'KW', 'BH', 'OM', 'JO', 'LB',
+                             'IL', 'PS', 'IQ', 'IR', 'SY', 'YE', 'TR'}),
+    'Asia': frozenset({'IN', 'PK', 'BD', 'LK', 'NP', 'BT', 'MV', 'AF', 'CN',
+                      'JP', 'KR', 'KP', 'TW', 'HK', 'MO', 'MN', 'SG', 'MY',
+                      'ID', 'TH', 'VN', 'PH', 'KH', 'LA', 'MM', 'BN', 'TL',
+                      'KZ', 'UZ', 'KG', 'TJ', 'TM', 'AM', 'AZ', 'GE'}),
+    'USA': frozenset({'US'}),
+}
+
+
+def discovery_region(country):
+    code = str(country or '').strip().upper()
+    return next((region for region, codes in DISCOVERY_REGIONS.items() if code in codes), None)
+
+
 PROVIDER_DOMAINS = {
     'openagenda': frozenset({'openagenda.com'}),
     'helsinki': frozenset({'tapahtumat.hel.fi', 'hel.fi', 'helsinki.fi',
@@ -264,14 +285,14 @@ def normalize_helsinki(raw, *, since=LAUNCH, until=None):
     return result
 
 
-def request_json(url, *, data=None, headers=None, attempts=3):
+def request_json(url, *, data=None, headers=None, attempts=3, timeout=30):
     """Bounded responses/retries; never relay internal credentials in errors."""
     request = Request(url, data=None if data is None else json.dumps(data).encode(), headers={
         'Accept': 'application/json', 'Accept-Encoding': 'gzip',
         'User-Agent': 'NewFind/1.0 (+https://www.newfind.events)', **(headers or {})})
     for attempt in range(attempts):
         try:
-            with urlopen(request, timeout=30) as response:
+            with urlopen(request, timeout=timeout) as response:
                 body = response.read(16 * 1024 * 1024 + 1)
                 if len(body) > 16 * 1024 * 1024:
                     raise ValueError('Provider response too large')
@@ -311,50 +332,109 @@ def deduplicate(events):
     return events
 
 
-def collect(*, since=LAUNCH, per_country=100, fetch=request_json, pages=3):
-    """Fair country quotas and a separate Lille scope for Belgian border coverage."""
-    since = max(since, datetime.now(timezone.utc))
-    until = since + timedelta(days=180)
-    bounds = "lastdate_end >= date'" + since.date().isoformat() + "'"
-    counts = fetch(OA_DATASET + '/records?' + urlencode({
-        'select': 'location_countrycode, count(*) as count', 'group_by': 'location_countrycode',
-        'where': bounds, 'limit': 100}))
-    available = {str(row.get('location_countrycode') or '').upper() for row in counts.get('results', [])}
-    scopes = [(code, "location_countrycode = '" + code + "'")
-              for code in COUNTRIES if code in available]
-    # Country-wide French results otherwise bury listings close to Belgium.
-    scopes = [('FR-border', "location_countrycode = 'FR' AND location_department = 'Nord'")] + scopes
-    events, seen, errors = [], set(), []
-    for scope, expression in scopes:
-        accepted = 0
-        for page in range(pages):
-            params = {'where': bounds + ' AND ' + expression, 'limit': 50, 'offset': page * 50,
-                      'order_by': 'lastdate_begin, uid'}
+def _scope_events(scope, expression, *, since, until, quota, pages, fetch):
+    events, errors, seen = [], [], set()
+    bounds = "lastdate_begin >= date'" + since.isoformat() + "'"
+    for page in range(pages):
+        params = {'where': bounds + ' AND ' + expression, 'limit': 50,
+                  'offset': page * 50, 'order_by': 'lastdate_begin, uid'}
+        try:
+            body = fetch(OA_DATASET + '/records?' + urlencode(params))
+        except RuntimeError as error:
+            errors.append({'scope': scope, 'error': str(error)})
+            break
+        rows = body.get('results', [])
+        for raw in rows:
             try:
-                body = fetch(OA_DATASET + '/records?' + urlencode(params))
-            except RuntimeError as error:
-                errors.append({'scope': scope, 'error': str(error)})
+                event = normalize_openagenda(raw, since=since, until=until)
+            except (TypeError, ValueError, AttributeError):
+                event = None
+            if event and event['external_id'] not in seen:
+                seen.add(event['external_id'])
+                events.append(event)
+            if len(events) >= quota:
                 break
-            rows = body.get('results', [])
-            for raw in rows:
-                try:
-                    event = normalize_openagenda(raw, since=since, until=until)
-                except (TypeError, ValueError, AttributeError):
-                    event = None
-                if event and ('openagenda', event['external_id']) not in seen:
-                    seen.add(('openagenda', event['external_id']))
-                    events.append(event)
-                    accepted += 1
-                if accepted >= per_country:
-                    break
-            if accepted >= per_country or len(rows) < 50:
-                break
-            time.sleep(.2)
-        LOG.info('OpenAgenda %s: %s valid unique listings', scope, accepted)
+        if len(events) >= quota or len(rows) < 50:
+            break
+    return events, errors
+
+
+def _country_events(code, count, *, since, until, quota, pages, fetch, city_limit):
+    # Large catalogues need separate city requests: a busy city must not exhaust
+    # the country's quota before the other cities have even been queried.
+    expression = "location_countrycode = '" + code + "'"
+    if count <= quota:
+        return _scope_events(code, expression, since=since, until=until,
+                             quota=quota, pages=pages, fetch=fetch)
+    params = {'select': 'location_city, count(*) as count', 'group_by': 'location_city',
+              'where': "lastdate_begin >= date'" + since.isoformat() + "' AND " + expression,
+              'order_by': 'count desc, location_city', 'limit': city_limit}
+    try:
+        body = fetch(OA_DATASET + '/records?' + urlencode(params))
+    except RuntimeError as error:
+        return [], [{'scope': code + '-cities', 'error': str(error)}]
+    cities = [row['location_city'] for row in body.get('results', [])
+              if isinstance(row.get('location_city'), str) and row['location_city'].strip()]
+    if not cities:
+        return _scope_events(code, expression, since=since, until=until,
+                             quota=quota, pages=pages, fetch=fetch)
+    city_quota = max(1, math.ceil(quota / len(cities)))
+    events, errors = [], []
+    for city in cities:
+        # Names originate in provider data, but still need escaping in ODSQL.
+        escaped = city.replace("'", "''")
+        rows, failures = _scope_events(code + '/' + city,
+            expression + " AND location_city = '" + escaped + "'",
+            since=since, until=until, quota=city_quota, pages=pages, fetch=fetch)
+        events.extend(rows)
+        errors.extend(failures)
+    return events[:quota], errors
+
+
+def collect(*, since=None, per_country=300, fetch=None, pages=10,
+            workers=4, city_limit=12):
+    """Bounded parallel collection with independent country and city quotas."""
+    if not 1 <= per_country <= 1000 or not 1 <= pages <= 20 or not 1 <= workers <= 4 or not 1 <= city_limit <= 50:
+        raise ValueError('Catalogue limits are outside their supported bounds')
+    now = datetime.now(timezone.utc)
+    fetch = fetch or (lambda url: request_json(url, attempts=2, timeout=20))
+    since = max(since or now, now)
+    until = since + timedelta(days=180)
+    bounds = "lastdate_begin >= date'" + since.isoformat() + "'"
+    try:
+        counts = fetch(OA_DATASET + '/records?' + urlencode({
+            'select': 'location_countrycode, count(*) as count', 'group_by': 'location_countrycode',
+            'where': bounds, 'limit': 100}))
+        available = Counter()
+        for row in counts.get('results', []):
+            code = str(row.get('location_countrycode') or '').upper()
+            available[code] += int(row.get('count') or 0)
+        discovery_errors = []
+    except RuntimeError as error:
+        available, discovery_errors = {}, [{'scope': 'OpenAgenda-countries', 'error': str(error)}]
+
+    def country(code):
+        return _country_events(code, available[code], since=since, until=until,
+            quota=per_country, pages=pages, fetch=fetch, city_limit=city_limit)
+
+    events, errors = [], list(discovery_errors)
+    # At most four IO requests are in flight; this stays small on the shared host.
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for rows, failures in pool.map(country, [code for code in COUNTRIES if code in available]):
+            events.extend(rows)
+            errors.extend(failures)
+
+    # Explicit border scope remains useful independently of country-wide quotas.
+    rows, failures = _scope_events('FR-border',
+        "location_countrycode = 'FR' AND location_department = 'Nord'",
+        since=since, until=until, quota=min(100, per_country), pages=pages, fetch=fetch)
+    events.extend(rows)
+    errors.extend(failures)
+    seen = {(event['source'], event['external_id']) for event in events}
     accepted = 0
     for page in range(1, pages + 1):
         params = {'start': since.date().isoformat(), 'end': until.date().isoformat(),
-                  'page': page, 'page_size': 100, 'sort': 'start_time', 'include': 'location',
+                  'page': page, 'page_size': 50, 'sort': 'start_time', 'include': 'location',
                   'super_event_type': 'none'}
         try:
             body = fetch(HELSINKI_API + '?' + urlencode(params))
@@ -374,18 +454,23 @@ def collect(*, since=LAUNCH, per_country=100, fetch=request_json, pages=3):
                 break
         if accepted >= per_country or not body.get('meta', {}).get('next'):
             break
-        time.sleep(.2)
-    return deduplicate(events), errors
+    unique = {}
+    for event in events:
+        unique.setdefault((event['source'], event['external_id']), event)
+        event['location']['discovery_region'] = discovery_region(event['location']['country'])
+    return deduplicate(list(unique.values())), errors
 
 
-def run(*, dry_run=False, since=LAUNCH, per_country=100):
+def run(*, dry_run=False, since=None, per_country=300):
     events, errors = collect(since=since, per_country=per_country)
     summary = {'providers': dict(Counter(e['source'] for e in events)),
                'countries': dict(Counter(e['location']['country'] for e in events)),
+               'cities': dict(Counter(e['location']['country'] + '/' + e['location']['city'] for e in events)),
+               'regions': dict(Counter(e['location']['discovery_region'] for e in events)),
                'fetched_valid': len(events), 'imported': 0, 'failed': 0, 'errors': errors,
                'listed': sum(e['visibility'] == 'public' and e['status'] == 'published' for e in events),
                'duplicates_hidden': sum(e['visibility'] == 'unlisted' for e in events),
-               'dry_run': dry_run, 'since': max(since, datetime.now(timezone.utc)).isoformat()}
+               'dry_run': dry_run, 'since': max(since or datetime.now(timezone.utc), datetime.now(timezone.utc)).isoformat()}
     if not dry_run:
         key = os.environ.get('INTERNAL_API_KEY', '')
         if not key:
@@ -404,7 +489,7 @@ if __name__ == '__main__':
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--dry-run', action='store_true')
-    parser.add_argument('--per-country', type=int, default=100, choices=range(1, 201), metavar='1..200')
+    parser.add_argument('--per-country', type=int, default=300, choices=range(1, 1001), metavar='1..1000')
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format='%(message)s')
     print(json.dumps(run(dry_run=args.dry_run, per_country=args.per_country)), flush=True)
