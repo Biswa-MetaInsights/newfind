@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { organizerApi } from "@eventmind/api";
 import { avatarFor, useAuthStore, useChatUnreadStore, useProfileStore } from "@eventmind/store";
+import type { City } from "@eventmind/store";
 import { CityPicker } from "@/components/CityPicker";
 import { NotificationBell } from "@/components/NotificationBell";
 import { collaboration, loadProfile, privateImage } from "@/lib/operations";
@@ -323,7 +324,10 @@ function subFromToken(token: string | null): string {
   catch { return ""; }
 }
 
-export function Navbar() {
+export function Navbar({ city, onCityChange }: {
+  city?: City;
+  onCityChange?: (city: City) => void;
+} = {}) {
   const router = useRouter();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const userEmail = useAuthStore((s) => s.userEmail);
@@ -565,7 +569,7 @@ export function Navbar() {
                   style={{ color: TEXT }}
                 />
                 <div className="w-px self-stretch shrink-0" style={{ backgroundColor: NAV_BORDER }} />
-                <CityPicker variant="inline" />
+                <CityPicker variant="inline" value={city} onChange={onCityChange} />
               </div>
             </div>
 
@@ -724,7 +728,7 @@ export function Navbar() {
                 style={{ color: TEXT }}
               />
               <div className="w-px self-stretch shrink-0" style={{ backgroundColor: NAV_BORDER }} />
-              <CityPicker variant="inline" />
+              <CityPicker variant="inline" value={city} onChange={onCityChange} />
             </div>
 
             {/* Theme toggle + Help: Help under it on phones, beside it on

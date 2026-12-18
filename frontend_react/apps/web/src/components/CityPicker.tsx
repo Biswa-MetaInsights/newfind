@@ -8,8 +8,8 @@ import { CaretIcon } from "./organizer/ConsoleIcons";
 import { LocationSelector } from "./LocationSelector";
 
 /** Uncontrolled by default: reads and writes the global location store. Pass
- *  `value` + `onChange` to drive it from local state instead (Explore's `city`
- *  is page state seeded from the URL, and must not overwrite the navbar's city). */
+ *  `value` + `onChange` to drive it from shared page state instead. Explore uses
+ *  the same city and handler for its page picker and the navbar picker. */
 export function CityPicker({ variant = "pill", label, value, onChange, outlined = false, showName = false }: {
   variant?: "pill" | "icon" | "inline"; label?: string; value?: City; onChange?: (city: City) => void;
   /** Icon variant only: prints the city name (green, underlined) inside the trigger, so the name

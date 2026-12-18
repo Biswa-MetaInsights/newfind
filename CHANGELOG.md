@@ -1,5 +1,5 @@
 ## 2026-12-18
-- Explore and “Browse all” now open with all upcoming dates; explicit date filters are preserved, with regression coverage for city, Free and Online links.
+- Explore and “Browse all” now open with all upcoming dates and synchronized city pickers; explicit date filters are preserved, with regression coverage for city, Free and Online links.
 
 ## 2026-12-08
 - Support free European catalogue source links and default Benelux discovery to Brussels while preserving explicitly saved city choices.

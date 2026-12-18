@@ -11,18 +11,29 @@ const { outputText } = ts.transpileModule(`${source}\nexport { ExploreContent };
 
 // Render the real page with inert UI components and capture its search request.
 // This exercises URL initialisation and query construction together.
-async function searchParams(query = '') {
+async function renderExplore(query = '') {
   const url = new URLSearchParams(query);
   const brussels = { name: 'Brussels', lat: 50.8503, lng: 4.3517, country: 'BE' };
   let request;
   let queryOptions;
+  const elements = [];
+  const savedCities = [];
+  const Navbar = () => null;
+  const CityPicker = () => null;
+  const jsx = (type, props) => {
+    const element = { type, props };
+    elements.push(element);
+    return element;
+  };
   const modules = {
     'react': {
       useState: initial => [typeof initial === 'function' ? initial() : initial, () => {}],
       useEffect: () => {}, useCallback: fn => fn, useMemo: fn => fn(),
       useRef: current => ({ current }),
     },
-    'react/jsx-runtime': { jsx: () => null, jsxs: () => null },
+    'react/jsx-runtime': { jsx, jsxs: jsx },
+    '@/components/navbar/Navbar': { Navbar },
+    '@/components/CityPicker': { CityPicker },
     'next/navigation': { useRouter: () => ({}), useSearchParams: () => url },
     '@tanstack/react-query': {
       useInfiniteQuery: options => {
@@ -36,7 +47,9 @@ async function searchParams(query = '') {
     } } },
     '@eventmind/store': {
       DEFAULT_CITY: brussels, CITIES: [brussels], isOnlineCity: city => city.name === 'Online',
-      useLocationStore: selector => selector({ selectedCity: brussels, _hasHydrated: true }),
+      useLocationStore: selector => selector({ selectedCity: brussels, _hasHydrated: true,
+        setCity: city => savedCities.push(city),
+      }),
     },
     '@eventmind/types': { EVENT_FORMATS: { online: 'Online', inPerson: 'In-Person' } },
     '@/lib/currency': { formatPrice: amount => String(amount), currencySymbol: () => '€' },
@@ -53,8 +66,13 @@ async function searchParams(query = '') {
   exports.ExploreContent();
   assert.equal(queryOptions.enabled, true);
   await queryOptions.queryFn({ pageParam: 0 });
-  return request;
+  return { request, savedCities,
+    navbar: elements.find(element => element.type === Navbar).props,
+    picker: elements.find(element => element.type === CityPicker).props,
+  };
 }
+
+const searchParams = async query => (await renderExplore(query)).request;
 
 for (const [city, lat, lng] of [
   ['Helsinki', 60.1699, 24.9384], ['Amsterdam', 52.3676, 4.9041],
@@ -95,4 +113,15 @@ test('explicit shared date filters stay inclusive and unchanged', async () => {
   assert.equal(request.date_to, '2026-12-28T23:59:59.999999Z');
   assert.equal((await searchParams('date_from=2026-12-25')).date_to, undefined);
   assert.equal((await searchParams('date_to=2026-12-28')).date_from, undefined);
+});
+
+test('Explore and header share the URL city and save explicit selections together', async () => {
+  const { navbar, picker, savedCities } = await renderExplore('city=Helsinki&lat=60.1699&lng=24.9384');
+  assert.equal(navbar.city.name, 'Helsinki');
+  assert.equal(navbar.city, picker.value);
+  assert.equal(navbar.onCityChange, picker.onChange);
+  assert.equal(savedCities.length, 0, 'opening a shared URL must not replace the saved city');
+  const next = { name: 'Amsterdam', lat: 52.3676, lng: 4.9041, country: 'NL' };
+  picker.onChange(next);
+  assert.equal(savedCities[0], next);
 });
