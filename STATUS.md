@@ -1,6 +1,6 @@
 # NewFind — Current State
 
-Last reviewed: 2026-12-09
+Last reviewed: 2026-12-18
 
 ## Frontend release
 
@@ -9,6 +9,8 @@ The European-launch frontend baseline is 700adc527efe4280327e6b9fe25b8a89e8f928f
 Session-recovery release 0c66a7af993adad6c4c2f6054847226043d903cd is live on www.newfind.events (Vercel DwSxoGsxYVP8HKQZifFdWLqaLLtH, Ready). A live browser confirmed that the previously failing dashboard redirects its expired session to sign-in and displays a clear explanation. Bank fields are labelled optional. Backend containers and database schemas are unchanged.
 
 Cancelling an event puts it in the organiser console’s Archived tab. Public discovery and share previews omit it. An attendee following an existing link sees a cancellation notice. Existing ticket and cancellation history is retained.
+
+Explore and “Browse all” default to all upcoming dates for the selected city. Date chips and explicit shared date ranges remain available; opening the page does not apply “This week”.
 
 ## Verification
 
