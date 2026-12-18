@@ -269,6 +269,7 @@ function ExploreContent() {
   const searchParams = useSearchParams();
 
   const _selectedCity = useLocationStore((s) => s.selectedCity);
+  const setStoredCity = useLocationStore((s) => s.setCity);
   const hasHydrated = useLocationStore((s) => s._hasHydrated);
   const selectedCity = hasHydrated ? _selectedCity : DEFAULT_CITY;
 
@@ -288,6 +289,10 @@ function ExploreContent() {
     return CITIES.find(c=>c.name===searchParams.get('city'))??null;
   });
   const city = localCity ?? selectedCity;
+  function selectCity(next: City) {
+    setCity(next);
+    setStoredCity(next);
+  }
   const locationReady = localCity !== null || hasHydrated;
   // Either end may be null, which means "unbounded that way" — not 0, and not
   // PRICE_SLIDER_MAX. Both are read from the URL so a filtered search is
@@ -568,7 +573,7 @@ function ExploreContent() {
 
   return (
     <div className="min-h-screen" style={{ backgroundColor: "var(--brand-bg)" }}>
-      <Navbar />
+      <Navbar city={city} onCityChange={selectCity} />
 
       <div className="px-4 sm:px-6 lg:px-12 pt-6 lg:pt-10 pb-4" style={{ maxWidth: PAGE_MAX_WIDTH, margin: "0 auto" }}>
         {/* Page title + search */}
@@ -617,8 +622,7 @@ function ExploreContent() {
             />
           </div>
 
-          {/* City picker — the navbar's CityPicker, controlled by this page's local
-              `city` (seeded from the URL) so a search here doesn't move the navbar's.
+          {/* Both city pickers share this page's city, initially seeded from the URL.
               PARKED 2026-11-17 — the <details> + inline LocationSelector it replaced
               (keeps city picking simple):
           <details className="min-w-0"><summary className="cursor-pointer py-3">Location: {city.name}</summary><div className="py-3"><LocationSelector value={city} onChange={setCity}/></div></details>
@@ -627,7 +631,7 @@ function ExploreContent() {
               truncates (its button fills this wrapper below sm) instead of
               squeezing the search box to nothing. */}
           <div className="shrink-0 max-w-[50%] sm:max-w-none">
-            <CityPicker value={city} onChange={setCity} outlined />
+            <CityPicker value={city} onChange={selectCity} outlined />
           </div>
          </div>
 
