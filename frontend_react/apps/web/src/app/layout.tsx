@@ -13,6 +13,8 @@ import { ChatPresence } from "@/components/ChatPresence";
 // PARKED 2026-11-17 (Gautham): the dev banner is no longer shown. DevBanner.tsx stays (frontend_testing is never deleted).
 // import { DevBanner } from "@/frontend_testing/DevBanner";
 import { NO_FLASH_SCRIPT } from "@/lib/theme";
+import { siteOrigin } from "@/lib/event-server";
+import { jsonLd, siteJsonLd } from "@/lib/seo";
 import "@/lib/api-config";
 import "./globals.css";
 
@@ -37,11 +39,19 @@ const handFont = Caveat({
 // The replacement title is Gautham's wording, not a placeholder: online/offline
 // is the FORMAT axis, which is what the MVP is actually about.
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://www.newfind.events"),
+  metadataBase: new URL(siteOrigin()),
   title: "NewFind: find new online and offline events",
   description:
-    "AI-powered platform to discover events and experiences near you.",
+    "Discover online and in-person events near you across Europe: meetups, workshops, concerts and more, with AI-powered picks. Free to browse.",
   applicationName: "NewFind",
+  // Search Console / Bing Webmaster ownership tags. Set the env vars in the
+  // deploy environment; unset, no tag is emitted.
+  verification: {
+    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
+    other: process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION
+      ? { "msvalidate.01": process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION }
+      : undefined,
+  },
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
@@ -54,7 +64,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "NewFind: find new online and offline events",
     description:
-      "AI-powered platform to discover events and experiences near you.",
+      "Discover online and in-person events near you across Europe: meetups, workshops, concerts and more, with AI-powered picks. Free to browse.",
     siteName: "NewFind",
     type: "website",
     images: [
@@ -70,7 +80,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "NewFind: find new online and offline events",
     description:
-      "AI-powered platform to discover events and experiences near you.",
+      "Discover online and in-person events near you across Europe: meetups, workshops, concerts and more, with AI-powered picks. Free to browse.",
     images: ["/brand/newfind-og-1200x630.png"],
   },
 };
@@ -85,6 +95,8 @@ export default function RootLayout({
       <head>
         {/* Sets data-theme before first paint so there's no light→dark flash. */}
         <script dangerouslySetInnerHTML={{ __html: NO_FLASH_SCRIPT }} />
+        {/* schema.org WebSite + Organization (sitelinks search box, brand panel). */}
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(siteJsonLd()) }} />
       </head>
       <body className="min-h-full flex flex-col font-sans">
         <ThemeProvider>
