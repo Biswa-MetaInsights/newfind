@@ -12,6 +12,8 @@ Cancelling an event puts it in the organiser console’s Archived tab. Public di
 
 Explore and “Browse all” default to all upcoming dates for the selected city. Date chips and explicit shared date ranges remain available; opening the page does not apply “This week”. The header and Explore city pickers share the displayed city and selection handler; explicit selections are saved for the homepage.
 
+Search-engine foundations are on branch claude/project-thread-vm1s7o and not yet deployed: /robots.txt, /sitemap.xml (public pages plus upcoming published events, hourly), schema.org Event JSON-LD and canonicals on event pages, WebSite/Organization JSON-LD, noindex on signed-in pages, and Search Console/Bing verification via env vars.
+
 ## Verification
 
 61 automated tests passed across the session client/store, event registration rules and isolated gateway/service journeys. One optional backup test was skipped. The TypeScript check, production build and focused lint passed; one existing Navbar warning remains. The shipping TypeScript booking client passed booking/retry/restart/account-isolation checks against isolated services. Live read-only checks passed for discovery and the public application pages.

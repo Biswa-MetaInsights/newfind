@@ -1,3 +1,6 @@
+## 2026-12-19
+- Add search-engine foundations: robots.txt, event sitemap, Event/WebSite JSON-LD, canonicals, noindex on signed-in pages, Search Console/Bing verification env vars.
+
 ## 2026-12-18
 - Explore and “Browse all” now open with all upcoming dates and synchronized city pickers; explicit date filters are preserved, with regression coverage for city, Free and Online links.
 

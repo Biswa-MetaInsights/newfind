@@ -14,11 +14,13 @@ export async function getEventForShare(id: string): Promise<Event | null> {
   }
 }
 
-/** Absolute origin for building shareable links / metadataBase. */
+/** Absolute origin for building shareable links, canonicals, the sitemap and
+ *  metadataBase. Falls back to the production domain outside development, so a
+ *  deploy missing the env var never publishes localhost URLs to search engines. */
 export function siteOrigin(): string {
-  return (
+  const origin =
     process.env.NEXT_PUBLIC_SITE_URL ??
     process.env.NEXT_PUBLIC_APP_URL ??
-    "http://localhost:3000"
-  );
+    (process.env.NODE_ENV === "development" ? "http://localhost:3000" : "https://www.newfind.events");
+  return origin.replace(/\/$/, "");
 }

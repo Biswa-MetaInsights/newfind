@@ -7,6 +7,7 @@
 import type { Metadata } from "next";
 import { getEventForShare, siteOrigin } from "@/lib/event-server";
 import { locationLabel, priceLabel, shortDate } from "@/lib/event-media";
+import { eventJsonLd, jsonLd, metaDescription } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -22,13 +23,14 @@ export async function generateMetadata({
 
   const place = locationLabel(event);
   const metaLine = `${place} · ${shortDate(event.start_date)} · ${priceLabel(event)}`;
-  const description = event.description?.trim() || metaLine;
+  const description = metaDescription(`${metaLine}. ${event.description ?? ""}`);
   const url = `${siteOrigin()}/event/${id}`;
 
   return {
     metadataBase: new URL(siteOrigin()),
     title: `${event.title} · NewFind`,
     description,
+    alternates: { canonical: url },
     openGraph: {
       title: event.title,
       description: metaLine,
@@ -44,6 +46,27 @@ export async function generateMetadata({
   };
 }
 
-export default function EventLayout({ children }: { children: React.ReactNode }) {
-  return children;
+// Also emits the schema.org Event JSON-LD, which is what makes an event eligible
+// for Google's event search results. getEventForShare is the same call
+// generateMetadata makes; Next dedupes the fetch within one request.
+export default async function EventLayout({
+  children,
+  params,
+}: {
+  children: React.ReactNode;
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const event = await getEventForShare(id);
+  return (
+    <>
+      {event && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: jsonLd(eventJsonLd(event, `${siteOrigin()}/event/${id}`)) }}
+        />
+      )}
+      {children}
+    </>
+  );
 }

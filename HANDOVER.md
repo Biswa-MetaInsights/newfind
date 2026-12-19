@@ -304,6 +304,7 @@ checklist: `COMPONENTS.md` and `TODO.md` §12.
 | `components/DetailCard.tsx` | **The** right-column card on both detail pages, plus `DetailStickyBar` |
 | `components/Rail.tsx` | **The** full-bleed horizontal card rail |
 | `components/Reviews.tsx` | **The** "Attendee Reviews" block |
+| `lib/seo.ts` | **The** robots/sitemap/JSON-LD helpers — private routes use `NO_INDEX`, not `Disallow` |
 | `lib/currency.ts` | **The** price formatter — never hand-write a currency symbol |
 | `lib/csv.ts` | **The** CSV download — never hand-roll `values.join(",")` |
 | `lib/checkin-store.ts` | **The** door record behind Attendees' check-in controls — localStorage, this device only, until `TODO.md` §19.3 |
@@ -422,6 +423,12 @@ opens `/organizer/create` with no verified organiser profile and adds a dev stri
 
 **What this is NOT:** it is not a live hole in production — the reasoning is stated once, in
 `CLAUDE.md` guideline 13, along with the corollary that matters more than this checklist.
+
+### Search engine verification
+
+Search Console and Bing Webmaster ownership tags come from `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` and
+`NEXT_PUBLIC_BING_SITE_VERIFICATION` (read in `app/layout.tsx`). Set them in the deploy environment;
+unset, no tag is emitted. `NEXT_PUBLIC_SITE_URL` drives canonicals and the sitemap (`lib/event-server.ts` → `siteOrigin`).
 
 ---
 

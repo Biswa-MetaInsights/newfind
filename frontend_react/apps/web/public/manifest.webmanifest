@@ -1,7 +1,7 @@
 {
   "name": "NewFind: find new online and offline events",
   "short_name": "NewFind",
-  "description": "AI-powered platform to discover events and experiences near you.",
+  "description": "Discover online and in-person events near you across Europe: meetups, workshops, concerts and more, with AI-powered picks. Free to browse.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F2EFEA",
