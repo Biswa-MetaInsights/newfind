@@ -10,6 +10,8 @@ import json
 import os
 from pathlib import Path
 import secrets
+import subprocess
+import sys
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from uuid import uuid4
@@ -94,6 +96,10 @@ event = {"organizer_id":organizer_id, "title":"[QA] NewFind deployment " + uuid4
          "description":"Disposable deployment test; no real attendance or payment.",
          "start_date":start.isoformat(), "end_date":(start+timedelta(hours=2)).isoformat(),
          "capacity":10 if args.fixture else 3, "price":0, "currency":"EUR", "status":"published"}
+expect(api("POST", "/event/", event, organizer_token), 403, "unverified organizer cannot publish")
+# Needs the host's docker access, like the release scripts.
+subprocess.run([sys.executable, str(Path(__file__).resolve().parents[1] / "scripts/review_organizer.py"),
+                "approve", organizer_id], check=True, capture_output=True, timeout=90)
 created = expect(api("POST", "/event/", event, organizer_token), 201, "event creation")
 event_id = created["id"]
 found = expect(api("GET", "/event/search?q=" + event["title"].split()[-1]), 200, "event discovery")

@@ -108,6 +108,23 @@ kafka_manager = KafkaManager(
     client_id="event-service-producer"
 )
 
+def require_verified_organizer(organizer_id):
+    """Only a reviewed organiser may take an event out of draft (V-1 / issue #36).
+
+    Drafts stay open to anyone who has submitted onboarding, so an organiser can
+    prepare events while their profile is reviewed. Fails closed: no profile, or
+    the user service unreachable, means the event stays a draft.
+    """
+    try:
+        record = service_get('USER', f'/users/internal/{organizer_id}/organizer/verification')
+    except HTTPException as error:
+        if error.status_code == 404:
+            raise HTTPException(403, 'Organizer onboarding required')
+        raise
+    if record.get('verification_status') != 'verified':
+        raise HTTPException(403, 'Your organizer account is awaiting verification. Save the event as a draft; you can publish it once your account is approved.')
+
+
 @router.post("/", response_model=EventOut, status_code=status.HTTP_201_CREATED)
 def create_event(event_in: EventCreate, background_tasks: BackgroundTasks, claims=Depends(identity), db: Session = Depends(get_db)):
     if str(event_in.organizer_id) != claims['sub']:
@@ -115,6 +132,8 @@ def create_event(event_in: EventCreate, background_tasks: BackgroundTasks, claim
     if event_in.community_id:
         group=service_get('USER',f'/users/communities/internal/{event_in.community_id}/members')
         if group['organizer_id']!=claims['sub']:raise HTTPException(403,'Community ownership required')
+    if event_in.status != EventStatus.DRAFT:
+        require_verified_organizer(claims['sub'])
     # Create Slug
     slug = event_in.title.lower().replace(" ", "-") + "-" + str(datetime.utcnow().timestamp())
     
@@ -354,6 +373,8 @@ def update_event(event_id: UUID, event_in: EventUpdate, claims=Depends(identity)
     update_data = event_in.model_dump(exclude_unset=True)
     if any(value is None for key, value in update_data.items() if key not in {'image_url', 'event_website', 'community_id', 'target_audience', 'description'}):
         raise HTTPException(422, 'Required event fields cannot be empty')
+    if event.status == EventStatus.DRAFT and update_data.get('status', EventStatus.DRAFT) != EventStatus.DRAFT:
+        require_verified_organizer(claims['sub'])
     if ('price' in update_data and float(update_data['price']) != float(event.price)) or ('currency' in update_data and update_data['currency'] != event.currency):
         raise HTTPException(409, 'Ticket price and currency are fixed at creation')
     if update_data.get('community_id'):

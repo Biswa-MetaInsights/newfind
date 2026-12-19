@@ -71,6 +71,7 @@ def core(tmp_path_factory):
         with httpx.Client(base_url=urls["gateway"], timeout=10, trust_env=False) as client:
             client.qa_database_root = state
             client.event_internal_url = urls["event"]
+            client.user_internal_url = urls["user"]
             client.internal_api_key = env["INTERNAL_API_KEY"]
             yield client, restart
     finally:
@@ -80,6 +81,14 @@ def core(tmp_path_factory):
             process.wait(timeout=10)
         for log in logs.values():
             log.close()
+
+
+def approve_organizer(client, user_id):
+    """Stand-in for the operator review (backend/scripts/review_organizer.py)."""
+    response = httpx.put(f"{client.user_internal_url}/users/internal/{user_id}/organizer/verification",
+                         json={"verification_status": "verified"},
+                         headers={"X-Internal-Key": client.internal_api_key}, trust_env=False)
+    assert response.status_code == 200, response.text
 
 
 def test_core_user_journeys_and_security(core):
@@ -110,6 +119,9 @@ def test_core_user_journeys_and_security(core):
     assert client.get(f"/user/{organizer}").status_code == 401
     assert client.post("/auth/social-login", json={"email":"attendee@example.org", "provider":"google", "provider_id":"untrusted", "id_token":"invalid"}).status_code == 503
     assert client.post("/auth/register", json={"email":"admin@example.org", "password":"longpassword", "full_name":"admin", "role":"admin"}).status_code == 403
+    # V-1 / issue #36: sign-up can never mint an organiser.
+    assert client.post("/auth/register", json={"email":"selfmade@example.org", "password":"longpassword", "full_name":"x", "role":"organizer"}).status_code == 403
+    assert client.post("/auth/login", json={"email":"selfmade@example.org", "password":"longpassword"}).status_code == 401
     data = {"full_name":"Test Organizer", "company_name":"QA", "company_address":"QA address",
             "company_email":"qa@example.org", "contact_email":"contact@example.org", "country":"Belgium", "registration_number":"TEST",
             "bank_name":"TEST ONLY", "bank_account_number":"TEST ONLY"}
@@ -128,6 +140,29 @@ def test_core_user_journeys_and_security(core):
              "capacity":2, "price":0, "currency":"EUR", "status":"published"}
     assert client.post("/event/", json=event).status_code == 401
     assert client.post("/event", json=event).status_code == 401
+    # V-1 / issue #36: a pending organiser can prepare drafts but nothing goes public.
+    pending = client.post("/event", json=event, headers=organizer_headers)
+    assert pending.status_code == 403 and "awaiting verification" in pending.json()["detail"], pending.text
+    for status in ("registration_closed", "cancelled", "completed"):
+        assert client.post("/event", json={**event, "status": status}, headers=organizer_headers).status_code == 403
+    draft = client.post("/event", json={**event, "title": "Pending organiser draft", "status": "draft"}, headers=organizer_headers)
+    assert draft.status_code == 201, draft.text
+    draft_id = draft.json()["id"]
+    assert client.patch(f"/event/{draft_id}", json={"status": "published"}, headers=organizer_headers).status_code == 403
+    assert client.patch(f"/event/{draft_id}", json={"title": "Pending organiser draft v2"}, headers=organizer_headers).status_code == 200
+    assert client.get("/event/search", params={"q": "Pending organiser"}).json() == []
+    review = client.user_internal_url + f"/users/internal/{organizer}/organizer/verification"
+    assert httpx.put(review, json={"verification_status": "verified"}, trust_env=False).status_code == 403
+    assert client.put(f"/user/internal/{organizer}/organizer/verification", json={"verification_status": "verified"},
+                      headers=organizer_headers).status_code == 403
+    internal = {"X-Internal-Key": client.internal_api_key}
+    assert httpx.get(review, headers=internal, trust_env=False).json()["verification_status"] == "pending"
+    queue = httpx.get(client.user_internal_url + "/users/internal/organizers", headers=internal, trust_env=False).json()
+    assert [entry["user_id"] for entry in queue] == [organizer]
+    approved = httpx.put(review, json={"verification_status": "verified"}, headers=internal, trust_env=False)
+    assert approved.status_code == 200 and approved.json()["verification_status"] == "verified", approved.text
+    assert client.patch(f"/event/{draft_id}", json={"status": "published"}, headers=organizer_headers).status_code == 200
+    assert client.get("/event/search", params={"q": "Pending organiser"}).json()[0]["id"] == draft_id
     r = client.post("/event", json=event, headers=organizer_headers)
     assert r.status_code == 201, r.text
     event_id = r.json()["id"]
@@ -240,6 +275,7 @@ def test_professional_event_operations_and_cross_border_discovery(core):
                'company_email': 'qa@example.org', 'contact_email': 'qa@example.org', 'country': 'Belgium',
                'registration_number': 'TEST', 'bank_name': 'TEST', 'bank_account_number': 'TEST'}
     assert client.post(f'/user/{owner}/organizer', headers=oh, json=profile).status_code == 201
+    approve_organizer(client, owner)
     base = {'organizer_id': owner, 'title': 'Cross-border operations QA', 'description': 'Isolated professional QA fixture',
             'start_date': '2031-05-01T12:00:00Z', 'end_date': '2031-05-01T15:00:00Z', 'price': 0,
             'currency': 'EUR', 'capacity': 20, 'status': 'published', 'timezone': 'Europe/Brussels',

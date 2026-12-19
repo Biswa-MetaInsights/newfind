@@ -9,6 +9,8 @@ import json
 import os
 from pathlib import Path
 import secrets
+import subprocess
+import sys
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request,urlopen
@@ -54,6 +56,8 @@ else:
     api('POST',f'/community/{gid}/reviews',{'rating':4,'comment':'Synthetic QA verification only.'},gh,201)
     start=datetime.now(timezone.utc)+timedelta(days=35);end=start+timedelta(hours=2)
     event={'organizer_id':owner['id'],'title':'SYNTHETIC QA event '+uuid4().hex[:6],'description':'Automated free-event test fixture. Not a real public event.','community_id':gid,'start_date':start.isoformat(),'end_date':end.isoformat(),'capacity':5,'price':0,'currency':'EUR','timezone':'Europe/Brussels','category':'Music','status':'published','agenda':[{'id':'welcome','title':'Welcome','time':'10:00'}],'location':{'latitude':50.85,'longitude':4.35,'name':'QA Brussels'}}
+    api('POST','/event',event,oh,403)
+    subprocess.run([sys.executable,str(Path(__file__).resolve().parents[1]/'scripts/review_organizer.py'),'approve',owner['id']],check=True,capture_output=True,timeout=90)
     created=api('POST','/event',event,oh,201);eid=created['id'];assert created['start_date'].endswith('Z')
     matches=api('GET','/event/search?'+urlencode({'lat':50.85,'lng':5.69,'radius':200,'q':event['title']}));assert any(e['id']==eid for e in matches)
     assert not api('GET','/event/search?'+urlencode({'lat':52.52,'lng':13.4,'radius':200,'q':event['title']}))

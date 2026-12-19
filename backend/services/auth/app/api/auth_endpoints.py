@@ -25,8 +25,13 @@ kafka_manager = KafkaManager(
 
 @router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
 def register_user(user_in: UserRegister, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+    # Public sign-up only ever creates attendees. Organiser access is granted by
+    # submitting an organiser profile and passing review (see the user service),
+    # never by a field the caller controls.
     if user_in.role.value == "admin":
         raise HTTPException(status_code=403, detail="Administrator registration is disabled")
+    if user_in.role.value != "user":
+        raise HTTPException(status_code=403, detail="Sign up as an attendee, then apply through organizer onboarding")
     # 1. Check if user already exists
     existing_user = db.query(UserCredentials).filter(func.lower(UserCredentials.email) == user_in.email.lower()).first()
     if existing_user:
@@ -36,7 +41,7 @@ def register_user(user_in: UserRegister, background_tasks: BackgroundTasks, db: 
     new_user = UserCredentials(
         email=user_in.email.lower(),
         hashed_password=AuthService.get_password_hash(user_in.password),
-        role=user_in.role
+        role=UserRole.USER
     )
     db.add(new_user)
     db.flush()
