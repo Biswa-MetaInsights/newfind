@@ -376,24 +376,125 @@ def test_admin_organizer_review_page_api(core):
     assert client.get(queue).status_code == 401
     for headers in (ah, reviewer_login()):
         assert client.get(queue, headers=headers).status_code == 403
-        assert client.put(decide, headers=headers, json={"verification_status": "verified"}).status_code == 403
+        assert client.put(decide, headers=headers, json={"verification_status": "verified", "reason": "Documents checked"}).status_code == 403
     set_role(reviewer_email, "ADMIN")
     rh = reviewer_login()
     pending = client.get(queue, headers=rh)
     assert pending.status_code == 200, pending.text
     entry = next(item for item in pending.json() if item["user_id"] == applicant)
     assert entry["company_name"] == "Applicant Co" and entry["bank_account_number"] == "TEST"
-    assert client.put(decide, headers=rh, json={"verification_status": "pending"}).status_code == 422
-    approved = client.put(decide, headers=rh, json={"verification_status": "verified"})
+    assert client.put(decide, headers=rh, json={"verification_status": "pending", "reason": "Documents checked"}).status_code == 422
+    assert client.put(decide, headers=rh, json={"verification_status": "verified"}).status_code == 422
+    assert client.put(decide, headers=rh, json={"verification_status": "verified", "reason": "ok"}).status_code == 422
+    approved = client.put(decide, headers=rh, json={"verification_status": "verified", "reason": "Company registration checked"})
     assert approved.status_code == 200 and approved.json()["verification_status"] == "verified", approved.text
     assert all(item["user_id"] != applicant for item in client.get(queue, headers=rh).json())
     assert applicant in [item["user_id"] for item in client.get(queue, headers=rh, params={"status": "verified"}).json()]
     event = {"organizer_id": applicant, "title": "Approved by admin page", "start_date": "2031-01-01T12:00:00",
              "end_date": "2031-01-01T14:00:00", "capacity": 5, "price": 0, "currency": "EUR", "status": "published"}
     assert client.post("/event", json=event, headers=ah).status_code == 201
-    assert client.put(decide, headers=rh, json={"verification_status": "unverified"}).json()["verification_status"] == "unverified"
+    assert client.put(decide, headers=rh, json={"verification_status": "unverified", "reason": "Payout details failed review"}).json()["verification_status"] == "unverified"
+    trail = client.get("/user/admin/audit", headers=rh, params={"target_id": applicant}).json()
+    assert [e["action"] for e in trail] == ["organizer.revoke", "organizer.approve"]
+    assert trail[0]["reason"] == "Payout details failed review" and trail[0]["actor_email"] == reviewer_email
     assert client.post("/event", json=event, headers=ah).status_code == 403
     # Revoking admin ends the old session immediately.
     set_role(reviewer_email, "USER")
     assert client.get(queue, headers=rh).status_code == 401
     assert client.get(queue, headers=reviewer_login()).status_code == 403
+
+
+def test_admin_console_moderation_content_and_audit(core):
+    """Every admin change needs a reason, is audited, and is reversible."""
+    client, _ = core
+    def account(label):
+        email, password = f"{label}-{uuid4().hex[:8]}@example.org", secrets.token_urlsafe(20)
+        user_id = client.post("/auth/register", json={"email": email, "password": password, "full_name": label}).json()["user_id"]
+        login = lambda: {"Authorization": "Bearer " + client.post("/auth/login", json={"email": email, "password": password}).json()["access_token"]}
+        return user_id, email, password, login
+    def set_role(email, role):
+        with sqlite3.connect(client.qa_database_root / "auth.db") as db:
+            db.execute("UPDATE users_credentials SET role=?, token_version=token_version+1 WHERE email=?", (role, email))
+    organizer, _, _, organizer_login = account("console-organizer")
+    oh = organizer_login()
+    profile = {"full_name": "Console Org", "company_name": "Console Co", "company_address": "QA", "company_email": "c@example.org",
+               "contact_email": "c@example.org", "country": "Belgium", "registration_number": "QA",
+               "bank_name": "TEST", "bank_account_number": "TEST"}
+    assert client.post(f"/user/{organizer}/organizer", headers=oh, json=profile).status_code == 201
+    approve_organizer(client, organizer)
+    event = client.post("/event", headers=oh, json={"organizer_id": organizer, "title": "Moderation target event",
+                        "start_date": "2031-02-01T12:00:00", "end_date": "2031-02-01T14:00:00", "capacity": 5,
+                        "price": 0, "currency": "EUR", "status": "published"})
+    assert event.status_code == 201, event.text
+    event_id = event.json()["id"]
+    member, member_email, member_password, member_login = account("console-member")
+    mh = member_login()
+    admin_id, admin_email, _, admin_login = account("console-admin")
+
+    # Nobody but an admin reaches any console route, through any service.
+    routes = [("get", "/auth/admin/users", None), ("get", "/event/admin/events", None),
+              ("get", "/user/admin/audit", None), ("get", "/user/admin/content", None),
+              ("post", f"/auth/admin/users/{member}/status", {"action": "suspend", "reason": "Spam reported by users"}),
+              ("post", f"/event/admin/events/{event_id}/moderation", {"action": "remove", "reason": "Spam reported by users"}),
+              ("put", "/user/admin/content/announcement", {"value": {"enabled": True, "message": "x"}, "reason": "Spam reported by users"})]
+    for headers in ({}, mh, oh):
+        for method, url, body in routes:
+            response = client.request(method, url, headers=headers, json=body)
+            assert response.status_code in (401, 403), (url, response.status_code)
+    set_role(admin_email, "ADMIN")
+    ah = admin_login()
+
+    # Events: remove hides it from the public and blocks edits and bookings; restore undoes it.
+    listing = client.get("/event/admin/events", headers=ah, params={"q": "Moderation target"}).json()
+    assert listing["total"] == 1 and listing["items"][0]["id"] == event_id
+    moderate = f"/event/admin/events/{event_id}/moderation"
+    assert client.post(moderate, headers=ah, json={"action": "remove"}).status_code == 422
+    assert client.post(moderate, headers=ah, json={"action": "remove", "reason": "short"}).status_code == 422
+    removed = client.post(moderate, headers=ah, json={"action": "remove", "reason": "Misleading listing reported twice"})
+    assert removed.status_code == 200 and removed.json()["removed_reason"] == "Misleading listing reported twice", removed.text
+    assert client.post(moderate, headers=ah, json={"action": "remove", "reason": "Misleading listing reported twice"}).status_code == 409
+    assert client.get(f"/event/{event_id}").status_code == 404
+    assert client.get(f"/event/{event_id}", headers=mh).status_code == 404
+    assert client.get(f"/event/{event_id}", headers=oh).status_code == 200
+    assert event_id not in [e["id"] for e in client.get("/event/search", params={"q": "Moderation target"}).json()]
+    assert client.patch(f"/event/{event_id}", headers=oh, json={"title": "Edited after removal"}).status_code == 403
+    assert client.post("/ticket/book", headers=mh, json={"user_id": member, "event_id": event_id, "quantity": 1, "request_id": str(uuid4())}).status_code == 409
+    assert client.get("/event/admin/events", headers=ah, params={"state": "removed"}).json()["total"] >= 1
+    assert client.post(moderate, headers=ah, json={"action": "restore", "reason": "Organizer corrected the listing"}).status_code == 200
+    assert client.get(f"/event/{event_id}").status_code == 200
+    assert event_id in [e["id"] for e in client.get("/event/search", params={"q": "Moderation target"}).json()]
+
+    # Users: suspension ends open sessions and blocks sign-in; admins and self are protected.
+    status = f"/auth/admin/users/{member}/status"
+    found = client.get("/auth/admin/users", headers=ah, params={"q": member_email}).json()
+    assert found["total"] == 1 and found["items"][0]["is_active"] is True
+    assert client.post(status, headers=ah, json={"action": "suspend", "reason": "Repeated harassment in event chat"}).status_code == 200
+    assert client.get("/auth/me", headers=mh).status_code == 401
+    assert client.post("/auth/login", json={"email": member_email, "password": member_password}).status_code == 401
+    assert client.post(f"/auth/admin/users/{admin_id}/status", headers=ah,
+                       json={"action": "suspend", "reason": "Trying to suspend myself"}).status_code == 409
+    assert client.post(status, headers=ah, json={"action": "reactivate", "reason": "Appeal accepted after review"}).status_code == 200
+    assert client.post("/auth/login", json={"email": member_email, "password": member_password}).status_code == 200
+
+    # Content: validated, versioned, public to read.
+    slot = "/user/admin/content/announcement"
+    assert client.put(slot, headers=ah, json={"value": {"enabled": True, "message": "Hi", "link_href": "javascript:alert(1)"},
+                                              "reason": "Holiday announcement"}).status_code == 422
+    assert client.put(slot, headers=ah, json={"value": {"enabled": True, "message": "Hi", "colour": "red"},
+                                              "reason": "Holiday announcement"}).status_code == 422
+    assert client.put("/user/admin/content/home_hero", headers=ah, json={"value": {"eyebrow": "x", "headline": ["a" * 27],
+                      "primary_label": "Go", "secondary_label": "Go"}, "reason": "Hero copy refresh"}).status_code == 422
+    saved = client.put(slot, headers=ah, json={"value": {"enabled": True, "message": "Closed on 25 December", "link_href": "/explore"},
+                                               "reason": "Holiday announcement"})
+    assert saved.status_code == 200 and saved.json()["version"] == 1, saved.text
+    assert client.put(slot, headers=ah, json={"value": {"enabled": False}, "reason": "Holiday is over now"}).json()["version"] == 2
+    assert client.get("/user/content").json()["announcement"]["enabled"] is False
+    history = client.get(f"{slot}/history", headers=ah).json()
+    assert [h["version"] for h in history] == [2, 1] and history[1]["value"]["message"] == "Closed on 25 December"
+
+    # The audit log holds every change above, newest first, with who and why.
+    audit = client.get("/user/admin/audit", headers=ah, params={"limit": 200}).json()
+    mine = [e for e in audit if e["actor_email"] == admin_email]
+    assert [e["action"] for e in mine][:6] == ["content.update", "content.update", "user.reactivate", "user.suspend",
+                                               "event.restore", "event.remove"]
+    assert mine[5]["reason"] == "Misleading listing reported twice" and mine[5]["details"]["title"] == "Moderation target event"

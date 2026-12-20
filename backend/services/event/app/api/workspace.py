@@ -278,7 +278,7 @@ def recommendations(lat:float=Query(ge=-90,le=90),lng:float=Query(ge=-180,le=180
     from app.api.event_endpoints import with_inventory,haversine
     profile=service_get('USER','/users/'+claims['sub'])
     interests={v.casefold() for v in profile.get('interests',[])}
-    candidates=db.query(Event).filter(Event.status.in_([EventStatus.PUBLISHED,EventStatus.REGISTRATION_CLOSED]),Event.visibility=='public',Event.end_date>=datetime.utcnow()).all()
+    candidates=db.query(Event).filter(Event.status.in_([EventStatus.PUBLISHED,EventStatus.REGISTRATION_CLOSED]),Event.visibility=='public',Event.end_date>=datetime.utcnow(),Event.removed_at.is_(None)).all()
     ranked=[]
     for event in candidates:
         loc=event.location or {}

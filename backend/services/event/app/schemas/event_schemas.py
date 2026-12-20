@@ -109,7 +109,10 @@ class EventOut(EventContent):
     moderation_score: float
     created_at: datetime
     updated_at: datetime
-    @field_serializer('start_date', 'end_date', 'created_at', 'updated_at', 'previous_start_date')
+    # Only ever non-null for the organiser and admins: everyone else gets a 404.
+    removed_at: Optional[datetime] = None
+    removed_reason: Optional[str] = None
+    @field_serializer('start_date', 'end_date', 'created_at', 'updated_at', 'previous_start_date', 'removed_at')
     def dates_as_utc(self, value):
         if value is None: return None
         return value.replace(tzinfo=timezone.utc).isoformat().replace('+00:00', 'Z') if value.tzinfo is None else value.astimezone(timezone.utc).isoformat().replace('+00:00', 'Z')
