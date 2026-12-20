@@ -236,13 +236,13 @@ def search_events(
         owner = identity(authorization)['sub'] == str(organizer_id)
     if status and status not in (EventStatus.PUBLISHED, EventStatus.REGISTRATION_CLOSED) and not owner:
         raise HTTPException(403, 'Private events require organizer ownership')
-    query = db.query(Event)
+    query = db.query(Event).filter(Event.deleted_at.is_(None))
     if status:
         query = query.filter(Event.status == status)
     else:
         query = query.filter(Event.status.in_([EventStatus.PUBLISHED, EventStatus.REGISTRATION_CLOSED]))
     if not owner:
-        query = query.filter(Event.visibility == 'public', Event.end_date >= datetime.utcnow(), Event.removed_at.is_(None))
+        query = query.filter(Event.visibility == 'public', Event.end_date >= datetime.utcnow())
     if organizer_id: query = query.filter(Event.organizer_id == organizer_id)
     if community_id: query = query.filter(Event.community_id == community_id)
     if q: query = query.filter(Event.title.ilike(f'%{q}%') | Event.description.ilike(f'%{q}%'))
@@ -325,17 +325,17 @@ def count_events(
     # the model — which platform_dev.db currently is (no `source` column until
     # migrate_add_source_columns.py is run; /events/search 500s on exactly this).
     # Counting a single column is both cheaper and immune to that skew.
-    return {"count": db.query(func.count(Event.id)).filter(Event.status.in_([EventStatus.PUBLISHED,EventStatus.REGISTRATION_CLOSED]),Event.visibility=="public",Event.end_date>=datetime.utcnow(),Event.removed_at.is_(None)).scalar() or 0}
+    return {"count": db.query(func.count(Event.id)).filter(Event.status.in_([EventStatus.PUBLISHED,EventStatus.REGISTRATION_CLOSED]),Event.visibility=="public",Event.end_date>=datetime.utcnow(),Event.deleted_at.is_(None)).scalar() or 0}
 
 @router.get('/internal/organizer/{organizer_id}', dependencies=[Depends(internal)])
 def internal_organizer_events(organizer_id: UUID, db: Session = Depends(get_db)):
-    return [EventOut.model_validate(e).model_dump(mode='json') for e in db.query(Event).filter(Event.organizer_id == organizer_id).order_by(Event.start_date).all()]
+    return [EventOut.model_validate(e).model_dump(mode='json') for e in db.query(Event).filter(Event.organizer_id == organizer_id, Event.deleted_at.is_(None)).order_by(Event.start_date).all()]
 
 @router.post('/internal/ticket-events', dependencies=[Depends(internal)])
 def ticket_events(event_ids: Annotated[list[UUID], Field(max_length=200)], db: Session = Depends(get_db)):
     events = db.query(Event).filter(
         Event.id.in_(event_ids), Event.visibility == 'public', Event.status != EventStatus.DRAFT,
-        Event.removed_at.is_(None),
+        Event.deleted_at.is_(None),
     ).all()
     fields = {'title', 'start_date', 'timezone', 'currency', 'location', 'image_url', 'status'}
     return {str(event.id): EventOut.model_validate(event).model_dump(mode='json', include=fields)
@@ -358,7 +358,7 @@ def get_event(event_id: UUID, authorization: str = Header(""), db: Session = Dep
     event = db.query(Event).filter(Event.id == event_id).first()
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
-    if event.removed_at and (not authorization or identity(authorization)['sub'] != str(event.organizer_id)):
+    if event.deleted_at:
         raise HTTPException(status_code=404, detail="Event not found")
     if event.status == EventStatus.DRAFT or event.visibility == 'private':
         require_owner(event, identity(authorization))
@@ -367,12 +367,10 @@ def get_event(event_id: UUID, authorization: str = Header(""), db: Session = Dep
 @router.patch("/{event_id}", response_model=EventOut)
 def update_event(event_id: UUID, event_in: EventUpdate, claims=Depends(identity), db: Session = Depends(get_db)):
     event = db.query(Event).filter(Event.id == event_id).first()
-    if not event:
+    if not event or event.deleted_at:
         raise HTTPException(status_code=404, detail="Event not found")
 
     require_owner(event, claims)
-    if event.removed_at:
-        raise HTTPException(403, 'NewFind removed this event, so it can no longer be edited. Contact support if you think this is a mistake.')
     if event.source != 'native':
         raise HTTPException(403, 'Provider listings can only be updated by their source')
     update_data = event_in.model_dump(exclude_unset=True)

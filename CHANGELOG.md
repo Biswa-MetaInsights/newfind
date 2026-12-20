@@ -10,7 +10,7 @@
 ---
 
 ## 2026-12-20
-- Add the admin console (`/admin`): event removal, account suspension, site content editing and an audit log, each change requiring a written reason.
+- Add the admin console (`/admin`): archive-style delete for events and accounts (ticket holders emailed), account suspension, site content editing and an audit log, each change requiring a written reason.
 
 ## 2026-12-19
 - Close organizer self-registration (issue #36): sign-up is attendee-only and publishing requires an organizer approved by an admin at `/admin/organizers`.

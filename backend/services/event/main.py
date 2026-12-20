@@ -18,8 +18,8 @@ add_columns(engine, 'events', {
     'visibility': "VARCHAR(20) NOT NULL DEFAULT 'public'",
     'timezone': "VARCHAR(100) NOT NULL DEFAULT 'UTC'",
     'previous_start_date': 'TIMESTAMP NULL',
-    'removed_at': 'TIMESTAMP NULL',
-    'removed_reason': 'TEXT NULL',
+    'deleted_at': 'TIMESTAMP NULL',
+    'deleted_reason': 'TEXT NULL',
 })
 if engine.dialect.name == 'postgresql':
     with engine.connect().execution_options(isolation_level='AUTOCOMMIT') as connection:

@@ -13,9 +13,12 @@ export interface AdminAccount {
   id: string;
   email: string;
   role: "user" | "organizer" | "admin";
+  /** Deleted = archived: kept and marked deleted, hidden from the app, restorable. */
+  state: "active" | "suspended" | "deleted";
   is_active: boolean;
   is_verified: boolean;
   created_at: string | null;
+  deleted_at: string | null;
 }
 
 export interface AdminEvent {
@@ -28,8 +31,8 @@ export interface AdminEvent {
   start_date: string;
   tickets_sold: number;
   capacity: number;
-  removed_at: string | null;
-  removed_reason: string | null;
+  deleted_at: string | null;
+  deleted_reason: string | null;
   created_at: string;
 }
 
@@ -64,16 +67,16 @@ export interface ContentVersion {
 }
 
 export const adminApi = {
-  users: (params: { q?: string; role?: string; state?: "all" | "active" | "suspended"; limit?: number; offset?: number }) =>
+  users: (params: { q?: string; role?: string; state?: "all" | "active" | "suspended" | "deleted"; limit?: number; offset?: number }) =>
     apiClient.get<AdminPage<AdminAccount>>("/auth/admin/users", { params }),
 
-  setUserStatus: (userId: string, action: "suspend" | "reactivate", reason: string) =>
+  setUserStatus: (userId: string, action: "suspend" | "reactivate" | "delete" | "restore", reason: string) =>
     apiClient.post<AdminAccount>(`/auth/admin/users/${userId}/status`, { action, reason }),
 
-  events: (params: { q?: string; status?: string; state?: "all" | "live" | "removed"; source?: string; limit?: number; offset?: number }) =>
+  events: (params: { q?: string; status?: string; state?: "all" | "live" | "deleted"; source?: string; limit?: number; offset?: number }) =>
     apiClient.get<AdminPage<AdminEvent>>("/event/admin/events", { params }),
 
-  moderateEvent: (eventId: string, action: "remove" | "restore", reason: string) =>
+  moderateEvent: (eventId: string, action: "delete" | "restore", reason: string) =>
     apiClient.post<AdminEvent>(`/event/admin/events/${eventId}/moderation`, { action, reason }),
 
   audit: (params: { target_type?: string; target_id?: string; limit?: number; offset?: number }) =>

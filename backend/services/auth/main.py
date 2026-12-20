@@ -11,7 +11,7 @@ from app.core.config import settings
 # Initialize database tables
 Base.metadata.create_all(bind=engine)
 from backend.shared.migrations import add_columns
-add_columns(engine, 'users_credentials', {'token_version': 'INTEGER NOT NULL DEFAULT 0'})
+add_columns(engine, 'users_credentials', {'token_version': 'INTEGER NOT NULL DEFAULT 0', 'deleted_at': 'TIMESTAMP NULL'})
 
 app = FastAPI(
     title=settings.SERVICE_NAME,

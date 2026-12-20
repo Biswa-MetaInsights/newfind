@@ -70,7 +70,7 @@ const SLOTS: Record<ContentKey, SlotSpec> = {
   },
   featured_events: {
     title: "Featured events",
-    description: "A row of hand-picked events on the homepage. Events that are removed, unpublished or private drop out on their own.",
+    description: "A row of hand-picked events on the homepage. Events that are deleted, cancelled, unpublished or private drop out on their own.",
     view: "/",
     defaults: { enabled: false, title: "Featured events", event_ids: [] },
     fields: [

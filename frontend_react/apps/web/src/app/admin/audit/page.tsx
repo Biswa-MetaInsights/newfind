@@ -22,10 +22,12 @@ const LIMIT = 50;
 const TEMPLATE = "150px 200px 170px minmax(200px,1.4fr) minmax(240px,2fr)";
 
 const ACTIONS: Record<string, string> = {
-  "event.remove": "Removed event",
+  "event.delete": "Deleted event",
   "event.restore": "Restored event",
   "user.suspend": "Suspended account",
   "user.reactivate": "Reactivated account",
+  "user.delete": "Deleted account",
+  "user.restore": "Restored account",
   "organizer.approve": "Approved organiser",
   "organizer.revoke": "Revoked organiser",
   "content.update": "Edited content",

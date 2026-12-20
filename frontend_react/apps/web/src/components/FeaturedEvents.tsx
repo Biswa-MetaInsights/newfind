@@ -6,7 +6,8 @@
 //  "Similar events", so a featured card is literally the same card.
 //
 //  Picks are fetched one by one through the public event route, so a pick that
-//  was later removed, unpublished or made private simply drops out (404/401/403)
+//  was later deleted, unpublished or made private simply drops out (404/401/403),
+//  and a cancelled one is filtered out by status
 //  instead of leaking. Renders nothing when off or when no pick survives.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -18,6 +19,8 @@ import { useSiteContent } from "@/lib/site-content";
 import { EventCardItem } from "./EventsCarousel";
 import { Rail, RAIL_ITEM } from "./Rail";
 
+const LIVE = new Set(["published", "registration_closed"]);
+
 export function FeaturedEvents() {
   const featured = useSiteContent().featured_events;
   const ids = featured?.enabled ? featured.event_ids : [];
@@ -26,7 +29,8 @@ export function FeaturedEvents() {
     enabled: ids.length > 0,
     queryFn: async () => {
       const results = await Promise.allSettled(ids.map((id) => apiClient.get<Event>(`/event/${id}`)));
-      return results.flatMap((r) => (r.status === "fulfilled" ? [r.value.data] : []));
+      // A cancelled pick still has a page, but it isn't something to feature.
+      return results.flatMap((r) => (r.status === "fulfilled" && LIVE.has(r.value.data.status) ? [r.value.data] : []));
     },
   });
 

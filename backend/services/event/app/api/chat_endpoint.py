@@ -104,7 +104,7 @@ async def event_chat(
 ):
     # 1. Load event
     event = db.query(Event).filter(Event.id == event_id).first()
-    if not event:
+    if not event or event.deleted_at:
         raise HTTPException(status_code=404, detail="Event not found")
 
     # 2. Access control: must be organizer OR have a valid ticket

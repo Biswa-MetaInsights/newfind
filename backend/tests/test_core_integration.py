@@ -435,7 +435,7 @@ def test_admin_console_moderation_content_and_audit(core):
     routes = [("get", "/auth/admin/users", None), ("get", "/event/admin/events", None),
               ("get", "/user/admin/audit", None), ("get", "/user/admin/content", None),
               ("post", f"/auth/admin/users/{member}/status", {"action": "suspend", "reason": "Spam reported by users"}),
-              ("post", f"/event/admin/events/{event_id}/moderation", {"action": "remove", "reason": "Spam reported by users"}),
+              ("post", f"/event/admin/events/{event_id}/moderation", {"action": "delete", "reason": "Spam reported by users"}),
               ("put", "/user/admin/content/announcement", {"value": {"enabled": True, "message": "x"}, "reason": "Spam reported by users"})]
     for headers in ({}, mh, oh):
         for method, url, body in routes:
@@ -444,37 +444,80 @@ def test_admin_console_moderation_content_and_audit(core):
     set_role(admin_email, "ADMIN")
     ah = admin_login()
 
-    # Events: remove hides it from the public and blocks edits and bookings; restore undoes it.
+    def book(event):
+        r = client.post("/ticket/book", headers=mh, json={"user_id": member, "event_id": event, "quantity": 1, "request_id": str(uuid4())})
+        assert r.status_code == 201, r.text
+    def notices():
+        return client.get("/event/notifications", headers=member_login()).json()["items"]
+    def outbox():
+        with sqlite3.connect(client.qa_database_root / "event.db") as db:
+            return db.execute("SELECT COUNT(*) FROM event_mail_outbox").fetchone()[0]
+    book(event_id)
+    mails_before = outbox()
+
+    # Events: delete archives (row kept, marked deleted), hides it from everyone
+    # including its organiser, cancels it and notifies + emails ticket holders.
     listing = client.get("/event/admin/events", headers=ah, params={"q": "Moderation target"}).json()
     assert listing["total"] == 1 and listing["items"][0]["id"] == event_id
     moderate = f"/event/admin/events/{event_id}/moderation"
-    assert client.post(moderate, headers=ah, json={"action": "remove"}).status_code == 422
-    assert client.post(moderate, headers=ah, json={"action": "remove", "reason": "short"}).status_code == 422
-    removed = client.post(moderate, headers=ah, json={"action": "remove", "reason": "Misleading listing reported twice"})
-    assert removed.status_code == 200 and removed.json()["removed_reason"] == "Misleading listing reported twice", removed.text
-    assert client.post(moderate, headers=ah, json={"action": "remove", "reason": "Misleading listing reported twice"}).status_code == 409
-    assert client.get(f"/event/{event_id}").status_code == 404
-    assert client.get(f"/event/{event_id}", headers=mh).status_code == 404
-    assert client.get(f"/event/{event_id}", headers=oh).status_code == 200
+    assert client.post(moderate, headers=ah, json={"action": "delete"}).status_code == 422
+    assert client.post(moderate, headers=ah, json={"action": "delete", "reason": "short"}).status_code == 422
+    deleted = client.post(moderate, headers=ah, json={"action": "delete", "reason": "Misleading listing reported twice"})
+    assert deleted.status_code == 200, deleted.text
+    assert deleted.json()["deleted_reason"] == "Misleading listing reported twice" and deleted.json()["status"] == "cancelled"
+    assert client.post(moderate, headers=ah, json={"action": "delete", "reason": "Misleading listing reported twice"}).status_code == 409
+    for headers in ({}, mh, oh):
+        assert client.get(f"/event/{event_id}", headers=headers).status_code in (401, 404)
+    assert client.get(f"/event/{event_id}", headers=oh).status_code == 404
     assert event_id not in [e["id"] for e in client.get("/event/search", params={"q": "Moderation target"}).json()]
-    assert client.patch(f"/event/{event_id}", headers=oh, json={"title": "Edited after removal"}).status_code == 403
+    assert event_id not in [e["id"] for e in client.get("/event/search", headers=oh, params={"organizer_id": organizer, "status": "cancelled"}).json()]
+    assert client.patch(f"/event/{event_id}", headers=oh, json={"title": "Edited after deletion"}).status_code == 404
     assert client.post("/ticket/book", headers=mh, json={"user_id": member, "event_id": event_id, "quantity": 1, "request_id": str(uuid4())}).status_code == 409
-    assert client.get("/event/admin/events", headers=ah, params={"state": "removed"}).json()["total"] >= 1
-    assert client.post(moderate, headers=ah, json={"action": "restore", "reason": "Organizer corrected the listing"}).status_code == 200
-    assert client.get(f"/event/{event_id}").status_code == 200
-    assert event_id in [e["id"] for e in client.get("/event/search", params={"q": "Moderation target"}).json()]
+    cancelled = [n for n in notices() if n["title"] == "Moderation target event has been cancelled"]
+    assert len(cancelled) == 1 and cancelled[0]["href"] == "/dashboard", notices()
+    assert outbox() == mails_before + 1
+    archived = client.get("/event/admin/events", headers=ah, params={"state": "deleted", "q": "Moderation target"}).json()
+    assert archived["total"] == 1 and archived["items"][0]["deleted_at"]
+    assert client.post(moderate, headers=ah, json={"action": "restore", "reason": "Deleted the wrong listing by mistake"}).status_code == 200
+    restored = client.get(f"/event/{event_id}", headers=oh)
+    assert restored.status_code == 200 and restored.json()["status"] == "cancelled"
+    assert outbox() == mails_before + 1
 
     # Users: suspension ends open sessions and blocks sign-in; admins and self are protected.
     status = f"/auth/admin/users/{member}/status"
     found = client.get("/auth/admin/users", headers=ah, params={"q": member_email}).json()
-    assert found["total"] == 1 and found["items"][0]["is_active"] is True
+    assert found["total"] == 1 and found["items"][0]["state"] == "active"
     assert client.post(status, headers=ah, json={"action": "suspend", "reason": "Repeated harassment in event chat"}).status_code == 200
     assert client.get("/auth/me", headers=mh).status_code == 401
     assert client.post("/auth/login", json={"email": member_email, "password": member_password}).status_code == 401
+    assert client.post(status, headers=ah, json={"action": "restore", "reason": "Wrong button pressed here"}).status_code == 409
     assert client.post(f"/auth/admin/users/{admin_id}/status", headers=ah,
                        json={"action": "suspend", "reason": "Trying to suspend myself"}).status_code == 409
     assert client.post(status, headers=ah, json={"action": "reactivate", "reason": "Appeal accepted after review"}).status_code == 200
     assert client.post("/auth/login", json={"email": member_email, "password": member_password}).status_code == 200
+    mh = member_login()
+
+    # Deleting an organiser archives the account AND every event it organises,
+    # emailing ticket holders of the upcoming ones.
+    second = client.post("/event", headers=organizer_login(), json={"organizer_id": organizer, "title": "Second organiser event",
+                         "start_date": "2031-03-01T12:00:00", "end_date": "2031-03-01T14:00:00", "capacity": 5,
+                         "price": 0, "currency": "EUR", "status": "published"}).json()["id"]
+    book(second)
+    mails_before = outbox()
+    org_status = f"/auth/admin/users/{organizer}/status"
+    gone = client.post(org_status, headers=ah, json={"action": "delete", "reason": "Organiser ran repeated scam listings"})
+    assert gone.status_code == 200 and gone.json()["state"] == "deleted", gone.text
+    assert client.get("/auth/admin/users", headers=ah, params={"state": "deleted", "q": "console-organizer"}).json()["total"] == 1
+    assert client.get("/auth/admin/users", headers=ah, params={"state": "suspended", "q": "console-organizer"}).json()["total"] == 0
+    assert client.get("/auth/me", headers=oh).status_code == 401
+    assert client.get(f"/event/{second}").status_code == 404
+    assert client.get(f"/event/{event_id}").status_code == 404
+    assert outbox() == mails_before + 1
+    assert any(n["title"] == "Second organiser event has been cancelled" for n in notices())
+    assert client.post(org_status, headers=ah, json={"action": "reactivate", "reason": "Wrong button pressed here"}).status_code == 409
+    back = client.post(org_status, headers=ah, json={"action": "restore", "reason": "Identity verified, account reinstated"})
+    assert back.status_code == 200 and back.json()["state"] == "active"
+    assert client.get(f"/event/{second}").status_code == 404
 
     # Content: validated, versioned, public to read.
     slot = "/user/admin/content/announcement"
@@ -498,6 +541,10 @@ def test_admin_console_moderation_content_and_audit(core):
     # The audit log holds every change above, newest first, with who and why.
     audit = client.get("/user/admin/audit", headers=ah, params={"limit": 200}).json()
     mine = [e for e in audit if e["actor_email"] == admin_email]
-    assert [e["action"] for e in mine][:7] == ["content.update", "content.update", "content.update", "user.reactivate",
-                                               "user.suspend", "event.restore", "event.remove"]
-    assert mine[6]["reason"] == "Misleading listing reported twice" and mine[6]["details"]["title"] == "Moderation target event"
+    actions = [e["action"] for e in mine]
+    assert actions[:12] == ["content.update", "content.update", "content.update", "user.restore", "user.delete",
+                            "event.delete", "event.delete", "user.reactivate", "user.suspend", "event.restore", "event.delete"], actions
+    first = mine[10]
+    assert first["reason"] == "Misleading listing reported twice" and first["details"]["ticket_holders_notified"] is True
+    assert {e["details"]["title"] for e in mine[5:7]} == {"Moderation target event", "Second organiser event"}
+    assert all(e["details"].get("via") == "account deleted" for e in mine[5:7])

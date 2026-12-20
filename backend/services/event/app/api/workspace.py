@@ -77,7 +77,7 @@ def service_get(service, path, headers=None):
 
 def event_or_404(db, event_id):
     event = db.get(Event, event_id)
-    if not event:
+    if not event or event.deleted_at:
         raise HTTPException(404, 'Event not found')
     return event
 
@@ -98,21 +98,22 @@ def require_member(event, claims):
         raise HTTPException(403, 'This room is for ticket holders and the organiser')
 
 
-def queue_change(db, event, actor, kind, changes):
+def queue_change(db, event, actor, kind, changes, message=None, title=None):
     # Read recipients BEFORE updating; dependency failure must not lose an alert.
     recipients = {row['user_id'] for row in participant_ids(event.id)}
     db.add(EventAudit(event_id=event.id, actor_id=UUID(actor), kind=kind, changes=changes))
-    message = f'The organiser updated {event.title}. Please review the latest event details.'
+    message = message or f'The organiser updated {event.title}. Please review the latest event details.'
     for user_id in recipients:
         notice = Notice(id=uuid4(), user_id=UUID(user_id), event_id=event.id, kind=kind,
-                        title=f'{event.title}: {kind.replace("_", " ")}', body=message)
+                        title=title or f'{event.title}: {kind.replace("_", " ")}', body=message)
         db.add(notice)
         db.add(MailOutbox(notice_id=notice.id, user_id=notice.user_id))
 
 
 def notice_out(row):
     return {'id': str(row.id), 'title': row.title, 'body': row.body, 'kind': row.kind,
-            'href': f'/event/{row.event_id}', 'created_at': row.created_at,
+            # 'removed' = the event was deleted by an admin; its page no longer exists.
+            'href': '/dashboard' if row.kind == 'removed' else f'/event/{row.event_id}', 'created_at': row.created_at,
             'read_at': row.read_at}
 
 
@@ -158,7 +159,7 @@ def mark_notice_read(notice_id: UUID, claims=Depends(identity), db: Session = De
 def rooms(authorization: str = Header(''), claims=Depends(identity), db: Session = Depends(get_db)):
     tickets = service_get('TICKETING', '/tickets/user/' + claims['sub'], {'Authorization': authorization})
     ids = {UUID(row['event_id']) for row in tickets}
-    events = db.query(Event).filter((Event.organizer_id == UUID(claims['sub'])) | Event.id.in_(ids)).order_by(Event.start_date.desc()).limit(200).all()
+    events = db.query(Event).filter((Event.organizer_id == UUID(claims['sub'])) | Event.id.in_(ids), Event.deleted_at.is_(None)).order_by(Event.start_date.desc()).limit(200).all()
     result = []
     for event in events:
         last = db.query(RoomRead).filter_by(event_id=event.id, user_id=UUID(claims['sub'])).first()
@@ -260,7 +261,10 @@ def send_event_mail():
                     row.status='suppressed'
                     db.commit()
                     continue
-                link=os.environ['APP_PUBLIC_URL'].rstrip('/')+'/event/'+str(notice.event_id)
+                # A deleted event's page is gone, so its notice points at My Tickets.
+                event=db.get(Event,notice.event_id)
+                path='/dashboard' if event is None or event.deleted_at else '/event/'+str(notice.event_id)
+                link=os.environ['APP_PUBLIC_URL'].rstrip('/')+path
                 send(person['email'],'NewFind: '+notice.title,notice.body+'\n\n'+link)
                 row.status,row.sent_at='sent',datetime.utcnow()
             except Exception:
@@ -278,7 +282,7 @@ def recommendations(lat:float=Query(ge=-90,le=90),lng:float=Query(ge=-180,le=180
     from app.api.event_endpoints import with_inventory,haversine
     profile=service_get('USER','/users/'+claims['sub'])
     interests={v.casefold() for v in profile.get('interests',[])}
-    candidates=db.query(Event).filter(Event.status.in_([EventStatus.PUBLISHED,EventStatus.REGISTRATION_CLOSED]),Event.visibility=='public',Event.end_date>=datetime.utcnow(),Event.removed_at.is_(None)).all()
+    candidates=db.query(Event).filter(Event.status.in_([EventStatus.PUBLISHED,EventStatus.REGISTRATION_CLOSED]),Event.visibility=='public',Event.end_date>=datetime.utcnow(),Event.deleted_at.is_(None)).all()
     ranked=[]
     for event in candidates:
         loc=event.location or {}

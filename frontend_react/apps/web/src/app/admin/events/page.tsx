@@ -1,8 +1,9 @@
 "use client";
 
-// Admin console → Events. Remove hides an event from everyone but its organiser,
-// stops new bookings and locks it against edits; Restore puts it back exactly as
-// it was. Nothing is deleted. Server: backend/services/event/app/api/admin.py.
+// Admin console → Events. Delete ARCHIVES: the event is kept, marked deleted and
+// hidden everywhere (its organiser included); an upcoming one is cancelled and
+// its ticket holders are emailed. Restore un-archives the record, still
+// cancelled. Server: backend/services/event/app/api/admin.py.
 
 import { useState } from "react";
 import Link from "next/link";
@@ -14,14 +15,14 @@ import { Card, EmptyState, RowAction, TableHead, TableRow, TableScroller, Tabs }
 import { inputCls } from "@/components/FormControls";
 import { REMOVE_BUTTON } from "@/lib/controls";
 
-type State = "all" | "live" | "removed";
-const STATES = [{ key: "all", label: "All" }, { key: "live", label: "Live" }, { key: "removed", label: "Removed" }];
+type State = "all" | "live" | "deleted";
+const STATES = [{ key: "all", label: "All" }, { key: "live", label: "Live" }, { key: "deleted", label: "Deleted" }];
 const LIMIT = 25;
 const TEMPLATE = "minmax(240px,2fr) 120px 120px 130px 90px 120px";
 
 export default function AdminEventsPage() {
   return (
-    <AdminShell title="Events" intro="Every event on NewFind, drafts and private ones included. Removing an event hides it from the site and stops new bookings; you can restore it at any time.">
+    <AdminShell title="Events" intro="Every event on NewFind, drafts, private and deleted ones included. Deleting archives an event: it disappears from the site, is cancelled, and its ticket holders get an email. Deleted events stay here and can be restored.">
       <EventList />
     </AdminShell>
   );
@@ -38,9 +39,9 @@ function EventList() {
     queryFn: () => adminApi.events({ q: q || undefined, state, limit: LIMIT, offset }).then((r) => r.data),
     placeholderData: keepPreviousData,
   });
-  const removing = !target?.removed_at;
+  const deleting = !target?.deleted_at;
   const moderate = useMutation({
-    mutationFn: (reason: string) => adminApi.moderateEvent(target!.id, removing ? "remove" : "restore", reason),
+    mutationFn: (reason: string) => adminApi.moderateEvent(target!.id, deleting ? "delete" : "restore", reason),
     onSuccess: () => { setTarget(null); queryClient.invalidateQueries({ queryKey: ["admin-events"] }); },
   });
 
@@ -62,8 +63,8 @@ function EventList() {
                 <TableRow key={event.id} template={TEMPLATE}>
                   <div className="min-w-0">
                     <Link href={`/event/${event.id}`} className="nf-body font-semibold break-words hover:underline" style={{ color: "var(--brand-text)" }}>{event.title}</Link>
-                    {event.removed_at && (
-                      <p className="nf-meta break-words" style={{ color: "var(--brand-terracotta)" }}>Removed: {event.removed_reason}</p>
+                    {event.deleted_at && (
+                      <p className="nf-meta break-words" style={{ color: "var(--brand-terracotta)" }}>Deleted: {event.deleted_reason}</p>
                     )}
                   </div>
                   <span className="nf-meta">{event.status.replace("_", " ")}{event.visibility === "private" ? " · private" : ""}</span>
@@ -71,12 +72,12 @@ function EventList() {
                   <span className="nf-meta">{new Date(event.start_date).toLocaleDateString()}</span>
                   <span className="nf-meta">{event.tickets_sold}/{event.capacity}</span>
                   <div className="flex justify-end">
-                    {event.removed_at ? (
+                    {event.deleted_at ? (
                       <RowAction onClick={() => { moderate.reset(); setTarget(event); }}>Restore</RowAction>
                     ) : (
                       <button type="button" onClick={() => { moderate.reset(); setTarget(event); }}
                         className={`${REMOVE_BUTTON} rounded-lg px-3.5 py-1.5 text-[17px] font-semibold whitespace-nowrap`}>
-                        Remove
+                        Delete
                       </button>
                     )}
                   </div>
@@ -89,17 +90,24 @@ function EventList() {
       <ReasonDialog
         key={target?.id ?? "closed"}
         open={!!target}
-        title={removing ? "Remove this event?" : "Restore this event?"}
-        summary={target && (removing ? (
+        title={deleting ? "Delete this event?" : "Restore this event?"}
+        summary={target && (deleting ? (
           <>
-            <strong>{target.title}</strong> will disappear from search, the homepage and its own page for everyone except its organiser, and no one can book it.
-            {target.tickets_sold > 0 && <> <strong>{target.tickets_sold} people already hold tickets</strong>; they keep them, and you should tell them what happens next.</>}
+            <strong>{target.title}</strong> will be archived: it disappears from search, the homepage, its own page and its organiser&apos;s console, and no one can book it.
+            {["published", "registration_closed"].includes(target.status) && new Date(target.start_date) > new Date()
+              ? target.tickets_sold > 0
+                ? <> It will be cancelled, and <strong>{target.tickets_sold} ticket {target.tickets_sold === 1 ? "holder gets" : "holders get"} an email</strong> saying so.</>
+                : <> It will be cancelled. Nobody holds a ticket yet.</>
+              : null}
           </>
         ) : (
-          <><strong>{target.title}</strong> will be visible and bookable again, exactly as it was before it was removed.</>
+          <>
+            <strong>{target.title}</strong> comes back for its organiser and on its own page.
+            {target.status === "cancelled" && <> It stays <strong>cancelled</strong>, because its ticket holders were already told it was, so it won&apos;t reappear in search or take bookings.</>}
+          </>
         ))}
-        confirmLabel={removing ? "Remove event" : "Restore event"}
-        destructive={removing}
+        confirmLabel={deleting ? "Delete event" : "Restore event"}
+        destructive={deleting}
         pending={moderate.isPending}
         error={moderate.isError ? errorMessage(moderate.error) : undefined}
         onConfirm={(reason) => moderate.mutate(reason)}
