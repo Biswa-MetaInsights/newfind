@@ -10,7 +10,7 @@
 ---
 
 ## 2026-12-19
-- Close organizer self-registration (issue #36): sign-up is attendee-only and publishing requires an operator-verified organizer profile.
+- Close organizer self-registration (issue #36): sign-up is attendee-only and publishing requires an organizer approved by an admin at `/admin/organizers`.
 
 ## 2026-12-08
 - Add free, attributed European event imports with next-session dates, country quotas, private upserts and an optional twice-daily host refresh.

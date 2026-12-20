@@ -351,3 +351,49 @@ def test_professional_event_operations_and_cross_border_discovery(core):
     assert stats.json()['portfolio']['ticketsSold'] == 1 and stats.json()['portfolio']['checkedIn'] == 1
     assert client.get(f'/ticket/qr/{ticket["id"]}', headers=sh).status_code == 404
     assert client.get(f'/ticket/qr/{ticket["id"]}', headers=gh).status_code == 200
+
+
+def test_admin_organizer_review_page_api(core):
+    """The /admin/organizers page: admin role checked live, never self-granted."""
+    client, _ = core
+    def account(label):
+        email, password = f"{label}-{uuid4().hex[:8]}@example.org", secrets.token_urlsafe(20)
+        user_id = client.post("/auth/register", json={"email": email, "password": password, "full_name": label}).json()["user_id"]
+        login = lambda: {"Authorization": "Bearer " + client.post("/auth/login", json={"email": email, "password": password}).json()["access_token"]}
+        return user_id, email, login
+    def set_role(email, role):
+        # What backend/scripts/grant_admin.py does inside the auth container.
+        with sqlite3.connect(client.qa_database_root / "auth.db") as db:
+            db.execute("UPDATE users_credentials SET role=?, token_version=token_version+1 WHERE email=?", (role, email))
+    applicant, _, applicant_login = account("applicant")
+    ah = applicant_login()
+    profile = {"full_name": "Applicant", "company_name": "Applicant Co", "company_address": "QA", "company_email": "co@example.org",
+               "contact_email": "co@example.org", "country": "Belgium", "registration_number": "QA",
+               "bank_name": "TEST", "bank_account_number": "TEST"}
+    assert client.post(f"/user/{applicant}/organizer", headers=ah, json=profile).status_code == 201
+    reviewer, reviewer_email, reviewer_login = account("reviewer")
+    queue, decide = "/user/admin/organizers", f"/user/admin/organizers/{applicant}"
+    assert client.get(queue).status_code == 401
+    for headers in (ah, reviewer_login()):
+        assert client.get(queue, headers=headers).status_code == 403
+        assert client.put(decide, headers=headers, json={"verification_status": "verified"}).status_code == 403
+    set_role(reviewer_email, "ADMIN")
+    rh = reviewer_login()
+    pending = client.get(queue, headers=rh)
+    assert pending.status_code == 200, pending.text
+    entry = next(item for item in pending.json() if item["user_id"] == applicant)
+    assert entry["company_name"] == "Applicant Co" and entry["bank_account_number"] == "TEST"
+    assert client.put(decide, headers=rh, json={"verification_status": "pending"}).status_code == 422
+    approved = client.put(decide, headers=rh, json={"verification_status": "verified"})
+    assert approved.status_code == 200 and approved.json()["verification_status"] == "verified", approved.text
+    assert all(item["user_id"] != applicant for item in client.get(queue, headers=rh).json())
+    assert applicant in [item["user_id"] for item in client.get(queue, headers=rh, params={"status": "verified"}).json()]
+    event = {"organizer_id": applicant, "title": "Approved by admin page", "start_date": "2031-01-01T12:00:00",
+             "end_date": "2031-01-01T14:00:00", "capacity": 5, "price": 0, "currency": "EUR", "status": "published"}
+    assert client.post("/event", json=event, headers=ah).status_code == 201
+    assert client.put(decide, headers=rh, json={"verification_status": "unverified"}).json()["verification_status"] == "unverified"
+    assert client.post("/event", json=event, headers=ah).status_code == 403
+    # Revoking admin ends the old session immediately.
+    set_role(reviewer_email, "USER")
+    assert client.get(queue, headers=rh).status_code == 401
+    assert client.get(queue, headers=reviewer_login()).status_code == 403

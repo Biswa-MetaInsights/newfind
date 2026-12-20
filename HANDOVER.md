@@ -441,7 +441,7 @@ rules apply, and costs nothing on a backend or docs task. The *reasoning* behind
 
 ### Production access
 
-Organizer development bypasses have been removed. Publishing needs a `verified` organizer profile: after an organizer-access rollout, review applicants with `python backend/scripts/review_organizer.py list` / `approve <user_id>` on the host, or existing organizers cannot publish new events. Run type-check and backend integration tests before release. Set NEXT_PUBLIC_DATA_MODE=real and an HTTPS NEXT_PUBLIC_API_URL only after backend health checks pass.
+Organizer development bypasses have been removed. Publishing needs a `verified` organizer profile: after an organizer-access rollout, grant admin access with `python backend/scripts/grant_admin.py <email>` (they sign up normally first; `--revoke` removes it and signs them out), then approve applicants at `/admin/organizers` — or existing organizers cannot publish new events. `review_organizer.py list|approve` is the host-only fallback. Run type-check and backend integration tests before release. Set NEXT_PUBLIC_DATA_MODE=real and an HTTPS NEXT_PUBLIC_API_URL only after backend health checks pass.
 
 ---
 
