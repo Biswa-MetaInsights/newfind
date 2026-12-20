@@ -212,7 +212,7 @@ function AvatarMenu({ name, photo, isOpen, onOpen, onClose, onLogout, isOrganize
             <DropdownItem emoji="📋" label="My Organised Events" onTap={() => { onClose(); router.push("/organizer/events"); }} />
           )}
           {isAdmin && (
-            <DropdownItem emoji="🛡️" label="Organiser Approval" onTap={() => { onClose(); router.push("/admin/organizers"); }} />
+            <DropdownItem emoji="🛡️" label="Admin Console" onTap={() => { onClose(); router.push("/admin"); }} />
           )}
           <div className="my-1 mx-3 h-px" style={{ backgroundColor: BORDER }} />
           <DropdownItem emoji="⚙️" label="Settings" onTap={() => {}} />
@@ -736,7 +736,7 @@ export function Navbar() {
                   <MobileNavButton emoji="📋" label="My Organised Events" onTap={() => { setMobileOpen(false); router.push("/organizer/events"); }} />
                 )}
                 {isAdmin && (
-                  <MobileNavButton emoji="🛡️" label="Organiser Approval" onTap={() => { setMobileOpen(false); router.push("/admin/organizers"); }} />
+                  <MobileNavButton emoji="🛡️" label="Admin Console" onTap={() => { setMobileOpen(false); router.push("/admin"); }} />
                 )}
                 <MobileNavButton emoji="🚪" label="Log Out" onTap={() => { setMobileOpen(false); handleLogout(); }} />
               </div>

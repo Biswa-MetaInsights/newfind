@@ -10,6 +10,7 @@ import { Inter } from "next/font/google";
 import { QueryProvider } from "@/providers/query-provider";
 import { ThemeProvider } from "@/providers/theme-provider";
 import { ChatPresence } from "@/components/ChatPresence";
+import { AnnouncementBanner } from "@/components/AnnouncementBanner";
 import { NO_FLASH_SCRIPT } from "@/lib/theme";
 import "@/lib/api-config";
 import "./globals.css";
@@ -80,6 +81,8 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col font-sans">
         <ThemeProvider>
           <QueryProvider>
+            {/* Admin-set (/admin/content); renders nothing until turned on. */}
+            <AnnouncementBanner />
             {children}
             {/* Invisible: lights the navbar chat button on new messages. */}
             <ChatPresence />

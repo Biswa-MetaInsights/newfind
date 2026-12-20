@@ -33,6 +33,6 @@ export const adminOrganizerApi = {
   list: (status: VerificationStatus = "pending") =>
     apiClient.get<OrganizerProfile[]>("/user/admin/organizers", { params: { status } }),
 
-  decide: (userId: string, verification_status: "verified" | "unverified") =>
-    apiClient.put<OrganizerProfile>(`/user/admin/organizers/${userId}`, { verification_status }),
+  decide: (userId: string, verification_status: "verified" | "unverified", reason: string) =>
+    apiClient.put<OrganizerProfile>(`/user/admin/organizers/${userId}`, { verification_status, reason }),
 };

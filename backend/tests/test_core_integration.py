@@ -482,8 +482,11 @@ def test_admin_console_moderation_content_and_audit(core):
                                               "reason": "Holiday announcement"}).status_code == 422
     assert client.put(slot, headers=ah, json={"value": {"enabled": True, "message": "Hi", "colour": "red"},
                                               "reason": "Holiday announcement"}).status_code == 422
-    assert client.put("/user/admin/content/home_hero", headers=ah, json={"value": {"eyebrow": "x", "headline": ["a" * 27],
-                      "primary_label": "Go", "secondary_label": "Go"}, "reason": "Hero copy refresh"}).status_code == 422
+    assert client.put("/user/admin/content/home_hero", headers=ah, json={"value": {"headline": ["a" * 27]},
+                      "reason": "Hero copy refresh"}).status_code == 422
+    hero = client.put("/user/admin/content/home_hero", headers=ah, json={"value": {"headline": ["Plans for tonight?"],
+                      "bold": "We have some.", "text": " Near you.", "text_with_count": " {count} events."}, "reason": "Hero copy refresh"})
+    assert hero.status_code == 200, hero.text
     saved = client.put(slot, headers=ah, json={"value": {"enabled": True, "message": "Closed on 25 December", "link_href": "/explore"},
                                                "reason": "Holiday announcement"})
     assert saved.status_code == 200 and saved.json()["version"] == 1, saved.text
@@ -495,6 +498,6 @@ def test_admin_console_moderation_content_and_audit(core):
     # The audit log holds every change above, newest first, with who and why.
     audit = client.get("/user/admin/audit", headers=ah, params={"limit": 200}).json()
     mine = [e for e in audit if e["actor_email"] == admin_email]
-    assert [e["action"] for e in mine][:6] == ["content.update", "content.update", "user.reactivate", "user.suspend",
-                                               "event.restore", "event.remove"]
-    assert mine[5]["reason"] == "Misleading listing reported twice" and mine[5]["details"]["title"] == "Moderation target event"
+    assert [e["action"] for e in mine][:7] == ["content.update", "content.update", "content.update", "user.reactivate",
+                                               "user.suspend", "event.restore", "event.remove"]
+    assert mine[6]["reason"] == "Misleading listing reported twice" and mine[6]["details"]["title"] == "Moderation target event"

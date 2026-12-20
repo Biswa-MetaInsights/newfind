@@ -15,6 +15,7 @@ import { HeroCarousel } from "@/components/HeroCarousel";
 import { EventsCarousel } from "@/components/EventsCarousel";
 // PARKED 2026-08-14 (MVP) â€” import { CommunityCarousel } from "@/components/CommunityCarousel";
 import { FeatureBand } from "@/components/FeatureBand";
+import { FeaturedEvents } from "@/components/FeaturedEvents";
 import { CategoryGrid } from "@/components/CategoryGrid";
 import { CityPicker, LocationPrompt } from "@/components/CityPicker";
 import { Footer } from "@/components/Footer";
@@ -159,6 +160,9 @@ function DiscoveryPage() {
       />
 
       */}
+
+      {/* Admin-picked (/admin/content); renders nothing until turned on. */}
+      <FeaturedEvents />
 
       {signedIn&&!!recommendations.data?.length&&<section aria-label="Suggestions based on your interests"><h2 className="px-5 sm:px-10 text-[26px] font-bold">Suggested for you</h2><EventsCarousel events={recommendations.data.map(toCarouselEvent)} location={selectedCity.name} seeAllHref="/explore" onlineSeeAllHref="/explore?city=Online" isLoading={recommendations.isPending} onBookNow={id=>router.push(`/event/${id}`)}/></section>}
       <FeatureBand />

@@ -133,6 +133,17 @@ without asking.**
 | `lib/fixtures/organizer.ts` | Dummy console data | Attendees, earnings, payment terms — everything the backend does not serve. ⚠️ **NOTHING HERE INVENTS AN EVENT.** Earnings rows and every roll-up are **derived from `dummyMyEvents`** in `lib/fixtures/events.ts` — gross is `tickets_sold × price` (the same arithmetic `toConsoleRow` uses, so the two tables cannot disagree), and the hero's "next up" is computed, not named. **Do not hand-write a title, a date or a total here**; that is how the dashboard came to describe five events no other surface had heard of. Only what an `Event` has no column for is typed in: `EXTRAS` (refunds, arrivals), the attendee sample and `dummyPaymentTerms`. ⚠️ **`checkedIn` is `null`, never `0`, for an event that has not happened** — the em-dash rule. ⚠️ **`assertOneCurrency` throws if the eight events stop sharing a currency** — the console SUMS them, and a total across two currencies is a lie (`TODO.md` §19.10). ⚠️ **`CONVENIENCE_FEE_RATE` is the PARTICIPANT's fee, added on top at checkout** (`TODO.md` §13), which is why `net = gross − refunds` and the fee is never subtracted. The imported design deducted it from the organiser; that framing was removed on import — **do not put it back.** |
 | `lib/use-today.ts` | Time-of-day greeting for the console header | `useSyncExternalStore`, **not** `useState`+`useEffect`: the value is browser-only (server and client can straddle noon or a timezone), and setState-in-effect is a lint error here. **It no longer returns a date label** — the "Friday 11 September" line above the console h1 went on 2026-09-11 (Gautham); do not add it back. `getSnapshot` returns a **frozen** value — it must be referentially stable or React re-renders forever, so a tab left open across noon keeps its greeting. |
 
+### The admin console (`/admin`)
+
+| File | Purpose | Gotcha |
+|---|---|---|
+| `components/admin/AdminShell.tsx` | Chassis for every `/admin/*` page | **The token's role only decides what renders — the gateway re-checks admin in the auth DB on every `/admin/*` call** (`backend/gateway/access.py`). Never treat this gate as security. |
+| `components/admin/ReasonDialog.tsx` | Confirm + written reason (10+ chars) | **Every admin change goes through it** — the server rejects a change without a reason and writes it to the audit log. Key it by its target (`key={target?.id}`) or a reason typed for one row carries into the next. |
+| `app/admin/content/page.tsx` | The CMS | **Copy and links only, never styling.** Slot shapes and limits live server-side in `admin_endpoints.SLOTS`; the `maxLength`s here mirror them — change both. The hero's 26-char line limit is `HeroCarousel`'s measurement. |
+| `lib/site-content.ts` | `useSiteContent()` | **Every slot is optional and may never arrive.** Readers replace only fields that are present and keep their built-in copy otherwise — never render a blank because content didn't load. |
+| `components/FeaturedEvents.tsx` | Homepage featured rail | Picks are fetched through the PUBLIC event route on purpose, so a removed/draft/private pick drops out instead of leaking. |
+| `components/ContentPage.tsx` | `/about`, `/help` | Body is plain text split on blank lines — **never render it as HTML/markdown**; admin input must not be able to inject markup. |
+
 ### Sharing routes
 
 Both events and communities produce two branded graphics, generated server-side with `next/og`

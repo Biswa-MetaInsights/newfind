@@ -49,13 +49,20 @@ class Announcement(Slot):
 
 
 class HomeHero(Slot):
-    eyebrow: Text(30)
-    # ≤26 characters per line: the longest turn that fits the hero's 600px block.
+    # ≤26 characters per line: the longest turn that fits the hero's 600px block
+    # (see the measurement note on MODES in HeroCarousel.tsx).
     headline: Annotated[List[Text(26)], Field(min_length=1, max_length=3)]
     bold: Text(40) = ""
     text: Text(80) = ""
-    primary_label: Text(24)
-    secondary_label: Text(24)
+    # Used instead of `text` once the live event count is known; must hold {count}.
+    text_with_count: Text(80) = ""
+
+    @field_validator("text_with_count")
+    @classmethod
+    def _count(cls, value: str) -> str:
+        if value and "{count}" not in value:
+            raise ValueError("Include {count} where the number of events goes, or leave it empty")
+        return value
 
 
 class FeaturedEvents(Slot):
