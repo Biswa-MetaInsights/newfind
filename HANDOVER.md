@@ -345,6 +345,13 @@ checklist: `COMPONENTS.md` and `TODO.md` §12.
 | `components/CityPicker.tsx` | City selector — `CITIES[0]` is the Online pseudo-city |
 | `components/ShareModal.tsx` | Desktop fallback when the native share sheet is unavailable |
 | `components/Footer.tsx` | Site footer — **intentionally not themed** |
+| `components/AnnouncementBanner.tsx` | Site-wide strip above every page (in `layout.tsx`), set from `/admin/content` |
+| `components/SkipLink.tsx` | "Skip to main content" link, first in `layout.tsx` |
+| `components/FeaturedEvents.tsx` | Admin-picked homepage rail |
+| `components/ContentPage.tsx` | Plain-text page for `/about` and `/help`, copy from `/admin/content` |
+| `components/admin/AdminShell.tsx` | The console shell: navbar, section tabs, sign-in/admin gate; plus `LoadError`, `Pager` |
+| `components/admin/ReasonDialog.tsx` | **The** confirmation for every admin change — summary + required written reason |
+| `app/admin/{events,users,organizers,content,audit}/page.tsx` | Admin console: events, accounts, organiser approval, site content, audit log |
 | `components/brand/*` | Official logo, wordmark, lockup, loader |
 
 ### The organiser console (`/organizer/events`)
@@ -407,6 +414,16 @@ rules apply, and costs nothing on a backend or docs task. The *reasoning* behind
 ---
 
 ## Shipping checklist
+
+### Backend release (works from a phone)
+
+The website deploys from `main` via Vercel. The backend deploys from `deployment/hetzner-backend` on
+the server, through GitHub **Actions → Backend operations → Run workflow** (`.github/workflows/backend-ops.yml`):
+`deploy` (fast-forward + `release_core.py`: backup, verified restore, guarded rollout, then live checks),
+`status`, `grant-admin <email>`, `organizers [pending|verified|unverified]`, `set-openai-key` (from the
+`OPENAI_API_KEY` repo secret), `verify-live`. One-time setup: run `backend/scripts/setup_deploy_access.sh`
+on the server as root and store its one-line output as the repo secret `NEWFIND_DEPLOY`. The key it
+creates can only run `/usr/local/sbin/newfind-ops` (no shell); re-running the setup replaces it.
 
 ### Strip the dev bypass
 

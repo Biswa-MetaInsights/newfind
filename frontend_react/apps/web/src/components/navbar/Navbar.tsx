@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { organizerApi } from "@eventmind/api";
+import { roleFromToken } from "@/lib/token-claims";
 import { avatarFor, useAuthStore, useChatUnreadStore, useProfileStore } from "@eventmind/store";
 import type { City } from "@eventmind/store";
 import { CityPicker } from "@/components/CityPicker";
@@ -149,10 +150,11 @@ interface AvatarMenuProps {
   onClose: () => void;
   onLogout: () => void;
   isOrganizer: boolean;
+  isAdmin: boolean;
 }
 
 // `isOrganizer` stays on the props for the PARKED item below; unread while it is parked.
-function AvatarMenu({ name, photo, isOpen, onOpen, onClose, onLogout }: AvatarMenuProps) {
+function AvatarMenu({ name, photo, isOpen, onOpen, onClose, onLogout, isAdmin }: AvatarMenuProps) {
   const router = useRouter();
   const [hovered, setHovered] = useState(false);
 
@@ -212,6 +214,9 @@ function AvatarMenu({ name, photo, isOpen, onOpen, onClose, onLogout }: AvatarMe
           {isOrganizer && (
             <DropdownItem emoji="📋" label="My Organised Events" onTap={() => { onClose(); router.push("/organizer/events"); }} />
           )} */}
+          {isAdmin && (
+            <DropdownItem emoji="🛡️" label="Admin Console" onTap={() => { onClose(); router.push("/admin"); }} />
+          )}
           <div className="my-1 mx-3 h-px" style={{ backgroundColor: BORDER }} />
           <DropdownItem emoji="⚙️" label="Settings" onTap={() => {}} />
           <LogoutItem onLogout={onLogout} />
@@ -359,6 +364,8 @@ export function Navbar({ city, onCityChange }: {
   // step — a navbar that disagrees with the console hides the door to a page
   // that would have let you in.
   const isOrganizer = isDummyMode || !!organizerProfile;
+  // Display only — the approval page's API re-checks the role server-side.
+  const isAdmin = roleFromToken(tokens?.access_token ?? null) === "admin";
 
   const unreadRooms = useChatUnreadStore((s) => s.unreadRooms);
   const roomsQuery = useQuery({queryKey: ['event-rooms', userId], queryFn: () => collaboration.rooms().then(r=>r.data), enabled: isAuthenticated && !!userId && !isDummyMode, refetchInterval: 30000});
@@ -640,6 +647,7 @@ export function Navbar({ city, onCityChange }: {
                 onOpen={() => setActiveMenu("avatar")}
                 onClose={closeAll}
                 isOrganizer={isOrganizer}
+                isAdmin={isAdmin}
                 onLogout={handleLogout}
               />
             )}
@@ -661,6 +669,7 @@ export function Navbar({ city, onCityChange }: {
                 onOpen={() => setActiveMenu("avatarTablet")}
                 onClose={closeAll}
                 isOrganizer={isOrganizer}
+                isAdmin={isAdmin}
                 onLogout={handleLogout}
               />
             </div>
@@ -772,6 +781,9 @@ export function Navbar({ city, onCityChange }: {
                 {isOrganizer && (
                   <MobileNavButton emoji="📋" label="My Organised Events" onTap={() => { setMobileOpen(false); router.push("/organizer/events"); }} />
                 )} */}
+                {isAdmin && (
+                  <MobileNavButton emoji="🛡️" label="Admin Console" onTap={() => { setMobileOpen(false); router.push("/admin"); }} />
+                )}
                 <MobileNavButton emoji="🚪" label="Log Out" onTap={() => { setMobileOpen(false); handleLogout(); }} />
               </div>
             )}

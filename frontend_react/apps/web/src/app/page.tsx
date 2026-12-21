@@ -15,6 +15,7 @@ import { HeroChatCollage } from "@/components/HeroChatCollage";
 import { EventsCarousel } from "@/components/EventsCarousel";
 // PARKED 2026-08-14 (MVP) â€” import { CommunityCarousel } from "@/components/CommunityCarousel";
 import { FeatureBand } from "@/components/FeatureBand";
+import { FeaturedEvents } from "@/components/FeaturedEvents";
 import { CategoryGrid } from "@/components/CategoryGrid";
 import { CityPicker } from "@/components/CityPicker";
 import { Footer } from "@/components/Footer";
@@ -156,6 +157,9 @@ function DiscoveryPage() {
       />
 
       */}
+
+      {/* Admin-picked (/admin/content); renders nothing until turned on. */}
+      <FeaturedEvents />
 
       <FeatureBand />
 

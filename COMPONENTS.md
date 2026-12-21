@@ -80,7 +80,11 @@
 | `components/EventChatWidget.tsx` | AI chat widget on `/event/[id]` | Floating launcher is **terracotta**, not green, so it doesn't compete with the green CTAs. Panel internals stay green. ⚠️ It overlaps the fourth Similar-events card at every width — `TODO.md` §7. |
 | `components/CityPicker.tsx` | City selector | Uses `useLocationStore`. `CITIES[0]` is the Online pseudo-city — use `isOnlineCity()`. ⚠️ **The `icon` variant's pencil is `EditPencil`, shared with `/event/[id]`** — it was inline here until 2026-09-02. The `pill` and `inline` variants still use this file's own `hovered` state for their own tooltip; `EditPencil` owns its hover internally, which is why the root's mouse handlers look redundant in `icon` mode and are not for the other two. |
 | `components/ShareModal.tsx` | Desktop fallback when the native share sheet is unavailable | **Portalled to `<body>` via `createPortal` — do not remove.** It opens from inside cards and heroes that are `overflow-hidden` and apply a `transform` on hover; a transformed ancestor becomes the containing block for `position: fixed`, so rendering in place pins the overlay inside the card and clips it away. |
-| `components/Footer.tsx` | Site footer | Deep-green block, **intentionally not themed**. |
+| `components/Footer.tsx` | Site footer | Deep-green block, **intentionally not themed**.  Tagline and social links come from `/admin/content`; a social icon with no URL renders nothing. |
+| `components/SkipLink.tsx` | Skip link | First focusable element. Not every page has a `<main>`, so the target is found at click time: `<main>`, else the element after the first header/nav. |
+| `components/SocialSignIn.tsx` | Social sign-in | In sign-in mode renders only enabled providers and owns the OR divider; with none enabled it renders nothing. |
+| `components/ContentPage.tsx` | About/Help | Body is plain text (blank line = new paragraph); nothing is parsed as HTML. The three shortcut links are fixed, not editable. |
+| `app/admin/content/page.tsx` | Site content | The API has a `home_hero` slot; this homepage has no editable hero, so the page filters it out. |
 | `components/brand/*` | Official logo, wordmark, lockup, loader | Inline SVG so they tint via `currentColor`; colour is driven by the theme-aware `--brand-logo`. Built from `eventmind/logo_and_wordmark/`. Loader keyframes live in `globals.css` and respect `prefers-reduced-motion`. |
 
 ### The organiser console (`/organizer/events`)

@@ -1,3 +1,6 @@
+## 2026-12-21
+- Bring the admin console and the security-pass web fixes (headers, skip link, organiser publish gate message, hidden unconfigured social sign-in) to the live frontend.
+
 ## 2026-12-18
 - Explore and “Browse all” now open with all upcoming dates and synchronized city pickers; explicit date filters are preserved, with regression coverage for city, Free and Online links.
 
