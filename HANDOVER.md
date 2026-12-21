@@ -397,7 +397,7 @@ Both kinds produce two branded graphics via `next/og`, no extra dependencies: a 
 (`.../story/route.tsx`, 1080×1920). Helpers: `lib/event-media.ts`, `lib/event-server.ts`,
 `lib/community-server.ts`. ⚠️ **`event-media.ts` also exports `HERO_SCRIM`** — the one definition of
 the hero-photo wash, shared by `/event/[id]`, `/community/[slug]` and the organiser dashboard panel.
-**Import it; do not paste a fourth gradient.** ⚠️ **Set `NEXT_PUBLIC_SITE_URL` in production.**
+**Import it; do not paste a fourth gradient.** The site address comes from `siteOrigin()` (`lib/event-server.ts`).
 Details and the client/server split: `COMPONENTS.md`.
 
 ---
