@@ -10,7 +10,7 @@ import threading
 import time
 from PIL import Image
 import pytest
-from test_core_integration import core
+from test_core_integration import approve_organizer, core
 
 class Mailbox(socketserver.StreamRequestHandler):
     messages=[]
@@ -68,6 +68,7 @@ def test_persistent_images_communities_and_recovery(mail_env,core):
     restart('user');assert client.get(avatar,headers=oh).status_code==200
     profile={'full_name':'QA organizer','company_name':'QA Team','company_address':'QA','company_email':email,'contact_email':email,'country':'Belgium','registration_number':'QA','bank_name':'TEST','bank_account_number':'TEST'}
     r=client.post(f'/user/{owner}/organizer',headers=oh,json=profile);assert r.status_code==201,r.text
+    approve_organizer(client,owner)
     r=client.post('/community/',headers=oh,json={'name':'Professional QA community','description':'Persistent community'});assert r.status_code==201,r.text
     group=r.json();gid=group['id'];assert group['member_count']==1
     assert client.get('/community/'+group['slug']).json()['id']==gid
