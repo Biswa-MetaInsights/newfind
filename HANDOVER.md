@@ -345,6 +345,13 @@ checklist: `COMPONENTS.md` and `TODO.md` §12.
 | `components/CityPicker.tsx` | City selector — `CITIES[0]` is the Online pseudo-city |
 | `components/ShareModal.tsx` | Desktop fallback when the native share sheet is unavailable |
 | `components/Footer.tsx` | Site footer — **intentionally not themed** |
+| `components/AnnouncementBanner.tsx` | Site-wide strip above every page (in `layout.tsx`), set from `/admin/content` |
+| `components/SkipLink.tsx` | "Skip to main content" link, first in `layout.tsx` |
+| `components/FeaturedEvents.tsx` | Admin-picked homepage rail |
+| `components/ContentPage.tsx` | Plain-text page for `/about` and `/help`, copy from `/admin/content` |
+| `components/admin/AdminShell.tsx` | The console shell: navbar, section tabs, sign-in/admin gate; plus `LoadError`, `Pager` |
+| `components/admin/ReasonDialog.tsx` | **The** confirmation for every admin change — summary + required written reason |
+| `app/admin/{events,users,organizers,content,audit}/page.tsx` | Admin console: events, accounts, organiser approval, site content, audit log |
 | `components/brand/*` | Official logo, wordmark, lockup, loader |
 
 ### The organiser console (`/organizer/events`)

@@ -9,7 +9,11 @@ import type { Community } from "@eventmind/types";
 export async function getCommunityForShare(slug: string): Promise<Community | null> {
   try {
     const { data } = await communitySource.getBySlug(slug);
-    return (data as Community) ?? null;
+    // `/community/search` reaches the backend's search route and comes back as a
+    // list, which rendered the tab title "undefined · NewFind" (issue #42).
+    // Anything that isn't one named community is treated as not found.
+    const community = data as Community | null;
+    return community && !Array.isArray(community) && typeof community.name === "string" ? community : null;
   } catch {
     return null;
   }

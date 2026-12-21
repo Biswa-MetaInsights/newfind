@@ -12,8 +12,11 @@ import { ThemeProvider } from "@/providers/theme-provider";
 import { ChatPresence } from "@/components/ChatPresence";
 // PARKED 2026-11-17 (Gautham): the dev banner is no longer shown. DevBanner.tsx stays (frontend_testing is never deleted).
 // import { DevBanner } from "@/frontend_testing/DevBanner";
+import { AnnouncementBanner } from "@/components/AnnouncementBanner";
+import { SkipLink } from "@/components/SkipLink";
 import { NO_FLASH_SCRIPT } from "@/lib/theme";
 import "@/lib/api-config";
+import { siteOrigin } from "@/lib/event-server";
 import "./globals.css";
 
 const appFont = Roboto({
@@ -37,7 +40,9 @@ const handFont = Caveat({
 // The replacement title is Gautham's wording, not a placeholder: online/offline
 // is the FORMAT axis, which is what the MVP is actually about.
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://www.newfind.events"),
+  // Absolute base for og:image and other metadata URLs. Without it Next fell back
+  // to the Vercel deployment host, so link previews named that domain (#42).
+  metadataBase: new URL(siteOrigin()),
   title: "NewFind: find new online and offline events",
   description:
     "AI-powered platform to discover events and experiences near you.",
@@ -87,10 +92,13 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: NO_FLASH_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col font-sans">
+        <SkipLink />
         <ThemeProvider>
           <QueryProvider>
             {/* PARKED 2026-11-17 (Gautham): DEV ONLY banner (data mode + dev flags), removed from the page.
                 Re-enable: uncomment the import above and `{process.env.NODE_ENV === "development" && <DevBanner />}`. */}
+            {/* Admin-set (/admin/content); renders nothing until turned on. */}
+            <AnnouncementBanner />
             {children}
             {/* Invisible: lights the navbar chat button on new messages. */}
             <ChatPresence />
