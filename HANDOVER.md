@@ -415,6 +415,16 @@ rules apply, and costs nothing on a backend or docs task. The *reasoning* behind
 
 ## Shipping checklist
 
+### Backend release (works from a phone)
+
+The website deploys from `main` via Vercel. The backend deploys from `deployment/hetzner-backend` on
+the server, through GitHub **Actions → Backend operations → Run workflow** (`.github/workflows/backend-ops.yml`):
+`deploy` (fast-forward + `release_core.py`: backup, verified restore, guarded rollout, then live checks),
+`status`, `grant-admin <email>`, `organizers [pending|verified|unverified]`, `set-openai-key` (from the
+`OPENAI_API_KEY` repo secret), `verify-live`. One-time setup: run `backend/scripts/setup_deploy_access.sh`
+on the server as root and store its one-line output as the repo secret `NEWFIND_DEPLOY`. The key it
+creates can only run `/usr/local/sbin/newfind-ops` (no shell); re-running the setup replaces it.
+
 ### Strip the dev bypass
 
 `lib/dev-flags.ts` holds the developer escape hatches — today `SKIP_ORGANIZER_VERIFICATION`, which
