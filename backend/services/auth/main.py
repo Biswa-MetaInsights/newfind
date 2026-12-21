@@ -4,13 +4,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.auth_endpoints import router as auth_router
 from app.api.recovery import router as recovery_router
 from app.api.oauth import router as oauth_router
+from app.api.admin import router as admin_router
 from app.db.session import engine, Base
 from app.core.config import settings
 
 # Initialize database tables
 Base.metadata.create_all(bind=engine)
 from backend.shared.migrations import add_columns
-add_columns(engine, 'users_credentials', {'token_version': 'INTEGER NOT NULL DEFAULT 0'})
+add_columns(engine, 'users_credentials', {'token_version': 'INTEGER NOT NULL DEFAULT 0', 'deleted_at': 'TIMESTAMP NULL'})
 
 app = FastAPI(
     title=settings.SERVICE_NAME,
@@ -32,6 +33,7 @@ app.add_middleware(
 app.include_router(recovery_router)
 app.include_router(auth_router)
 app.include_router(oauth_router)
+app.include_router(admin_router)
 
 @app.on_event("startup")
 async def startup_event():

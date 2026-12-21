@@ -58,6 +58,10 @@ async def admin_principal(request, client):
 async def authorize(request, service, path, client):
     path = path.strip("/")
     method = request.method
+    # The admin console. First, so no public rule below can open an admin path.
+    if service in {"auth", "user", "event"} and path.split("/")[0] == "admin":
+        await admin_principal(request, client)
+        return
     if service == "event" and path.startswith("internal/"):
         raise HTTPException(403, "Internal access only")
     if service == 'community':
@@ -82,7 +86,7 @@ async def authorize(request, service, path, client):
                 raise HTTPException(403, "Private events require organizer ownership")
         return
     if service == "user" and method == "GET":
-        if path.startswith('assets/'):
+        if path.startswith('assets/') or path == 'content':
             return
         parts = path.split("/")
         if len(parts) == 3 and parts[1:] == ["organizer", "public"]:
@@ -91,9 +95,6 @@ async def authorize(request, service, path, client):
             except ValueError:
                 raise HTTPException(422, "Invalid organizer identity")
             return
-    if service == "user" and path.split("/")[0] == "admin":
-        await admin_principal(request, client)
-        return
     claims = await verified_principal(request, client)
     subject = claims["sub"]
     if service == "auth" and path in {"me", "request-verification", "oauth/accounts"}:

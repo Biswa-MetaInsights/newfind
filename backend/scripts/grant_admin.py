@@ -1,4 +1,4 @@
-"""Grant or revoke NewFind admin access (the organizer approval page).
+"""Grant or revoke NewFind admin access (the admin console at /admin).
 
 Admin sign-up is disabled, so this is the only way to make an admin. The person
 signs up normally first, then an operator runs, on the host:

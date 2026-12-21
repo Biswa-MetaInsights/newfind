@@ -138,6 +138,8 @@ services:
       KAFKA_ENABLED: 'false'
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY}
       USER_SERVICE_URL: http://user:8002
+      # Admin console: deleting an account archives the events it organises.
+      EVENT_SERVICE_URL: http://event:8003
     mem_limit: 192m
     cpus: 0.35
     pids_limit: 100

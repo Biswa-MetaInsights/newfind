@@ -12,3 +12,5 @@ export type { OrganizerProfileCreate } from "./organizer";
 export { recommendationsApi } from "./recommendations";
 export { communityApi } from "./community";
 export type { CommunityCreateData } from "./community";
+export { adminApi, siteContentApi } from "./admin";
+export type { AdminAccount, AdminEvent, AdminPage, AuditEntry, ContentKey, ContentSlot, ContentVersion } from "./admin";

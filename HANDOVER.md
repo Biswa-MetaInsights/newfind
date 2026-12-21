@@ -414,6 +414,18 @@ rows off the same `toConsoleRows`, so its overview band moved to the top of Even
 | `components/organizer/CancelEventModal.tsx` | "Cancel event" — the confirmation |
 | `components/EventSections.tsx` | The three authored blocks in `/event/[id]`'s left column — **public**, the edit control is not |
 
+### The admin console (`/admin`)
+
+| File | What it is |
+|---|---|
+| `components/admin/AdminShell.tsx` | The console shell: navbar, section tabs, sign-in/admin gate; plus `LoadError`, `errorMessage`, `Pager`, `PAGE_BUTTON` |
+| `components/admin/ReasonDialog.tsx` | **The** confirmation for every admin change — summary + required written reason |
+| `app/admin/{events,users,organizers,content,audit}/page.tsx` | Delete (archive)/restore events, suspend/delete/restore accounts, organiser approval, site content (CMS), audit log |
+| `lib/site-content.ts` | `useSiteContent()` — the admin-edited content slots; every reader keeps its built-in copy as the default |
+| `components/AnnouncementBanner.tsx` | Site-wide strip above every page (in `layout.tsx`), set from `/admin/content` |
+| `components/FeaturedEvents.tsx` | Admin-picked homepage rail (`Rail` + `EventCardItem`) |
+| `components/ContentPage.tsx` | Plain-text page for `/about` and `/help`, copy from `/admin/content` |
+
 ### Sharing routes
 
 Both kinds produce two branded graphics via `next/og`, no extra dependencies: a **link unfurl**

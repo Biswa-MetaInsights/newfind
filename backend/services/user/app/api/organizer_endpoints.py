@@ -1,7 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from typing import List, Literal
-from backend.shared.security import identity, internal
+from backend.shared.security import internal
+from backend.shared.admin import Justified, admin
+from app.api.admin_endpoints import log
 from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.models.organizer_profile import OrganizerProfile, VerificationStatus
@@ -15,12 +17,6 @@ class VerificationDecision(BaseModel):
     verification_status: VerificationStatus
 
 
-def admin(claims=Depends(identity)):
-    # The gateway has already re-checked the role against the auth database
-    # (so a revoked admin is refused at once); this is the service's own check.
-    if claims.get("role") != "admin":
-        raise HTTPException(status_code=403, detail="Admin access required")
-    return claims
 
 
 def review_queue(status: VerificationStatus, db: Session):
@@ -38,7 +34,7 @@ def set_verification(user_id: UUID, status: VerificationStatus, db: Session):
     return profile
 
 
-class AdminDecision(BaseModel):
+class AdminDecision(Justified):
     verification_status: Literal["verified", "unverified"]
 
 
@@ -48,8 +44,13 @@ def admin_organizers(status: VerificationStatus = VerificationStatus.PENDING, db
     return review_queue(status, db)
 
 
-@router.put("/admin/organizers/{user_id}", response_model=OrganizerProfileOut, dependencies=[Depends(admin)])
-def admin_review_organizer(user_id: UUID, decision: AdminDecision, db: Session = Depends(get_db)):
+@router.put("/admin/organizers/{user_id}", response_model=OrganizerProfileOut)
+def admin_review_organizer(user_id: UUID, decision: AdminDecision, claims=Depends(admin), db: Session = Depends(get_db)):
+    profile = db.query(OrganizerProfile).filter(OrganizerProfile.user_id == user_id).first()
+    if profile:
+        action = "organizer.approve" if decision.verification_status == "verified" else "organizer.revoke"
+        log(db, claims, action, "organizer", user_id, decision.reason,
+            {"company_name": profile.company_name, "from": profile.verification_status.value})
     return set_verification(user_id, VerificationStatus(decision.verification_status), db)
 
 

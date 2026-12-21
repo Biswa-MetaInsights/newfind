@@ -66,6 +66,8 @@ def book_free_event(data: BookingCreate, claims=Depends(identity), db: Session =
         raise HTTPException(409, "Book this external event with its original ticket provider")
     if event.get("visibility") == "private":
         raise HTTPException(403, "Private event registration is not open")
+    if event.get("deleted_at"):
+        raise HTTPException(409, "Event is not open for booking")
     if event["status"] != "published" or datetime.fromisoformat(event["start_date"]).replace(tzinfo=None) <= datetime.utcnow():
         raise HTTPException(409, "Event is not open for booking")
     if float(event["price"]) != 0:
