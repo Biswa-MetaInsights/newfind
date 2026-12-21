@@ -235,6 +235,9 @@ services:
       KAFKA_ENABLED: 'false'
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY}
       TICKETING_SERVICE_URL: http://ticketing:8004
+      # Event assistant (chat). Empty = assistant off (503). Set it with the
+      # "Backend operations" workflow's set-openai-key action.
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
     mem_limit: 192m
     cpus: 0.35
     pids_limit: 100
