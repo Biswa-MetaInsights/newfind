@@ -1,0 +1,6 @@
+{
+  "id": "init-2026-12-21",
+  "action": "status",
+  "value": "",
+  "note": "Read by the server every 2 minutes (backend/scripts/setup_ops_poller.sh on deployment/hetzner-backend). A new id runs its action once: status, deploy or grant-admin <email>."
+}
