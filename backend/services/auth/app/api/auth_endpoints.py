@@ -1,3 +1,4 @@
+import secrets
 from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import httpx
@@ -22,6 +23,10 @@ kafka_manager = KafkaManager(
     bootstrap_servers=settings.KAFKA_BOOTSTRAP_SERVERS, 
     client_id="auth-service-producer"
 )
+
+# A real bcrypt hash of a random value, checked when the email is unknown.
+_DUMMY_HASH = AuthService.get_password_hash(secrets.token_urlsafe(16))
+
 
 @router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
 def register_user(user_in: UserRegister, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
@@ -80,21 +85,13 @@ def register_user(user_in: UserRegister, background_tasks: BackgroundTasks, db: 
 def login_user(form_data: UserLogin, db: Session = Depends(get_db)):
     # 1. Fetch user by email
     user = db.query(UserCredentials).filter(func.lower(UserCredentials.email) == form_data.email.lower()).first()
-    if not user or not user.is_active:
-        # Distinct marker so the frontend can offer a "sign up instead" flow.
-        # (Trade-off: this reveals whether an email is registered — acceptable
-        # for this product's UX; revisit if account enumeration becomes a concern.)
+    # One answer, and the same password-hash work, whether or not the email has
+    # an account, so login can't be used to list who is registered (issue #40).
+    password_ok = AuthService.verify_password(form_data.password, user.hashed_password if user else _DUMMY_HASH)
+    if not user or not user.is_active or not password_ok:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="email_not_registered",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    
-    # 2. Verify password
-    if not AuthService.verify_password(form_data.password, user.hashed_password):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect username or password",
+            detail="Incorrect email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
 

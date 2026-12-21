@@ -9,6 +9,9 @@
 
 ---
 
+## 2026-12-21
+- Security hardening from the end-to-end test pass: event assistant (server-side history, real ticket check, limits), API docs off, login no longer reveals registered emails, security headers, skip link, organiser public name locked to the approved one.
+
 ## 2026-12-20
 - Add the admin console (`/admin`): archive-style delete for events and accounts (ticket holders emailed), account suspension, site content editing and an audit log, each change requiring a written reason.
 

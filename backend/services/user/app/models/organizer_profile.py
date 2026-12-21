@@ -29,6 +29,10 @@ class OrganizerProfile(Base):
     bank_name = Column(String(200), nullable=False, default="")
     bank_account_number = Column(String(64), nullable=False, default="")
     verification_status = Column(Enum(VerificationStatus), default=VerificationStatus.PENDING, nullable=False)
+    # The company name an admin last approved. The public organiser name comes
+    # from here, so editing the profile after approval cannot rename live events
+    # to an unreviewed brand. Set on approval only.
+    verified_name = Column(String(300), nullable=True)
 
     def __repr__(self):
         return f"<OrganizerProfile(company='{self.company_name}', status='{self.verification_status}')>"

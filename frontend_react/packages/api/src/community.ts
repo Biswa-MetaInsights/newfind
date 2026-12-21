@@ -19,7 +19,7 @@ export const communityApi = {
     apiClient.get<Community>(`/community/by-organizer/${organizerId}`),
 
   getBySlug: (slug: string) =>
-    apiClient.get<Community>(`/community/${slug}`),
+    apiClient.get<Community>(`/community/${encodeURIComponent(slug)}`),
 
   search: (params?: { q?: string; category?: string; limit?: number }) =>
     apiClient.get<Community[]>("/community/search", { params }),
