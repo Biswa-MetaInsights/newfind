@@ -452,6 +452,13 @@ rules apply, and costs nothing on a backend or docs task. The *reasoning* behind
 
 ## Shipping checklist
 
+### Backend operations without a computer
+
+`backend/scripts/setup_ops_poller.sh` (run once on the server as root) installs a 2-minute timer that
+reads `ops/request.json` on `main` and runs a new request once: `deploy` (fast-forward to this branch,
+then `release_core.py`), `grant-admin <email>`, or `status`. To ask for one, change that file's `id`
+on `main`. Results go to `/var/log/newfind-ops.log` on the server.
+
 ### Production access
 
 Organizer development bypasses have been removed. Publishing needs a `verified` organizer profile: after an organizer-access rollout, grant admin access with `python backend/scripts/grant_admin.py <email>` (they sign up normally first; `--revoke` removes it and signs them out), then approve applicants at `/admin/organizers` — or existing organizers cannot publish new events. `review_organizer.py list|approve` is the host-only fallback. Run type-check and backend integration tests before release. Set NEXT_PUBLIC_DATA_MODE=real and an HTTPS NEXT_PUBLIC_API_URL only after backend health checks pass.
