@@ -19,6 +19,11 @@ class VerificationDecision(BaseModel):
 
 
 
+def public_name(profile):
+    """The approved name once a profile has been reviewed, never a later edit."""
+    return (profile.verified_name or "").strip() or profile.company_name.strip() or profile.full_name.strip()
+
+
 def review_queue(status: VerificationStatus, db: Session):
     return db.query(OrganizerProfile).filter(OrganizerProfile.verification_status == status) \
         .order_by(OrganizerProfile.company_name).all()
@@ -29,6 +34,8 @@ def set_verification(user_id: UUID, status: VerificationStatus, db: Session):
     if not profile:
         raise HTTPException(status_code=404, detail="Organizer profile not found")
     profile.verification_status = status
+    if status == VerificationStatus.VERIFIED:
+        profile.verified_name = profile.company_name.strip() or profile.full_name.strip()
     db.commit()
     db.refresh(profile)
     return profile
@@ -114,6 +121,6 @@ def get_public_organizer_profile(user_id: UUID, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Organizer profile not found")
     return PublicOrganizerProfile(
         user_id=profile.user_id,
-        name=profile.company_name.strip() or profile.full_name.strip(),
+        name=public_name(profile),
         verification_status=profile.verification_status,
     )

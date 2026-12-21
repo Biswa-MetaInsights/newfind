@@ -22,7 +22,12 @@ def rate_key(request: Request):
         return 'ip:' + get_remote_address(request)
 
 limiter = Limiter(key_func=rate_key)
-app = FastAPI(title="NewFind API Gateway", version="1.0.0")
+# The interactive docs and schema map every route for an attacker (issue #39).
+# Off unless explicitly enabled, e.g. GATEWAY_DOCS=1 on a local stack.
+_docs = os.getenv("GATEWAY_DOCS", "").lower() in {"1", "true", "yes"}
+app = FastAPI(title="NewFind API Gateway", version="1.0.0",
+              docs_url="/docs" if _docs else None, redoc_url="/redoc" if _docs else None,
+              openapi_url="/openapi.json" if _docs else None)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 

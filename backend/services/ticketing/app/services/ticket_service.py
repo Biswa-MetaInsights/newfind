@@ -1,7 +1,5 @@
 import qrcode
 import io
-import hashlib
-import uuid
 import redis
 from app.core.config import settings
 from typing import Optional, Dict, Any
@@ -17,14 +15,6 @@ class TicketService:
             port=settings.REDIS_PORT, 
             decode_responses=True
         )
-
-    def generate_qr_hash(self, event_id: str, user_id: str, secret_key: str) -> str:
-        """
-        Generates a unique QR hash for a ticket.
-        In a real-world scenario, this would be an HMAC or signed JWT.
-        """
-        raw_data = f"{event_id}-{user_id}-{secret_key}-{uuid.uuid4()}"
-        return hashlib.sha256(raw_data.encode()).hexdigest()
 
     def reserve_seat(self, event_id: str, seat_id: str, user_id: str, expiry_seconds: int = 600) -> bool:
         """

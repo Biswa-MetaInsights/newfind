@@ -423,6 +423,7 @@ rows off the same `toConsoleRows`, so its overview band moved to the top of Even
 | `app/admin/{events,users,organizers,content,audit}/page.tsx` | Delete (archive)/restore events, suspend/delete/restore accounts, organiser approval, site content (CMS), audit log |
 | `lib/site-content.ts` | `useSiteContent()` — the admin-edited content slots; every reader keeps its built-in copy as the default |
 | `components/AnnouncementBanner.tsx` | Site-wide strip above every page (in `layout.tsx`), set from `/admin/content` |
+| `components/SkipLink.tsx` | "Skip to main content" link, first in `layout.tsx` |
 | `components/FeaturedEvents.tsx` | Admin-picked homepage rail (`Rail` + `EventCardItem`) |
 | `components/ContentPage.tsx` | Plain-text page for `/about` and `/help`, copy from `/admin/content` |
 

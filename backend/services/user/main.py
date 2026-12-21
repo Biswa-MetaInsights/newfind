@@ -22,6 +22,12 @@ CommunityBase.metadata.create_all(bind=engine)
 AdminBase.metadata.create_all(bind=engine)
 from backend.shared.migrations import add_columns
 add_columns(engine, 'communities', {'location': "JSON NOT NULL DEFAULT '{}'"})
+add_columns(engine, 'organizer_profiles', {'verified_name': 'VARCHAR(300)'})
+# Organisers approved before verified_name existed keep the name they were approved under.
+from sqlalchemy import text as _sql
+with engine.begin() as _connection:
+    _connection.execute(_sql("UPDATE organizer_profiles SET verified_name = company_name "
+                             "WHERE verified_name IS NULL AND verification_status = 'VERIFIED'"))
 
 app = FastAPI(
     title=settings.SERVICE_NAME,
