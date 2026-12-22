@@ -1,10 +1,17 @@
-"""Run the free European catalogue refresh in the existing NewFind container."""
+"""Run the free European catalogue refresh in the existing NewFind container.
+
+The timer runs this twice a day. One provider failing keeps its stored listings
+and does not stop the others; the run is then reported as failed in the journal.
+A run that saved listings records its time in .ops-state/listings.json, which
+monitor_core.py checks, so a refresh that stops working is reported as a failure.
+"""
 import argparse
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 import subprocess
 
-ROOT = Path(__file__).resolve().parents[2]
+from operations_config import ROOT, write_state
 
 
 def install_timer():
@@ -24,7 +31,7 @@ def install_timer():
     subprocess.run(['systemctl', 'enable', '--now', 'newfind-free-events.timer'], check=True, capture_output=True)
 
 
-if __name__ == '__main__':
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--dry-run', action='store_true')
     parser.add_argument('--install-timer', action='store_true')
@@ -38,10 +45,17 @@ if __name__ == '__main__':
         raise SystemExit('Free event refresh failed; inspect private service logs')
     summary = json.loads(result.stdout)
     print(json.dumps(summary), flush=True)
-    if summary['failed'] or summary['errors']:
-        raise SystemExit('Some event sources failed; automatic refresh was not enabled')
+    if not args.dry_run and summary['imported']:
+        write_state(ROOT / '.ops-state' / 'listings.json',
+                    {'refreshed_at': datetime.now(timezone.utc).isoformat(), 'imported': summary['imported']})
     if args.install_timer:
         if args.dry_run or not summary['imported']:
-            raise SystemExit('Verify a successful live import before enabling refresh')
+            raise SystemExit('No listings were saved; automatic refresh was not enabled')
         install_timer()
         print('Free European event refresh enabled', flush=True)
+    if summary['failed'] or summary['errors']:
+        raise SystemExit('Some event sources failed; their stored listings were kept')
+
+
+if __name__ == '__main__':
+    main()

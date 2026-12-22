@@ -212,6 +212,38 @@ def ingest_event(event_in: EventIngest, x_internal_key: str = Header(""), db: Se
     _cache_invalidate()
     return new_event
 
+@router.post("/ingest/deduplicate", dependencies=[Depends(internal)])
+def hide_stored_duplicates(db: Session = Depends(get_db)):
+    """Show one listing per real event across every import, not just the last.
+
+    Only provider listings are compared: an organiser's own event is never
+    hidden. Reversible: when the shown copy is cancelled or moves, the next run
+    shows another. A copy of a listing an admin deleted stays hidden, so a
+    removal cannot be undone by the same event arriving from a second agenda.
+    """
+    from backend.shared.free_events import fingerprint
+    rows = (db.query(Event)
+            .filter(Event.source != 'native', Event.end_date >= datetime.utcnow(),
+                    Event.visibility.in_(['public', 'unlisted']))
+            .order_by(Event.source, Event.external_id).all())
+    key = lambda event: fingerprint(event.title, event.location, event.start_date)
+    seen = {key(event) for event in rows if event.deleted_at} - {None}
+    result = {'hidden': 0, 'shown': 0}
+    for event in rows:
+        if event.deleted_at or event.status != EventStatus.PUBLISHED:
+            continue
+        identity_key = key(event)
+        if identity_key is None:
+            continue
+        visibility = 'unlisted' if identity_key in seen else 'public'
+        seen.add(identity_key)
+        if event.visibility != visibility:
+            event.visibility = visibility
+            result['hidden' if visibility == 'unlisted' else 'shown'] += 1
+    db.commit()
+    _cache_invalidate()
+    return result
+
 @router.get("/search", response_model=List[EventOut])
 def search_events(
     q: Optional[str] = Query(None, max_length=200), category: Optional[str] = None,

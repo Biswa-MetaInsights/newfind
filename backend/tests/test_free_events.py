@@ -1,5 +1,6 @@
 from copy import deepcopy
 from datetime import datetime, timezone
+import sqlite3
 from urllib.parse import parse_qs, urlsplit
 
 import httpx
@@ -137,3 +138,80 @@ def test_private_import_resync_discovery_and_cancellation(core):
         assert client.get('/event/search', params={'q': 'Concert de quartier'}).json() == []
         restart('event')
         assert client.get('/event/' + identifier).json()['status'] == 'cancelled'
+
+
+def test_duplicates_from_separate_imports_show_once_and_reversibly(core):
+    client, _ = core
+    base = {**normalize_openagenda(oa(), since=SINCE), 'title': 'Exposition itinerante unique'}
+    ingest = client.event_internal_url + '/events/ingest'
+    headers = {'X-Internal-Key': client.internal_api_key}
+    with httpx.Client(trust_env=False) as private:
+        def save(identifier, **change):
+            response = private.post(ingest, json={**base, 'external_id': identifier, **change}, headers=headers)
+            assert response.status_code == 200, response.text
+            return response.json()['id']
+
+        def shown():
+            assert private.post(ingest + '/deduplicate', headers=headers).status_code == 200
+            rows = client.get('/event/search', params={'q': 'Exposition itinerante'}).json()
+            return {row['external_id'] for row in rows}
+
+        assert private.post(ingest + '/deduplicate').status_code == 403
+        assert client.post('/event/ingest/deduplicate', headers=headers).status_code != 200
+        # Each import saw only its own copy, so each marked it public.
+        first = save('dup-a')
+        save('dup-b')
+        save('dup-later', start_date='2035-12-27T13:00:00+00:00', end_date='2035-12-27T15:00:00+00:00')
+        assert shown() == {'dup-a', 'dup-later'}
+        assert shown() == {'dup-a', 'dup-later'}  # Repeating a run changes nothing.
+        save('dup-a', status='cancelled')
+        assert shown() == {'dup-b', 'dup-later'}
+        save('dup-a')
+        assert shown() == {'dup-a', 'dup-later'}
+        # An admin removal is not undone by a refresh or by the second copy.
+        with sqlite3.connect(client.qa_database_root / 'event.db') as db:
+            db.execute("UPDATE events SET deleted_at='2035-01-01 00:00:00.000000' WHERE id=?", (first.replace('-', ''),))
+        save('dup-a')
+        save('dup-b')
+        assert shown() == {'dup-later'}
+
+
+def test_organiser_events_are_never_hidden_as_duplicates(core):
+    client, _ = core
+    event = {**normalize_openagenda(oa(), since=SINCE), 'title': 'Organiser owned concert'}
+    headers = {'X-Internal-Key': client.internal_api_key}
+    with httpx.Client(trust_env=False) as private:
+        ingest = client.event_internal_url + '/events/ingest'
+        for identifier in ('native-a', 'native-b'):
+            assert private.post(ingest, json={**event, 'external_id': identifier}, headers=headers).status_code == 200
+        with sqlite3.connect(client.qa_database_root / 'event.db') as db:
+            db.execute("UPDATE events SET source='native' WHERE external_id LIKE 'native-%'")
+        assert private.post(ingest + '/deduplicate', headers=headers).status_code == 200
+    assert len(client.get('/event/search', params={'q': 'Organiser owned'}).json()) == 2
+
+
+def test_import_compares_the_stored_catalogue_and_survives_that_failing(monkeypatch):
+    from backend.shared import free_events
+    event = normalize_openagenda(oa(), since=SINCE)
+    event['location']['discovery_region'] = 'Europe'
+    monkeypatch.setenv('INTERNAL_API_KEY', 'test-only')
+    monkeypatch.setattr(free_events, 'collect', lambda **_: ([event], []))
+    calls = []
+
+    def request(url, **_):
+        calls.append(url)
+        if url.endswith('/deduplicate') and fail:
+            raise RuntimeError('HTTP 500 from event service')
+        return {'hidden': 3, 'shown': 0}
+
+    monkeypatch.setattr(free_events, 'request_json', request)
+    fail = False
+    summary = free_events.run()
+    assert [url.rsplit('/', 1)[-1] for url in calls] == ['ingest', 'deduplicate']
+    assert summary['stored_duplicates'] == {'hidden': 3, 'shown': 0} and summary['errors'] == []
+    fail = True
+    summary = free_events.run()
+    assert summary['imported'] == 1 and summary['errors'][0]['scope'] == 'stored-duplicates'
+    calls.clear()
+    free_events.run(dry_run=True)
+    assert calls == []

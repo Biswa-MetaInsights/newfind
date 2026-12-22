@@ -312,6 +312,15 @@ def request_json(url, *, data=None, headers=None, attempts=3, timeout=30):
             time.sleep(2)
 
 
+def fingerprint(title, location, start):
+    """What makes two provider listings the same real event, or None if unplaced."""
+    try:
+        return (' '.join(title.casefold().split()), location.get('country'),
+                round(float(location['latitude']), 4), round(float(location['longitude']), 4), start)
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return None
+
+
 def deduplicate(events):
     """Hide equivalent syndicated listings while retaining their source history.
 
@@ -323,12 +332,9 @@ def deduplicate(events):
     for event in sorted(events, key=lambda e: (e['source'], e['external_id'])):
         if event['status'] != 'published':
             continue
-        loc = event['location']
-        fingerprint = (' '.join(event['title'].casefold().split()), loc['country'],
-                       round(loc['latitude'], 4), round(loc['longitude'], 4),
-                       event['start_date'])
-        event['visibility'] = 'unlisted' if fingerprint in seen else 'public'
-        seen.add(fingerprint)
+        key = fingerprint(event['title'], event['location'], event['start_date'])
+        event['visibility'] = 'unlisted' if key in seen else 'public'
+        seen.add(key)
     return events
 
 
@@ -482,6 +488,13 @@ def run(*, dry_run=False, since=None, per_country=300):
                 summary['imported'] += 1
             except RuntimeError:
                 summary['failed'] += 1
+        # This run's rows can duplicate ones an earlier run stored, so compare
+        # the whole stored catalogue, not only this batch.
+        try:
+            summary['stored_duplicates'] = request_json(url + '/deduplicate', data={},
+                headers={'Content-Type': 'application/json', 'X-Internal-Key': key})
+        except RuntimeError as error:
+            errors.append({'scope': 'stored-duplicates', 'error': str(error)})
     return summary
 
 

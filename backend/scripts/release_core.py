@@ -2,7 +2,8 @@
 
 Run from the reviewed checkout on the host. Creates rollback image tags, records
 existing application container starts, backs up all core DBs, validates Compose,
-builds one service at a time, then rolls out only the five API services.
+builds one service at a time, rolls out only the five API services, then refreshes
+the event listings and keeps them refreshing twice a day (sync_free_events.py).
 """
 import json
 import os
@@ -20,6 +21,16 @@ def run(args, **kwargs):
 
 def output(args):
     return subprocess.check_output(args,stdin=subprocess.DEVNULL,timeout=60).decode().strip()
+
+def enable_listing_refresh():
+    """Refresh the event listings now and twice a day. The APIs are already live
+    and healthy here, so a provider outage is reported, not treated as a failed release."""
+    try:
+        run([sys.executable,'backend/scripts/sync_free_events.py','--install-timer'])
+    except (subprocess.SubprocessError,OSError):
+        print('WARN the listing refresh did not finish cleanly; see the lines above',flush=True)
+    state=subprocess.run(['systemctl','is-enabled','newfind-free-events.timer'],stdin=subprocess.DEVNULL,capture_output=True,text=True)
+    print('Listing refresh timer: '+(state.stdout.strip() or 'not installed'),flush=True)
 
 def main():
     os.chdir(ROOT);os.umask(0o077)
@@ -54,5 +65,6 @@ def main():
             raise RuntimeError('Existing application container start changed; investigate immediately')
     print('PASS NewFind APIs healthy; existing application start times unchanged',flush=True)
     print('Rollback manifest: '+str(state),flush=True)
+    enable_listing_refresh()
 
 if __name__=='__main__':main()

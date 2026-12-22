@@ -5,7 +5,9 @@ import json
 import os
 from pathlib import Path
 import secrets
+import subprocess
 import sys
+from types import SimpleNamespace
 from unittest.mock import patch
 import pytest
 
@@ -118,3 +120,62 @@ def test_monitor_still_alerts_when_docker_and_api_are_unavailable(tmp_path,monke
     monkeypatch.setattr(monitor,'deliver',lambda issues: sent.append(issues) or {'configured':True,'delivered':True,'errors':[]})
     assert monitor.check()==1
     assert len(sent)==1 and len(sent[0])==8
+
+
+def _run_sync(monkeypatch, tmp_path, summary, *arguments):
+    import sync_free_events as sync
+    installed = []
+    monkeypatch.setattr(sync, 'ROOT', tmp_path)
+    monkeypatch.setattr(sync, 'install_timer', lambda: installed.append(True))
+    monkeypatch.setattr(sync.subprocess, 'run', lambda *a, **k: SimpleNamespace(
+        returncode=0, stdout=json.dumps(summary).encode()))
+    monkeypatch.setattr(sys, 'argv', ['sync_free_events.py', *arguments])
+    try:
+        sync.main()
+        code = 0
+    except SystemExit as stop:
+        code = stop.code
+    return installed, code, (tmp_path / '.ops-state' / 'listings.json').exists()
+
+
+def test_refresh_schedule_tolerates_one_failed_source_but_not_an_empty_run(tmp_path, monkeypatch):
+    partial = {'imported': 5, 'failed': 0, 'errors': [{'scope': 'NL', 'error': 'HTTP 503'}]}
+    installed, code, recorded = _run_sync(monkeypatch, tmp_path / 'a', partial, '--install-timer')
+    assert installed and recorded and code  # Scheduled, recorded, and still reported.
+    empty = {'imported': 0, 'failed': 0, 'errors': []}
+    installed, code, recorded = _run_sync(monkeypatch, tmp_path / 'b', empty, '--install-timer')
+    assert not installed and not recorded and code
+    preview = {'imported': 0, 'failed': 0, 'errors': []}
+    assert _run_sync(monkeypatch, tmp_path / 'c', preview, '--dry-run') == ([], 0, False)
+
+
+@pytest.mark.parametrize('hours,stale', [(1, False), (40, True)])
+def test_monitor_reports_listings_that_stopped_refreshing(tmp_path, monkeypatch, hours, stale):
+    import monitor_core as monitor
+    (tmp_path / '.ops-state').mkdir()
+    (tmp_path / '.ops-state' / 'listings.json').write_text(json.dumps(
+        {'refreshed_at': (datetime.now(timezone.utc) - timedelta(hours=hours)).isoformat()}))
+    sent = []
+    monkeypatch.setattr(monitor, 'ROOT', tmp_path)
+    monkeypatch.setattr(monitor.subprocess, 'run', lambda *a, **k: SimpleNamespace(returncode=1, stdout=''))
+    monkeypatch.setattr(monitor.urllib.request, 'urlopen', lambda *a, **k: (_ for _ in ()).throw(OSError('unavailable')))
+    monkeypatch.setattr(monitor, 'deliver', lambda issues: sent.append(issues) or {'configured': True, 'delivered': True, 'errors': []})
+    monitor.check()
+    assert ('Event listings have not refreshed for 36 hours' in sent[0]) is stale
+
+
+@pytest.mark.parametrize('failure', [None, subprocess.CalledProcessError(1, ['sync'])])
+def test_release_schedules_the_refresh_without_failing_on_a_provider_outage(monkeypatch, capsys, failure):
+    import release_core as release
+    commands = []
+
+    def run(args, **_):
+        commands.append(args)
+        if failure:
+            raise failure
+
+    monkeypatch.setattr(release, 'run', run)
+    monkeypatch.setattr(release.subprocess, 'run', lambda *a, **k: SimpleNamespace(stdout='enabled\n'))
+    release.enable_listing_refresh()
+    assert commands[0][1:] == ['backend/scripts/sync_free_events.py', '--install-timer']
+    assert 'Listing refresh timer: enabled' in capsys.readouterr().out
