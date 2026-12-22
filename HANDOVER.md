@@ -402,7 +402,7 @@ Both kinds produce two branded graphics via `next/og`, no extra dependencies: a 
 (`.../story/route.tsx`, 1080×1920). Helpers: `lib/event-media.ts`, `lib/event-server.ts`,
 `lib/community-server.ts`. ⚠️ **`event-media.ts` also exports `HERO_SCRIM`** — the one definition of
 the hero-photo wash, shared by `/event/[id]`, `/community/[slug]` and the organiser dashboard panel.
-**Import it; do not paste a fourth gradient.** ⚠️ **Set `NEXT_PUBLIC_SITE_URL` in production.**
+**Import it; do not paste a fourth gradient.** The site address comes from `siteOrigin()` (`lib/event-server.ts`).
 Details and the client/server split: `COMPONENTS.md`.
 
 ---
@@ -423,12 +423,11 @@ rules apply, and costs nothing on a backend or docs task. The *reasoning* behind
 ### Backend release (works from a phone)
 
 The website deploys from `main` via Vercel. The backend deploys from `deployment/hetzner-backend` on
-the server, through GitHub **Actions → Backend operations → Run workflow** (`.github/workflows/backend-ops.yml`):
-`deploy` (fast-forward + `release_core.py`: backup, verified restore, guarded rollout, then live checks),
-`status`, `grant-admin <email>`, `organizers [pending|verified|unverified]`, `set-openai-key` (from the
-`OPENAI_API_KEY` repo secret), `verify-live`. One-time setup: run `backend/scripts/setup_deploy_access.sh`
-on the server as root and store its one-line output as the repo secret `NEWFIND_DEPLOY`. The key it
-creates can only run `/usr/local/sbin/newfind-ops` (no shell); re-running the setup replaces it.
+the server. A timer there (installed once, as root, by `backend/scripts/setup_ops_poller.sh` on that
+branch) reads `ops/request.json` on `main` every 2 minutes and runs its `action` once per new `id`:
+`deploy` (fast-forward + `release_core.py`: backup, verified restore, guarded rollout), `status`, or
+`grant-admin` with the email in `value`. Log: `/var/log/newfind-ops.log` on the server. **Anyone who
+can push to `main` can trigger these**, so keep `main` protected.
 
 ### Strip the dev bypass
 

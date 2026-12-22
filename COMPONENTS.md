@@ -152,5 +152,5 @@ Both events and communities produce two branded graphics, generated server-side 
 - **Story card** — `app/<kind>/[id|slug]/story/route.tsx` (1080×1920 PNG), fetched by `lib/share-event.ts` and handed to `navigator.share`.
 - Helpers: `lib/event-media.ts`, `lib/event-server.ts`, `lib/community-server.ts`. ⚠️ `event-media.ts` also exports **`HERO_SCRIM`**, the darkening wash over a hero photo — one definition for `/event/[id]`, `/community/[slug]` and the organiser dashboard's panel. It was a private copy in the first two, with a comment asking the next person to keep them in step by hand. **Import it; do not paste a fourth gradient.**
 - Only the copy differs between kinds: the community story eyebrow reads "JOIN THE COMMUNITY", its chip shows member count rather than price.
-- **Set `NEXT_PUBLIC_SITE_URL` in production** so absolute share URLs and `metadataBase` are correct (defaults to `http://localhost:3000`).
+- Absolute share URLs and `metadataBase` come from `siteOrigin()` (`lib/event-server.ts`): always `https://www.newfind.events` on Vercel production; elsewhere `NEXT_PUBLIC_SITE_URL`.
 

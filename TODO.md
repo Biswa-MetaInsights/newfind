@@ -683,9 +683,8 @@ bug. (Gautham hit this on 2026-08-20: clicking Share opened the Windows OS share
 pasted a non-previewing localhost URL.)
 
 **To verify after deploying to a public domain:**
-1. Set **`NEXT_PUBLIC_SITE_URL`** (e.g. `https://newfind.co`) in the deploy env so `og:url`,
-   `og:image` and the copied link are absolute + reachable. Without it they default to
-   `http://localhost:3000` and the unfurl stays broken in prod.
+1. Confirm `og:url`, `og:image` and the copied link use `https://www.newfind.events`
+   (`siteOrigin()` forces it on Vercel production).
 2. Paste a real event link into WhatsApp / iMessage / Slack and confirm the **1b** card renders
    (image left, mark → title → place · date · price). Debug with the metadata validators
    (opengraph.xyz, Slack's link unfurl, X card validator) — they fetch the URL live.
