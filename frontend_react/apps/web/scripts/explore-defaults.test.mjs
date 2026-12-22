@@ -63,10 +63,10 @@ async function renderExplore(query = '') {
   vm.runInNewContext(outputText, { exports, URLSearchParams,
     require: name => modules[name] ?? {},
   });
-  exports.ExploreContent();
+  const root = exports.ExploreContent();
   assert.equal(queryOptions.enabled, true);
   await queryOptions.queryFn({ pageParam: 0 });
-  return { request, savedCities,
+  return { request, savedCities, root,
     navbar: elements.find(element => element.type === Navbar).props,
     picker: elements.find(element => element.type === CityPicker).props,
   };
@@ -124,4 +124,21 @@ test('Explore and header share the URL city and save explicit selections togethe
   const next = { name: 'Amsterdam', lat: 52.3676, lng: 4.9041, country: 'NL' };
   picker.onChange(next);
   assert.equal(savedCities[0], next);
+});
+
+// Collects what the page would print, so copy split across expressions still reads as one string.
+const textOf = node => Array.isArray(node) ? node.map(textOf).join('')
+  : typeof node === 'string' || typeof node === 'number' ? String(node)
+  : node?.props ? textOf(node.props.children) : '';
+
+test('empty results name the search area, or say that online events have none', async () => {
+  const near = textOf((await renderExplore('city=Helsinki&lat=60.1699&lng=24.9384&radius=50')).root);
+  assert.match(near, /Nothing matches your search/);
+  assert.match(near, /No listings within 50 km of Helsinki\. Try clearing some filters\./);
+  const plain = textOf((await renderExplore()).root);
+  assert.match(plain, /No listings within 200 km of Brussels\. Try another location\./);
+  const online = textOf((await renderExplore('event_type=Online')).root);
+  assert.match(online, /No online events match your search/);
+  assert.match(online, /shown across all locations\. Try clearing some filters\./);
+  assert.doesNotMatch(online, / km of /);
 });

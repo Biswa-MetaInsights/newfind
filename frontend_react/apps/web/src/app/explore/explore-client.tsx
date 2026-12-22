@@ -989,8 +989,15 @@ export function ExploreContent() {
             <svg className="w-10 h-10" style={{ color: "var(--brand-hint)" }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M15.182 16.318A4.486 4.486 0 0 0 12.016 15a4.486 4.486 0 0 0-3.198 1.318M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM9.75 9.75c0 .414-.168.75-.375.75S9 10.164 9 9.75 9.168 9 9.375 9s.375.336.375.75Zm-.375 0h.008v.015h-.008V9.75Zm5.625 0c0 .414-.168.75-.375.75s-.375-.336-.375-.75.168-.75.375-.75.375.336.375.75Zm-.375 0h.008v.015h-.008V9.75Z" />
             </svg>
-            <p className="text-body font-semibold" style={{ color: "var(--brand-hint)" }}>Nothing matches your search</p>
-            <p className="text-small" style={{ color: "var(--brand-hint)" }}>Try widening your search or clearing some filters.</p>
+            <p className="text-body font-semibold" style={{ color: "var(--brand-hint)" }}>{online ? "No online events match your search" : "Nothing matches your search"}</p>
+            <p className="text-small text-center" style={{ color: "var(--brand-hint)" }}>
+              {online
+                ? "Online events are shown across all locations. "
+                : `No listings within ${radius} km of ${city.name}. `}
+              {activeFiltersCount > 0
+                ? "Try clearing some filters."
+                : online ? "Check back for new listings." : "Try another location."}
+            </p>
             {activeFiltersCount > 0 && (
               <button
                 onClick={clearFilters}
