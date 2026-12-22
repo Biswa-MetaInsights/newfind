@@ -19,6 +19,7 @@
 
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { isAxiosError } from "@eventmind/api";
 import type { Event } from "@eventmind/types";
 import { eventsSource } from "@/lib/data-source";
 import { formatPrice } from "@/lib/currency";
@@ -45,7 +46,12 @@ export function PublishEventModal({
       queryClient.invalidateQueries({ queryKey: ["organizer-events"] });
       onClose();
     },
-    onError: () => setError("Could not publish the event. Please try again."),
+    // A 403 here is the publish gate: only a verified organiser can publish.
+    // The API's message says so and what to do instead, so show it as-is.
+    onError: (cause) => {
+      const detail = isAxiosError(cause) && cause.response?.status === 403 ? cause.response.data?.detail : undefined;
+      setError(typeof detail === "string" ? detail : "Could not publish the event. Please try again.");
+    },
   });
 
   return (

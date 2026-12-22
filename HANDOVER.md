@@ -191,8 +191,11 @@ $env:PYTHONUTF8=1; python backend\scripts\seed_events.py   # UTF8 so seed prints
 Run `python3 backend/scripts/sync_free_events.py --dry-run` on the existing host to
 preview free OpenAgenda open-data and City of Helsinki listings. The module runs in
 the event container; no provider credentials, AI services or new infrastructure are
-required. After verifying the release and live import, `--install-timer` installs
-`newfind-free-events.timer` for twice-daily refreshes. The launch cutoff is 25 December
+required. `release_core.py` runs `--install-timer` after a healthy rollout: it refreshes once,
+then installs `newfind-free-events.timer` (05:15 and 17:15 UTC). It needs at least one saved
+listing, not every provider up. Stop it with `systemctl disable --now newfind-free-events.timer`.
+Every run ends by comparing the whole stored catalogue, so a copy from an earlier import is
+hidden too; organiser events are never hidden and admin deletions are never undone. The launch cutoff is 25 December
 2026; later refreshes use the current time. Country quotas prevent France from
 crowding out smaller countries, and Nord has a separate scope for Belgian border
 coverage. Coverage remains incomplete and Luxembourg currently has no confirmed
@@ -414,6 +417,19 @@ rows off the same `toConsoleRows`, so its overview band moved to the top of Even
 | `components/organizer/CancelEventModal.tsx` | "Cancel event" — the confirmation |
 | `components/EventSections.tsx` | The three authored blocks in `/event/[id]`'s left column — **public**, the edit control is not |
 
+### The admin console (`/admin`)
+
+| File | What it is |
+|---|---|
+| `components/admin/AdminShell.tsx` | The console shell: navbar, section tabs, sign-in/admin gate; plus `LoadError`, `errorMessage`, `Pager`, `PAGE_BUTTON` |
+| `components/admin/ReasonDialog.tsx` | **The** confirmation for every admin change — summary + required written reason |
+| `app/admin/{events,users,organizers,content,audit}/page.tsx` | Delete (archive)/restore events, suspend/delete/restore accounts, organiser approval, site content (CMS), audit log |
+| `lib/site-content.ts` | `useSiteContent()` — the admin-edited content slots; every reader keeps its built-in copy as the default |
+| `components/AnnouncementBanner.tsx` | Site-wide strip above every page (in `layout.tsx`), set from `/admin/content` |
+| `components/SkipLink.tsx` | "Skip to main content" link, first in `layout.tsx` |
+| `components/FeaturedEvents.tsx` | Admin-picked homepage rail (`Rail` + `EventCardItem`) |
+| `components/ContentPage.tsx` | Plain-text page for `/about` and `/help`, copy from `/admin/content` |
+
 ### Sharing routes
 
 Both kinds produce two branded graphics via `next/og`, no extra dependencies: a **link unfurl**
@@ -439,9 +455,16 @@ rules apply, and costs nothing on a backend or docs task. The *reasoning* behind
 
 ## Shipping checklist
 
+### Backend operations without a computer
+
+`backend/scripts/setup_ops_poller.sh` (run once on the server as root) installs a 2-minute timer that
+reads `ops/request.json` on `main` and runs a new request once: `deploy` (fast-forward to this branch,
+then `release_core.py`), `grant-admin <email>`, or `status`. To ask for one, change that file's `id`
+on `main`. Results go to `/var/log/newfind-ops.log` on the server.
+
 ### Production access
 
-Organizer development bypasses have been removed. Run type-check and backend integration tests before release. Set NEXT_PUBLIC_DATA_MODE=real and an HTTPS NEXT_PUBLIC_API_URL only after backend health checks pass.
+Organizer development bypasses have been removed. Publishing needs a `verified` organizer profile: after an organizer-access rollout, grant admin access with `python backend/scripts/grant_admin.py <email>` (they sign up normally first; `--revoke` removes it and signs them out), then approve applicants at `/admin/organizers` — or existing organizers cannot publish new events. `review_organizer.py list|approve` is the host-only fallback. Run type-check and backend integration tests before release. Set NEXT_PUBLIC_DATA_MODE=real and an HTTPS NEXT_PUBLIC_API_URL only after backend health checks pass.
 
 ---
 

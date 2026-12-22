@@ -108,6 +108,23 @@ kafka_manager = KafkaManager(
     client_id="event-service-producer"
 )
 
+def require_verified_organizer(organizer_id):
+    """Only a reviewed organiser may take an event out of draft (V-1 / issue #36).
+
+    Drafts stay open to anyone who has submitted onboarding, so an organiser can
+    prepare events while their profile is reviewed. Fails closed: no profile, or
+    the user service unreachable, means the event stays a draft.
+    """
+    try:
+        record = service_get('USER', f'/users/internal/{organizer_id}/organizer/verification')
+    except HTTPException as error:
+        if error.status_code == 404:
+            raise HTTPException(403, 'Organizer onboarding required')
+        raise
+    if record.get('verification_status') != 'verified':
+        raise HTTPException(403, 'Your organizer account is awaiting verification. Save the event as a draft; you can publish it once your account is approved.')
+
+
 @router.post("/", response_model=EventOut, status_code=status.HTTP_201_CREATED)
 def create_event(event_in: EventCreate, background_tasks: BackgroundTasks, claims=Depends(identity), db: Session = Depends(get_db)):
     if str(event_in.organizer_id) != claims['sub']:
@@ -115,6 +132,8 @@ def create_event(event_in: EventCreate, background_tasks: BackgroundTasks, claim
     if event_in.community_id:
         group=service_get('USER',f'/users/communities/internal/{event_in.community_id}/members')
         if group['organizer_id']!=claims['sub']:raise HTTPException(403,'Community ownership required')
+    if event_in.status != EventStatus.DRAFT:
+        require_verified_organizer(claims['sub'])
     # Create Slug
     slug = event_in.title.lower().replace(" ", "-") + "-" + str(datetime.utcnow().timestamp())
     
@@ -193,6 +212,38 @@ def ingest_event(event_in: EventIngest, x_internal_key: str = Header(""), db: Se
     _cache_invalidate()
     return new_event
 
+@router.post("/ingest/deduplicate", dependencies=[Depends(internal)])
+def hide_stored_duplicates(db: Session = Depends(get_db)):
+    """Show one listing per real event across every import, not just the last.
+
+    Only provider listings are compared: an organiser's own event is never
+    hidden. Reversible: when the shown copy is cancelled or moves, the next run
+    shows another. A copy of a listing an admin deleted stays hidden, so a
+    removal cannot be undone by the same event arriving from a second agenda.
+    """
+    from backend.shared.free_events import fingerprint
+    rows = (db.query(Event)
+            .filter(Event.source != 'native', Event.end_date >= datetime.utcnow(),
+                    Event.visibility.in_(['public', 'unlisted']))
+            .order_by(Event.source, Event.external_id).all())
+    key = lambda event: fingerprint(event.title, event.location, event.start_date)
+    seen = {key(event) for event in rows if event.deleted_at} - {None}
+    result = {'hidden': 0, 'shown': 0}
+    for event in rows:
+        if event.deleted_at or event.status != EventStatus.PUBLISHED:
+            continue
+        identity_key = key(event)
+        if identity_key is None:
+            continue
+        visibility = 'unlisted' if identity_key in seen else 'public'
+        seen.add(identity_key)
+        if event.visibility != visibility:
+            event.visibility = visibility
+            result['hidden' if visibility == 'unlisted' else 'shown'] += 1
+    db.commit()
+    _cache_invalidate()
+    return result
+
 @router.get("/search", response_model=List[EventOut])
 def search_events(
     q: Optional[str] = Query(None, max_length=200), category: Optional[str] = None,
@@ -217,7 +268,7 @@ def search_events(
         owner = identity(authorization)['sub'] == str(organizer_id)
     if status and status not in (EventStatus.PUBLISHED, EventStatus.REGISTRATION_CLOSED) and not owner:
         raise HTTPException(403, 'Private events require organizer ownership')
-    query = db.query(Event)
+    query = db.query(Event).filter(Event.deleted_at.is_(None))
     if status:
         query = query.filter(Event.status == status)
     else:
@@ -229,6 +280,9 @@ def search_events(
     if q: query = query.filter(Event.title.ilike(f'%{q}%') | Event.description.ilike(f'%{q}%'))
     if category: query = query.filter(Event.category == category)
     if event_type:
+        # Shared links and API clients may write "online"; use the stored spelling
+        # from here on, including for the location rules below.
+        event_type = {'online': 'Online', 'in-person': 'In-Person', 'hybrid': 'Hybrid'}.get(event_type.lower(), event_type)
         formats = [event_type, 'Hybrid'] if event_type in ('Online', 'In-Person') else [event_type]
         query = query.filter(Event.event_type.in_(formats))
     if date_from:
@@ -306,16 +360,17 @@ def count_events(
     # the model — which platform_dev.db currently is (no `source` column until
     # migrate_add_source_columns.py is run; /events/search 500s on exactly this).
     # Counting a single column is both cheaper and immune to that skew.
-    return {"count": db.query(func.count(Event.id)).filter(Event.status.in_([EventStatus.PUBLISHED,EventStatus.REGISTRATION_CLOSED]),Event.visibility=="public",Event.end_date>=datetime.utcnow()).scalar() or 0}
+    return {"count": db.query(func.count(Event.id)).filter(Event.status.in_([EventStatus.PUBLISHED,EventStatus.REGISTRATION_CLOSED]),Event.visibility=="public",Event.end_date>=datetime.utcnow(),Event.deleted_at.is_(None)).scalar() or 0}
 
 @router.get('/internal/organizer/{organizer_id}', dependencies=[Depends(internal)])
 def internal_organizer_events(organizer_id: UUID, db: Session = Depends(get_db)):
-    return [EventOut.model_validate(e).model_dump(mode='json') for e in db.query(Event).filter(Event.organizer_id == organizer_id).order_by(Event.start_date).all()]
+    return [EventOut.model_validate(e).model_dump(mode='json') for e in db.query(Event).filter(Event.organizer_id == organizer_id, Event.deleted_at.is_(None)).order_by(Event.start_date).all()]
 
 @router.post('/internal/ticket-events', dependencies=[Depends(internal)])
 def ticket_events(event_ids: Annotated[list[UUID], Field(max_length=200)], db: Session = Depends(get_db)):
     events = db.query(Event).filter(
         Event.id.in_(event_ids), Event.visibility == 'public', Event.status != EventStatus.DRAFT,
+        Event.deleted_at.is_(None),
     ).all()
     fields = {'title', 'start_date', 'timezone', 'currency', 'location', 'image_url', 'status'}
     return {str(event.id): EventOut.model_validate(event).model_dump(mode='json', include=fields)
@@ -338,6 +393,8 @@ def get_event(event_id: UUID, authorization: str = Header(""), db: Session = Dep
     event = db.query(Event).filter(Event.id == event_id).first()
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
+    if event.deleted_at:
+        raise HTTPException(status_code=404, detail="Event not found")
     if event.status == EventStatus.DRAFT or event.visibility == 'private':
         require_owner(event, identity(authorization))
     return with_inventory([event])[0]
@@ -345,7 +402,7 @@ def get_event(event_id: UUID, authorization: str = Header(""), db: Session = Dep
 @router.patch("/{event_id}", response_model=EventOut)
 def update_event(event_id: UUID, event_in: EventUpdate, claims=Depends(identity), db: Session = Depends(get_db)):
     event = db.query(Event).filter(Event.id == event_id).first()
-    if not event:
+    if not event or event.deleted_at:
         raise HTTPException(status_code=404, detail="Event not found")
 
     require_owner(event, claims)
@@ -354,6 +411,8 @@ def update_event(event_id: UUID, event_in: EventUpdate, claims=Depends(identity)
     update_data = event_in.model_dump(exclude_unset=True)
     if any(value is None for key, value in update_data.items() if key not in {'image_url', 'event_website', 'community_id', 'target_audience', 'description'}):
         raise HTTPException(422, 'Required event fields cannot be empty')
+    if event.status == EventStatus.DRAFT and update_data.get('status', EventStatus.DRAFT) != EventStatus.DRAFT:
+        require_verified_organizer(claims['sub'])
     if ('price' in update_data and float(update_data['price']) != float(event.price)) or ('currency' in update_data and update_data['currency'] != event.currency):
         raise HTTPException(409, 'Ticket price and currency are fixed at creation')
     if update_data.get('community_id'):

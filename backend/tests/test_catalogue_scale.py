@@ -4,7 +4,7 @@ import secrets
 import sqlite3
 import time
 from uuid import uuid4
-from test_core_integration import core
+from test_core_integration import approve_organizer, core
 
 
 def test_ten_thousand_listing_geo_pages(core):
@@ -14,6 +14,7 @@ def test_ten_thousand_listing_geo_pages(core):
     headers={'Authorization':'Bearer '+client.post('/auth/login',json={'email':email,'password':password}).json()['access_token']}
     profile={'full_name':'Synthetic scale owner','company_name':'QA','company_address':'QA','company_email':email,'contact_email':email,'country':'Belgium','registration_number':'QA','bank_name':'TEST','bank_account_number':'TEST'}
     assert client.post(f'/user/{owner}/organizer',headers=headers,json=profile).status_code==201
+    approve_organizer(client,owner)
     event={'organizer_id':owner,'title':'Scale catalogue seed','start_date':'2031-04-01T10:00:00Z','end_date':'2031-04-01T12:00:00Z','status':'published','price':0,'capacity':100,'currency':'EUR','location':{'latitude':50.88,'longitude':4.7}}
     response=client.post('/event',headers=headers,json=event);assert response.status_code==201,response.text
     seed=response.json()['id'].replace('-','')

@@ -19,6 +19,8 @@ export function siteOrigin(): string {
   return (
     process.env.NEXT_PUBLIC_SITE_URL ??
     process.env.NEXT_PUBLIC_APP_URL ??
-    "http://localhost:3000"
+    // Never localhost in a deployed build: share links and og:image would point
+    // at the visitor's own machine (issue #42).
+    (process.env.NODE_ENV === "development" ? "http://localhost:3000" : "https://www.newfind.events")
   );
 }

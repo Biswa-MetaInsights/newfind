@@ -19,6 +19,9 @@ class UserCredentials(Base):
     role = Column(Enum(UserRole), default=UserRole.USER)
     token_version = Column(Integer, default=0, nullable=False)
     is_active = Column(Boolean, default=True)
+    # Set when an admin deletes the account (app/api/admin.py). Deletion ARCHIVES:
+    # the row stays, is_active is false so sign-in fails, and restore clears it.
+    deleted_at = Column(DateTime, nullable=True)
     is_verified = Column(Boolean, default=False)
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)

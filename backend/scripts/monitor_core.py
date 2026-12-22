@@ -39,6 +39,12 @@ def check():
             if (datetime.now(timezone.utc)-datetime.fromisoformat(remote['verified_at'])).total_seconds()>36*3600:
                 failures.append('Off-server backup is stale')
         except (FileNotFoundError,ValueError,KeyError):failures.append('Off-server backup has not been verified')
+    listings=ROOT/'.ops-state'/'listings.json'
+    if listings.exists():
+        try:
+            refreshed=datetime.fromisoformat(json.loads(listings.read_text())['refreshed_at'])
+            if (datetime.now(timezone.utc)-refreshed).total_seconds()>36*3600:failures.append('Event listings have not refreshed for 36 hours')
+        except (ValueError,KeyError,TypeError):failures.append('Event listing refresh record is unreadable')
     delivery=deliver(failures)
     print(json.dumps({'checked_at':datetime.now(timezone.utc).isoformat(),'status':'fail' if failures else 'pass',
                       'issues':failures,'alerting':delivery}),flush=True)

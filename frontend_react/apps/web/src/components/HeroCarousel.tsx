@@ -8,6 +8,7 @@ import { eventsSource } from "@/lib/data-source";
 // import Link from "next/link";
 import { GUTTERS } from "@/lib/layout";
 import { EVENT_FORMATS } from "@eventmind/types";
+import { useSiteContent, type HeroContent } from "@/lib/site-content";
 
 // Local hero images live in apps/web/public/hero/. Paths are served from the public
 // root, so "/hero/hero-2.png" → public/hero/hero-2.png. (hero-1 and hero-6 removed.)
@@ -153,6 +154,27 @@ function renderLine(line: SubLine, options: number | null): string {
   return line.textWithCount.replace("{count}", String(options));
 }
 
+// Admin-edited copy (/admin/content → "Homepage hero") replaces the built-in
+// headline and body line; the slides stay in code. An unsaved or unreachable
+// slot leaves MODES untouched. The ≤26-character line limit is enforced by the
+// server, for the measurement written up on MODES.
+/** What the console's "Homepage hero" form starts from when nothing is saved. */
+export const DEFAULT_HERO_CONTENT: HeroContent = {
+  headline: MODES.events.headline,
+  bold: MODES.events.subcopy[0].bold ?? "",
+  text: MODES.events.subcopy[0].text,
+  text_with_count: MODES.events.subcopy[0].textWithCount ?? "",
+};
+
+function withContent(mode: Mode, hero: HeroContent | undefined): Mode {
+  if (!hero?.headline?.length) return mode;
+  return {
+    ...mode,
+    headline: hero.headline,
+    subcopy: [{ bold: hero.bold || undefined, text: hero.text, textWithCount: hero.text_with_count || undefined }],
+  };
+}
+
 function easeInOut(t: number): number {
   return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
 }
@@ -184,6 +206,7 @@ export function HeroCarousel() {
     staleTime: 5 * 60 * 1000,
   });
   const optionCount = roundOptions(eventCount);
+  const content = useSiteContent();
   const [current, setCurrent] = useState(0);
   const [next, setNext] = useState(1);
   const [animating, setAnimating] = useState(false);
@@ -281,7 +304,7 @@ export function HeroCarousel() {
   // The CTA swaps at the wipe's halfway point, so the label matches whichever
   // photo is covering most of the panel. The dots follow the same rule.
   const activeIdx = animating ? (progress > 0.5 ? next : current) : current;
-  const m = MODES[mode];
+  const m = withContent(MODES[mode], mode === "events" ? content.home_hero : undefined);
   // Only the parked per-slide CTA consumed this; `activeIdx` still drives the dots.
   // Restore alongside the commented-out <Link> in the image panel.
   // const activeSlide = m.slides[activeIdx];
@@ -314,12 +337,12 @@ export function HeroCarousel() {
         <div className="w-full max-w-[650px]">
           <h1 className="nf-hero-title mb-5" style={{ color: "var(--hero-foreground)" }}>
             {m.headline.map((turn, index) => (
-              <Fragment key={turn}>{index > 0 && <br />}{turn}</Fragment>
+              <Fragment key={index}>{index > 0 && <br />}{turn}</Fragment>
             ))}
           </h1>
           <p className="nf-body mb-0" style={{ color: "var(--hero-foreground)" }}>
             {m.subcopy.map((line, index) => (
-              <Fragment key={line.text}>
+              <Fragment key={index}>
                 {index > 0 && <br />}
                 {line.bold && <strong>{line.bold}</strong>}{renderLine(line, optionCount)}
               </Fragment>

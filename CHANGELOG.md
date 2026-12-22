@@ -9,6 +9,18 @@
 
 ---
 
+## 2026-12-22
+- Event listings refresh twice a day after the next backend deploy, and duplicates left by separate imports are hidden.
+
+## 2026-12-21
+- Security hardening from the end-to-end test pass: event assistant (server-side history, real ticket check, limits), API docs off, login no longer reveals registered emails, security headers, skip link, organiser public name locked to the approved one.
+
+## 2026-12-20
+- Add the admin console (`/admin`): archive-style delete for events and accounts (ticket holders emailed), account suspension, site content editing and an audit log, each change requiring a written reason.
+
+## 2026-12-19
+- Close organizer self-registration (issue #36): sign-up is attendee-only and publishing requires an organizer approved by an admin at `/admin/organizers`.
+
 ## 2026-12-08
 - Add free, attributed European event imports with next-session dates, country quotas, private upserts and an optional twice-daily host refresh.
 

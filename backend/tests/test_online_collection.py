@@ -37,9 +37,11 @@ class OnlineCollectionTests(unittest.TestCase):
 
         events, errors = collect(since=SINCE, per_country=1, pages=1, fetch=fetch)
         self.assertEqual(errors, [])
-        self.assertEqual([(e['external_id'], e['event_type']) for e in events],
-                         [('online', 'Online'), ('in-person', 'In-Person')])
-        self.assertIn('location_countrycode in (', calls[0])
+        self.assertEqual(sorted((e['external_id'], e['event_type']) for e in events),
+                         [('in-person', 'In-Person'), ('online', 'Online')])
+        online = [where for where in calls if 'attendancemode' in where]
+        self.assertEqual(len(online), 1)
+        self.assertIn('location_countrycode in (', online[0])
 
     def test_bad_online_mode_and_source_failure_do_not_hide_country_events(self):
         for fail in (False, True):

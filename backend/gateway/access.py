@@ -41,9 +41,27 @@ async def verified_principal(request, client):
     return claims
 
 
+async def admin_principal(request, client):
+    """Admin = the role in the auth database now, not the one in the token."""
+    claims = principal(request)
+    try:
+        response = await client.get(os.getenv('BACKEND_AUTH_URL', 'http://auth:8001/auth') + '/me', headers={'Authorization': request.headers.get('authorization', '')}, timeout=5)
+    except Exception:
+        raise HTTPException(503, 'Identity service is temporarily unavailable')
+    if response.status_code != 200:
+        raise HTTPException(401, 'Please sign in again')
+    if response.json().get('role') != 'admin' or claims.get('role') != 'admin':
+        raise HTTPException(403, 'Admin access required')
+    return claims
+
+
 async def authorize(request, service, path, client):
     path = path.strip("/")
     method = request.method
+    # The admin console. First, so no public rule below can open an admin path.
+    if service in {"auth", "user", "event"} and path.split("/")[0] == "admin":
+        await admin_principal(request, client)
+        return
     if service == "event" and path.startswith("internal/"):
         raise HTTPException(403, "Internal access only")
     if service == 'community':
@@ -68,7 +86,7 @@ async def authorize(request, service, path, client):
                 raise HTTPException(403, "Private events require organizer ownership")
         return
     if service == "user" and method == "GET":
-        if path.startswith('assets/'):
+        if path.startswith('assets/') or path == 'content':
             return
         parts = path.split("/")
         if len(parts) == 3 and parts[1:] == ["organizer", "public"]:

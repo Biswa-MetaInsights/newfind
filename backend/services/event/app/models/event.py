@@ -58,6 +58,11 @@ class Event(Base):
     content_generated = Column(JSON, default={})
     organizer_content = Column(JSON, default=dict, nullable=False)
     visibility = Column(String(20), default="public", nullable=False)
+    # Set when an admin deletes the event (app/api/admin.py). Deletion ARCHIVES:
+    # the row stays, marked deleted, and every public and organiser route treats
+    # it as not found. Clearing it (admin "restore") brings the record back.
+    deleted_at = Column(DateTime, nullable=True)
+    deleted_reason = Column(Text, nullable=True)
     timezone = Column(String(100), default="UTC", nullable=False)
     previous_start_date = Column(DateTime, nullable=True)
     moderation_score = Column(DECIMAL(4, 2), default=0.00)
