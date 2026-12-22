@@ -280,6 +280,9 @@ def search_events(
     if q: query = query.filter(Event.title.ilike(f'%{q}%') | Event.description.ilike(f'%{q}%'))
     if category: query = query.filter(Event.category == category)
     if event_type:
+        # Shared links and API clients may write "online"; use the stored spelling
+        # from here on, including for the location rules below.
+        event_type = {'online': 'Online', 'in-person': 'In-Person', 'hybrid': 'Hybrid'}.get(event_type.lower(), event_type)
         formats = [event_type, 'Hybrid'] if event_type in ('Online', 'In-Person') else [event_type]
         query = query.filter(Event.event_type.in_(formats))
     if date_from:

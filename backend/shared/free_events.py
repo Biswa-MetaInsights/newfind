@@ -338,7 +338,7 @@ def deduplicate(events):
     return events
 
 
-def _scope_events(scope, expression, *, since, until, quota, pages, fetch):
+def _scope_events(scope, expression, *, since, until, quota, pages, fetch, event_type=None):
     events, errors, seen = [], [], set()
     bounds = "lastdate_begin >= date'" + since.isoformat() + "'"
     for page in range(pages):
@@ -355,6 +355,8 @@ def _scope_events(scope, expression, *, since, until, quota, pages, fetch):
                 event = normalize_openagenda(raw, since=since, until=until)
             except (TypeError, ValueError, AttributeError):
                 event = None
+            if event and event_type and event['event_type'] != event_type:
+                continue
             if event and event['external_id'] not in seen:
                 seen.add(event['external_id'])
                 events.append(event)
@@ -430,6 +432,15 @@ def collect(*, since=None, per_country=300, fetch=None, pages=10,
             events.extend(rows)
             errors.extend(failures)
 
+    # Country and city quotas can fill before any online listing is reached, so
+    # query the provider's attendance label separately. Normalization still
+    # decides the mode; a listing that is not really online is not taken here.
+    countries = ','.join("'" + code + "'" for code in COUNTRIES)
+    rows, failures = _scope_events('Online',
+        "attendancemode like '%En ligne%' AND location_countrycode in (" + countries + ')',
+        since=since, until=until, quota=per_country, pages=pages, fetch=fetch, event_type='Online')
+    events.extend(rows)
+    errors.extend(failures)
     # Explicit border scope remains useful independently of country-wide quotas.
     rows, failures = _scope_events('FR-border',
         "location_countrycode = 'FR' AND location_department = 'Nord'",

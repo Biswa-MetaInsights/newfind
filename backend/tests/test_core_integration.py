@@ -176,6 +176,10 @@ def test_core_user_journeys_and_security(core):
     results = client.get("/event/search", params={**search, "date_to": "2030-12-01"})
     assert results.status_code == 200 and [row["id"] for row in results.json()] == [online_id]
     assert results.json()[0]["distance_km"] is None
+    for spelling in ("online", "ONLINE"):
+        same = client.get("/event/search", params={**search, "event_type": spelling, "date_to": "2030-12-01"})
+        assert same.status_code == 200 and [row["id"] for row in same.json()] == [online_id]
+    assert client.get("/event/search", params={**search, "event_type": "in-person", "date_to": "2030-12-01"}).json() == []
     assert client.get("/event/search", params={**search, "date_to": "2030-12-01T00:00:00Z"}).json() == []
     assert client.get("/event/search", params={**search, "date_to": "2030-12-01T13:00:00+02:00"}).json() == []
     assert client.get("/event/search", params={**search, "date_to": "invalid"}).status_code == 422

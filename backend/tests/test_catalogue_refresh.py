@@ -99,7 +99,7 @@ class CollectorTests(unittest.TestCase):
         rows, errors = collect(since=SINCE, fetch=fetch, pages=1)
         self.assertEqual(rows, [])
         self.assertTrue(any('api.hel.fi' in url for url in called))
-        self.assertEqual(len(errors), 2)  # Discovery and the separate border scope.
+        self.assertEqual(len(errors), 3)  # Discovery, plus the separate online and border scopes.
 
     def test_duplicate_provider_ids_across_scopes_are_only_written_once(self):
         def fetch(url):
