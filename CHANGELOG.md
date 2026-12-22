@@ -9,6 +9,9 @@
 
 ---
 
+## 2026-12-22
+- Event listings refresh twice a day after the next backend deploy, and duplicates left by separate imports are hidden.
+
 ## 2026-12-21
 - Security hardening from the end-to-end test pass: event assistant (server-side history, real ticket check, limits), API docs off, login no longer reveals registered emails, security headers, skip link, organiser public name locked to the approved one.
 

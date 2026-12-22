@@ -191,8 +191,11 @@ $env:PYTHONUTF8=1; python backend\scripts\seed_events.py   # UTF8 so seed prints
 Run `python3 backend/scripts/sync_free_events.py --dry-run` on the existing host to
 preview free OpenAgenda open-data and City of Helsinki listings. The module runs in
 the event container; no provider credentials, AI services or new infrastructure are
-required. After verifying the release and live import, `--install-timer` installs
-`newfind-free-events.timer` for twice-daily refreshes. The launch cutoff is 25 December
+required. `release_core.py` runs `--install-timer` after a healthy rollout: it refreshes once,
+then installs `newfind-free-events.timer` (05:15 and 17:15 UTC). It needs at least one saved
+listing, not every provider up. Stop it with `systemctl disable --now newfind-free-events.timer`.
+Every run ends by comparing the whole stored catalogue, so a copy from an earlier import is
+hidden too; organiser events are never hidden and admin deletions are never undone. The launch cutoff is 25 December
 2026; later refreshes use the current time. Country quotas prevent France from
 crowding out smaller countries, and Nord has a separate scope for Belgian border
 coverage. Coverage remains incomplete and Luxembourg currently has no confirmed
