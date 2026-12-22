@@ -39,11 +39,25 @@ export function listFields(event: Event): Event {
   return row;
 }
 
+/** During `next build` a failed read is tried again after a pause: many pages read
+ *  at once then, and the API's rate limit is per minute. */
+async function searchWithRetry(params: EventSearchParams) {
+  const pauses = process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD ? [3_000, 12_000] : [];
+  for (const pause of pauses) {
+    try {
+      return await eventsSource.search(params);
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, pause));
+    }
+  }
+  return eventsSource.search(params);
+}
+
 /** Every match for a search, across pages. Throws when the API does. */
 export async function searchAllEvents(params: EventSearchParams, max = 10_000): Promise<Event[]> {
   const rows: Event[] = [];
   for (let offset = 0; offset < max; offset += PAGE) {
-    const { data } = await eventsSource.search({ ...params, limit: PAGE, offset });
+    const { data } = await searchWithRetry({ ...params, limit: PAGE, offset });
     rows.push(...data.map(listFields));
     if (data.length < PAGE) break;
   }

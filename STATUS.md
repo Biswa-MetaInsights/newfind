@@ -18,7 +18,7 @@ Explore and “Browse all” default to all upcoming dates for the selected city
 
 ## Search and marketing foundations (web)
 
-Home, `/explore` and `/event/[id]` send their listings in the HTML (regenerated every 30 minutes; events every 5). City pages: `/events`, `/events/<city>`, `/events/<city>/<filter>`, `/events/<city>/feed.xml` for ten cities, plus `/fr/bruxelles` and `/nl/brussel`. A city page with under 5 upcoming events, or a filter with under 3, is served `noindex` and left out of the sitemap; it joins by itself when the catalogue grows. Brussels has few listings, so its weekend and category pages are mostly in that state.
+Home, `/explore` and `/event/[id]` send their listings in the HTML (regenerated every 30 minutes; events every 5). City pages: `/events`, `/events/<city>`, `/events/<city>/<filter>`, `/events/<city>/feed.xml` for ten cities, plus `/fr/bruxelles` and `/nl/brussel`. A city page with under 5 upcoming events, or a filter with under 3, is served `noindex` and left out of the sitemap; it joins by itself when the catalogue grows. The sitemap is built on request from reads cached for an hour, not during the build, so a deploy cannot publish it without its events. Brussels has few listings, so its weekend and category pages are mostly in that state.
 
 **Off until configured** (`HANDOVER.md` → *Search engines and marketing*): Search Console and Bing verification, Vercel Web Analytics, the weekly-email link, and NewFind's social profiles (`lib/social.ts`, empty because none is confirmed yet).
 
