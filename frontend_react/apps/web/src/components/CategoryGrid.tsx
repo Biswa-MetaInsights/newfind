@@ -110,7 +110,7 @@ const photo = (id: string) => `https://images.unsplash.com/photo-${id}?${PHOTO_P
 
 /**
  * The 11 categories /explore filters on, in its own order. Keep this list and
- * `CATEGORIES` in app/explore/page.tsx in step — a tile whose name is not in
+ * `CATEGORIES` in app/explore/explore-client.tsx in step — a tile whose name is not in
  * that list lands on a filter the Explore page cannot show as selected.
  */
 const CATEGORIES: { name: string; image: string; alt: string }[] = [

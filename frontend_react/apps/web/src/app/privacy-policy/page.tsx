@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { ANALYTICS_ENABLED } from "@/lib/site-flags";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/navbar/Navbar";
 
 export const metadata: Metadata = {
   title: "Privacy Policy | NewFind",
   description: "How NewFind and MetaInsights BV handle personal data.",
+  alternates: { canonical: "/privacy-policy" },
 };
 
 const sections = [
@@ -76,7 +78,7 @@ const sections = [
   {
     title: "8. Cookies and changes to this policy",
     body: (
-      <p>The current app uses browser storage needed for sign-in and preferences. We do not currently use advertising or third-party analytics cookies. If we introduce non-essential cookies or similar tracking technologies, we will provide the notices and choices required by law. We may update this policy as NewFind changes; the date at the top shows when it was last revised.</p>
+      <p>The current app uses browser storage needed for sign-in and preferences. {ANALYTICS_ENABLED ? "We count page visits with Vercel Web Analytics, which does not use cookies and gives us totals rather than profiles of individual visitors. We do not use advertising cookies." : "We do not currently use advertising or third-party analytics cookies."} If we introduce non-essential cookies or similar tracking technologies, we will provide the notices and choices required by law. We may update this policy as NewFind changes; the date at the top shows when it was last revised.</p>
     ),
   },
 ];

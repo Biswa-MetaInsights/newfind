@@ -5,6 +5,7 @@ import { Navbar } from "@/components/navbar/Navbar";
 export const metadata: Metadata = {
   title: "Terms & Conditions | NewFind",
   description: "Terms for using the NewFind event-discovery platform.",
+  alternates: { canonical: "/terms-and-conditions" },
 };
 
 const sections = [

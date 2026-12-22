@@ -278,7 +278,7 @@ function PolaroidCard({ card }: { card: Polaroid }) {
   );
 }
 
-export function HeroChatCollage() {
+export function HeroChatCollage({ totalEvents }: { totalEvents?: number }) {
   // PARKED 2026-11-18 (hero search bar + quick picks): state, handler and quick-pick list.
   // const router = useRouter();
   // const [q, setQ] = useState("");
@@ -308,7 +308,16 @@ export function HeroChatCollage() {
     // overflow-x-clip (not hidden): the tilted polaroids and their shadows may poke
     // past the gutter, but clip leaves the y axis visible for the CityPicker popup.
     <section aria-label="Find something to do" className="overflow-x-clip" style={{ backgroundColor: "var(--brand-bg)", color: "var(--brand-text)" }}>
-      <h1 className="sr-only">Find something to do, near you or online</h1>
+      {/* The page's one visible promise, and what a search engine reads first. The
+          count is live; without it (API down) the sentence stands on its own. */}
+      <div className={`${GUTTERS} pt-5 lg:pt-10 text-center`}>
+        <h1 className="mx-auto max-w-[900px] font-extrabold leading-tight tracking-[-0.5px]" style={{ fontSize: "clamp(26px, 3.2vw, 38px)" }}>
+          Find events in Brussels and across Europe
+        </h1>
+        <p className="mt-2 text-body">
+          {totalEvents ? `${totalEvents.toLocaleString("en-GB")} upcoming events in one place.` : "Upcoming events in one place."} Free to browse, no account needed.
+        </p>
+      </div>
       {/* Capped at 1360px and centred, like the mockup: the polaroids hug the chat
           card, and on a 1920px screen they would otherwise sit at the far edges. */}
       <div

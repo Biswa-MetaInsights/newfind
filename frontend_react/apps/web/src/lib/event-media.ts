@@ -8,6 +8,7 @@
 
 import type { Event } from "@eventmind/types";
 import { formatPrice } from "@/lib/currency";
+import { externalProviderName, isExternalEvent } from "@/lib/external-events";
 
 /**
  * THE darkening wash that goes over a hero photo so light copy reads on it.
@@ -46,8 +47,11 @@ export function communityImageUrl(community: { id: string }, w: number, h: numbe
   return eventImageUrl(community as Pick<Event, "id">, w, h);
 }
 
-/** "Free" or "₹42" — the short price chip, in the event's own currency. */
-export function priceLabel(event: Pick<Event, "price" | "currency">): string {
+/** "Free" or "₹42" — the short price chip, in the event's own currency. An
+ *  imported listing's 0 means the price is unknown, so it reads "Check
+ *  OpenAgenda", exactly as its card does. */
+export function priceLabel(event: Pick<Event, "price" | "currency" | "source">): string {
+  if (isExternalEvent(event) && Number(event.price) === 0) return `Check ${externalProviderName(event)}`;
   return formatPrice(event.price, event.currency);
 }
 
@@ -62,8 +66,9 @@ export function locationLabel(event: Pick<Event, "location"> & {event_type?: str
 }
 
 /** "Fri, Aug 15" style short date for the unfurl meta line. */
-export function shortDate(iso: string): string {
+export function shortDate(iso: string, timeZone?: string): string {
   return new Date(iso).toLocaleDateString("en-US", {
+    timeZone,
     weekday: "short",
     month: "short",
     day: "numeric",

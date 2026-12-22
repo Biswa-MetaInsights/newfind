@@ -20,7 +20,7 @@
 //  ⚠️ IT SAVES THE WHOLE ARRAY, not a diff. These live in one JSON-ish field on
 //  the event, so a partial write has no meaning — and because the dialog is
 //  mounted only while open (see the note at its call site in
-//  `app/event/[id]/page.tsx`), it always opens on the event's current rows —
+//  `app/event/[id]/event-client.tsx`), it always opens on the event's current rows —
 //  plus the one blank `extraRow` the call site hands it for an empty list.
 //
 //  ⚠️ NONE OF THIS PERSISTS AGAINST THE REAL BACKEND — there is no column for

@@ -254,7 +254,7 @@ export function EventStatusChip({
           the obvious next one. Both land in `PublishEventModal`. */}
       {/* PARKED 2026-12-02 (Gautham): "Publish event" now lives in the page's
           full-width sticky bar at every width, styled like Book Now
-          (event/[id]/page.tsx). Restore = uncomment.
+          (event/[id]/event-client.tsx). Restore = uncomment.
       {state === "draft" && onPublish && (
         <button
           type="button"
