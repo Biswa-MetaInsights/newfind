@@ -1,5 +1,5 @@
 import { apiClient } from "./client";
-import type { OrganizerProfile, PublicOrganizerProfile } from "@eventmind/types";
+import type { OrganizerProfile, PublicOrganizerProfile, VerificationStatus } from "@eventmind/types";
 
 export interface OrganizerProfileCreate {
   full_name: string;
@@ -25,4 +25,14 @@ export const organizerApi = {
 
   submit: (userId: string, data: OrganizerProfileCreate) =>
     apiClient.post<OrganizerProfile>(`/user/${userId}/organizer`, data),
+};
+
+/** The admin approval page (`/admin/organizers`). The gateway refuses every
+ *  call unless the signed-in account holds the admin role right now. */
+export const adminOrganizerApi = {
+  list: (status: VerificationStatus = "pending") =>
+    apiClient.get<OrganizerProfile[]>("/user/admin/organizers", { params: { status } }),
+
+  decide: (userId: string, verification_status: "verified" | "unverified", reason: string) =>
+    apiClient.put<OrganizerProfile>(`/user/admin/organizers/${userId}`, { verification_status, reason }),
 };

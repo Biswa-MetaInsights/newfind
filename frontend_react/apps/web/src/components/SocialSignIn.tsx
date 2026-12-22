@@ -48,13 +48,26 @@ export function SocialSignIn({ mode = "signin", disabled = false }: { mode?: "si
     }
   }
 
+  // Sign-in shows only the providers that are switched on, and nothing at all
+  // (not even the OR divider) while none is: a button that can never work is
+  // noise (issue #46). The settings page keeps every provider, greyed out.
+  const shown = mode === "signin"
+    ? providers.filter(provider => capabilities.data?.[provider.id] === true)
+    : providers;
+  if (mode === "signin" && shown.length === 0) return null;
+
   return <div className="space-y-4">
+    {mode === "signin" && <div className="my-5 lg:my-8 flex items-center gap-4">
+      <div className="flex-1 h-px bg-[var(--brand-border)]" />
+      <span className="text-[var(--brand-hint)] font-semibold text-meta">OR</span>
+      <div className="flex-1 h-px bg-[var(--brand-border)]" />
+    </div>}
     {error && <div ref={errorRef} role="alert" tabIndex={-1}
       className="text-meta rounded-lg border-2 border-red-500 p-4 text-[var(--brand-text)] focus:outline-2 focus:outline-offset-2 focus:outline-red-500">
       <p className="font-semibold mb-1">Sign-in could not start</p>
       <p>{error}</p>
     </div>}
-    {providers.map(provider => {
+    {shown.map(provider => {
       const linked = mode === "link" && connected.data?.includes(provider.id);
       const available = capabilities.data?.[provider.id] === true;
       const waiting = capabilities.isPending || (mode === "link" && connected.isPending);
@@ -67,7 +80,7 @@ export function SocialSignIn({ mode = "signin", disabled = false }: { mode?: "si
         {busy === provider.id ? "Opening secure sign-in…" : linked ? `${provider.name} connected` : `${mode === "link" ? "Connect" : "Continue with"} ${provider.name}`}
       </button>;
     })}
-    {capabilities.isError && <p role="alert" className="text-meta">Sign-in options could not be loaded. Refresh the page to try again.</p>}
+    {mode === "link" && capabilities.isError && <p role="alert" className="text-meta">Sign-in options could not be loaded. Refresh the page to try again.</p>}
     {mode === "link" && connected.isError && <p role="alert" className="text-meta">Connected accounts could not be loaded. Please sign in again.</p>}
   </div>;
 }

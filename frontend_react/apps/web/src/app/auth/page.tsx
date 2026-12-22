@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authApi } from "@eventmind/api";
 import { useAuthStore } from "@eventmind/store";
@@ -21,19 +21,6 @@ export default function AuthPage() {
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  // When a sign-in fails because the email has no account, we flip to the
-  // sign-up form (keeping the entered email/password) and drop the cursor into
-  // the Full Name field — the only thing left for the user to fill in.
-  const nameRef = useRef<HTMLInputElement>(null);
-  const focusNameOnSignup = useRef(false);
-
-  useEffect(() => {
-    if (!isLogin && focusNameOnSignup.current) {
-      nameRef.current?.focus();
-      focusNameOnSignup.current = false;
-    }
-  }, [isLogin]);
 
   async function handleSubmit(e: { preventDefault(): void }) {
     e.preventDefault();
@@ -57,12 +44,10 @@ export default function AuthPage() {
       if (isAxiosError(err)) {
         if (!err.response) {
           setError("Unable to connect. Please try again.");
-        } else if (isLogin && err.response.data?.detail === "email_not_registered") {
-          // No account for this email — carry the entered credentials into the
-          // sign-up form so the user only needs to add their name.
-          setIsLogin(false);
-          focusNameOnSignup.current = true;
-          setError("This email isn't registered with us. Please sign up to continue.");
+        } else if (isLogin && err.response.status === 401) {
+          // The server gives one answer for an unknown email and a wrong
+          // password, so sign-in can't be used to list who is registered.
+          setError("That email and password don't match. New to NewFind? Choose Sign Up below to create an account.");
         } else {
           setError(typeof err.response.data?.detail === "string" ? err.response.data.detail : "Please check the form and try again.");
         }
@@ -123,7 +108,6 @@ export default function AuthPage() {
                   id="auth-name"
                   name="name"
                   autoComplete="name"
-                  ref={nameRef}
                   type="text"
                   required
                   value={name}
@@ -190,12 +174,6 @@ export default function AuthPage() {
                 ? "Don't have an account? Sign Up"
                 : "Already have an account? Sign In"}
             </button>
-          </div>
-
-          <div className="my-5 lg:my-8 flex items-center gap-4">
-            <div className="flex-1 h-px bg-[var(--brand-border)]" />
-            <span className="text-[var(--brand-hint)] font-semibold text-meta">OR</span>
-            <div className="flex-1 h-px bg-[var(--brand-border)]" />
           </div>
 
           {sessionExpired && <p role="alert" className="mb-4 text-[var(--brand-text)]">Your session has expired. Please sign in again to continue.</p>}

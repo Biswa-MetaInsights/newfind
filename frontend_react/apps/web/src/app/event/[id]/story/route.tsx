@@ -25,7 +25,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const title = event?.title ?? "You're invited";
   const subtitle = event ? `${event.category} · ${locationLabel(event)}` : "";
   const price = event ? priceLabel(event) : "Free";
-  const isFree = event ? event.price === 0 : true;
+  const isFree = price === "Free";
   const img = eventImageUrl(event ?? { id }, 1080, 1920);
 
   return new ImageResponse(

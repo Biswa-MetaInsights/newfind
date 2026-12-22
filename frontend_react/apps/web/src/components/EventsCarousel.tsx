@@ -414,7 +414,7 @@ export function EventCardItem({
           </span>
           {action ?? (
             <button
-              onClick={(e) => { e.preventDefault(); e.stopPropagation(); onBookNow?.(event.id) }}
+              onClick={onBookNow && ((e) => { e.preventDefault(); e.stopPropagation(); onBookNow(event.id) })}
               aria-label={`View details for ${event.title}`}
               disabled={event.isSoldOut}
               className={CARD_CTA}
@@ -532,7 +532,7 @@ function OnlineEventCard({
             )}
           </span>
           <button
-            onClick={(e) => { e.preventDefault(); e.stopPropagation(); onBookNow?.(event.id) }}
+            onClick={onBookNow && ((e) => { e.preventDefault(); e.stopPropagation(); onBookNow(event.id) })}
             aria-label={`View details for ${event.title}`}
             disabled={event.isSoldOut}
             className="nf-btn-sm shrink-0 px-4 py-1.5 rounded-lg text-control font-bold transition-all duration-150 active:scale-[0.98]"

@@ -1,5 +1,13 @@
-## 2026-12-09
-- Fix Browse All's implicit week cutoff and synchronize Explore and navbar locations; clarify empty location and online results.
+## 2026-12-22
+- Explore's empty state now names the searched distance and city, or says online events are not tied to a location.
+- Close the marketing-audit gaps in the web app: listings in the server HTML of home, Explore and event pages; city pages at `/events/<city>` with filters and RSS, French and Dutch Brussels pages; full sitemap, canonicals, Event/Organization/list structured data, noindex on private pages; a visible homepage headline; "At a glance" on event pages. Imported listings no longer read "Free" in link previews.
+
+## 2026-12-21
+- Bring the admin console and the security-pass web fixes (headers, skip link, organiser publish gate message, hidden unconfigured social sign-in) to the live frontend.
+
+
+## 2026-12-18
+- Explore and “Browse all” now open with all upcoming dates and synchronized city pickers; explicit date filters are preserved, with regression coverage for city, Free and Online links.
 
 ## 2026-12-08
 - Support free European catalogue source links and default Benelux discovery to Brussels while preserving explicitly saved city choices.

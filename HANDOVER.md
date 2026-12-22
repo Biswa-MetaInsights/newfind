@@ -188,7 +188,7 @@ python backend\scripts\sync_ticketmaster.py             # full backend must be r
 - **The ingest is fire-and-forget — never `await` it in the endpoint.** A full city ingest runs ~186s (segment slicing × pagination, above), but the gateway proxies every route on a **30s** timeout, so awaiting it fails *every* call with a misleading `502 … unreachable` while the ingest succeeds underneath. `reco_endpoints` dispatches via `asyncio.create_task` in `_run_ingest()` and returns 202. **Consequence: the 202 carries no `created`/`upserted`/`failed` counts** — poll `/event/search` or read the recommendation service log.
 - **`recommendation/main.py` must keep its `logging.basicConfig(level=logging.INFO)`** — without it the root logger has no handler and `_run_ingest`'s completion line (the only report an un-awaited task gives) is silently dropped. Most services still don't configure logging; that's why an app-level `logger.info` can print nothing.
 - **The gateway returns `504` on a proxy timeout, not `502`.** `httpx.TimeoutException` subclasses `httpx.RequestError`, so its handler must stay **above** the `RequestError` handler or it is unreachable and a slow-but-healthy service is reported as down again.
-- **The home page polls; it does not wait.** `app/page.tsx` re-checks every `INGEST_POLL_MS` (10s) for up to `INGEST_WINDOW_MS` (240s), invalidating the events query so the grid fills as rows land, and only falls back to AI generation if the city is still empty when the window closes. Interval cleared on unmount/city change.
+- **The home page polls; it does not wait.** `app/home-client.tsx` re-checks every `INGEST_POLL_MS` (10s) for up to `INGEST_WINDOW_MS` (240s), invalidating the events query so the grid fills as rows land, and only falls back to AI generation if the city is still empty when the window closes. Interval cleared on unmount/city change.
 - Respect Ticketmaster's API terms on caching/retention before production.
 
 ### Frontend
@@ -262,7 +262,7 @@ can be reused by the planned mobile app.
 
 - **State:** Zustand, persisted to localStorage — `eventmind-auth`, `eventmind-tickets`, `eventmind-wishlist`, `eventmind-theme`, `eventmind-chat-unread`, `eventmind-ingested-cities`. If login or ticket state looks wrong, clear those keys in DevTools → Application → Local Storage.
 - **Auth:** JWT decoded with `atob()` + `JSON.parse()`, no external library. Payload carries `sub` (user UUID, used as the organiser id when creating events), `email`, `role`.
-- **Auth guard pattern:** protected pages (`/dashboard`, `/checkout`, `/chat`, `/organizer/*`) redirect to `/auth` when `useAuthStore.isAuthenticated` is false. ⚠️ Most guards race zustand hydration — see `TODO.md` §5. `/chat` and `app/page.tsx` show the correct `_hasHydrated` pattern.
+- **Auth guard pattern:** protected pages (`/dashboard`, `/checkout`, `/chat`, `/organizer/*`) redirect to `/auth` when `useAuthStore.isAuthenticated` is false. ⚠️ Most guards race zustand hydration — see `TODO.md` §5. `/chat` and `app/home-client.tsx` show the correct `_hasHydrated` pattern.
 - **Home page:** fetches events near the selected city plus a separate online query (lat/lng 0,0, so online events show regardless of city). On first visit to a new city it auto-calls `recommendationsApi.ingestCity()` once (tracked in `eventmind-ingested-cities`); if that returns 0 events it falls back to `generateEventsForCity()` after 3 s.
 - **`isOnlineCity`:** `CITIES[0]` in `location-store.ts` is the "Online" pseudo-city (country `""`, lat/lng 0,0). Use the exported `isOnlineCity(city)` to detect it and switch queries to `category="online"` instead of a geo radius.
 
@@ -304,6 +304,11 @@ checklist: `COMPONENTS.md` and `TODO.md` §12.
 | `components/DetailCard.tsx` | **The** right-column card on both detail pages, plus `DetailStickyBar` |
 | `components/Rail.tsx` | **The** full-bleed horizontal card rail |
 | `components/Reviews.tsx` | **The** "Attendee Reviews" block |
+| `lib/seo.ts` | **The** robots/sitemap/JSON-LD helpers — private routes use `NO_INDEX`, not `Disallow` |
+| `lib/landing.ts`, `components/EventLanding.tsx` | City pages (`/events/<city>`), their filters and thin-page rule |
+| `lib/discovery-query.ts` | Home's query keys, shared by its server and client halves |
+| `components/EventContext.tsx` | "At a glance" + same-day events on the event page |
+| `components/PublicPage.tsx` | Shell for server-rendered public list pages |
 | `lib/currency.ts` | **The** price formatter — never hand-write a currency symbol |
 | `lib/csv.ts` | **The** CSV download — never hand-roll `values.join(",")` |
 | `lib/checkin-store.ts` | **The** door record behind Attendees' check-in controls — localStorage, this device only, until `TODO.md` §19.3 |
@@ -345,6 +350,13 @@ checklist: `COMPONENTS.md` and `TODO.md` §12.
 | `components/CityPicker.tsx` | City selector — `CITIES[0]` is the Online pseudo-city |
 | `components/ShareModal.tsx` | Desktop fallback when the native share sheet is unavailable |
 | `components/Footer.tsx` | Site footer — **intentionally not themed** |
+| `components/AnnouncementBanner.tsx` | Site-wide strip above every page (in `layout.tsx`), set from `/admin/content` |
+| `components/SkipLink.tsx` | "Skip to main content" link, first in `layout.tsx` |
+| `components/FeaturedEvents.tsx` | Admin-picked homepage rail |
+| `components/ContentPage.tsx` | Plain-text page for `/about` and `/help`, copy from `/admin/content` |
+| `components/admin/AdminShell.tsx` | The console shell: navbar, section tabs, sign-in/admin gate; plus `LoadError`, `Pager` |
+| `components/admin/ReasonDialog.tsx` | **The** confirmation for every admin change — summary + required written reason |
+| `app/admin/{events,users,organizers,content,audit}/page.tsx` | Admin console: events, accounts, organiser approval, site content, audit log |
 | `components/brand/*` | Official logo, wordmark, lockup, loader |
 
 ### The organiser console (`/organizer/events`)
@@ -390,7 +402,7 @@ Both kinds produce two branded graphics via `next/og`, no extra dependencies: a 
 (`.../story/route.tsx`, 1080×1920). Helpers: `lib/event-media.ts`, `lib/event-server.ts`,
 `lib/community-server.ts`. ⚠️ **`event-media.ts` also exports `HERO_SCRIM`** — the one definition of
 the hero-photo wash, shared by `/event/[id]`, `/community/[slug]` and the organiser dashboard panel.
-**Import it; do not paste a fourth gradient.** ⚠️ **Set `NEXT_PUBLIC_SITE_URL` in production.**
+**Import it; do not paste a fourth gradient.** The site address comes from `siteOrigin()` (`lib/event-server.ts`).
 Details and the client/server split: `COMPONENTS.md`.
 
 ---
@@ -408,6 +420,15 @@ rules apply, and costs nothing on a backend or docs task. The *reasoning* behind
 
 ## Shipping checklist
 
+### Backend release (works from a phone)
+
+The website deploys from `main` via Vercel. The backend deploys from `deployment/hetzner-backend` on
+the server. A timer there (installed once, as root, by `backend/scripts/setup_ops_poller.sh` on that
+branch) reads `ops/request.json` on `main` every 2 minutes and runs its `action` once per new `id`:
+`deploy` (fast-forward + `release_core.py`: backup, verified restore, guarded rollout), `status`, or
+`grant-admin` with the email in `value`. Log: `/var/log/newfind-ops.log` on the server. **Anyone who
+can push to `main` can trigger these**, so keep `main` protected.
+
 ### Strip the dev bypass
 
 `lib/dev-flags.ts` holds the developer escape hatches — today `SKIP_ORGANIZER_VERIFICATION`, which
@@ -422,6 +443,23 @@ opens `/organizer/create` with no verified organiser profile and adds a dev stri
 
 **What this is NOT:** it is not a live hole in production — the reasoning is stated once, in
 `CLAUDE.md` guideline 13, along with the corollary that matters more than this checklist.
+
+### Search engines and marketing
+
+All optional; unset, nothing is rendered. Set in Vercel and redeploy:
+
+| Env var | Effect |
+|---|---|
+| `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`, `NEXT_PUBLIC_BING_SITE_VERIFICATION` | Ownership tags for Search Console and Bing Webmaster Tools |
+| `NEXT_PUBLIC_VERCEL_ANALYTICS=1` | Vercel Web Analytics. **Enable it in the Vercel project first**, or the script 404s. The privacy policy names it automatically |
+| `NEXT_PUBLIC_NEWSLETTER_URL` | An https link to a hosted sign-up form, shown on the city pages |
+
+Social profiles go in `lib/social.ts` (footer icons and structured data).
+
+**Home, Explore and the event page are two files each**: `page.tsx` fetches on the server so the HTML
+contains the listings; the page itself is `home-client.tsx`, `explore-client.tsx`, `event-client.tsx`.
+Anything rendered in the client half must give the same text in Node and the browser: always pass a
+`timeZone` and a locale to date formatting.
 
 ---
 

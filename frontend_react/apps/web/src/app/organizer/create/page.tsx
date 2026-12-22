@@ -5,7 +5,7 @@ import { LocationSelector } from "@/components/LocationSelector";
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 // PARKED 2026-08-14 (MVP), re-parked 2026-11-17 — `communityApi` dropped from this import.
-import { organizerApi } from "@eventmind/api";
+import { isAxiosError, organizerApi } from "@eventmind/api";
 import { useAuthStore, CITIES } from "@eventmind/store";
 import type { City } from "@eventmind/store";
 // PARKED 2026-08-14 (MVP) — `Community` dropped from this import.
@@ -634,8 +634,11 @@ export default function CreateEventPage() {
 
       setSuccess(true);
       setTimeout(() => router.push("/organizer/events"), 1500);
-    } catch {
-      setError("Failed to save event. Please check all fields and try again.");
+    } catch (cause) {
+      // 403 = the publish gate for an organiser still awaiting verification;
+      // the API's message tells them to save a draft instead.
+      const detail = isAxiosError(cause) && cause.response?.status === 403 ? cause.response.data?.detail : undefined;
+      setError(typeof detail === "string" ? detail : "Failed to save event. Please check all fields and try again.");
     } finally {
       setIsSubmitting(false);
     }

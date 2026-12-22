@@ -4,7 +4,7 @@
 //
 // Communities were cut from the MVP and deferred to Phase 2. This file is the
 // one piece of the feature whose live importers were BOTH commented out
-// (app/page.tsx and app/explore/page.tsx), so tooling will report `CommunityCarousel`
+// (app/home-client.tsx and app/explore/explore-client.tsx), so tooling will report `CommunityCarousel`
 // and `CommunityCardItem` as unreferenced. They are parked, not dead.
 //
 // The only live import left is `CommunityItem` (a type) in lib/card-adapters.ts,
