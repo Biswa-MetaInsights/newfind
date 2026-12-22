@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EventLanding, landingHeading } from "@/components/EventLanding";
-import { applyFilter, cityBySlug, filterBySlug, isIndexable, LANDING_CITIES, LANDING_FILTERS, landingPath } from "@/lib/landing";
+import { applyFilter, cityBySlug, filterBySlug, isIndexable, landingPath } from "@/lib/landing";
 import { cityEvents } from "@/lib/landing-server";
 import { pageMetadata } from "@/lib/seo";
 
 export const revalidate = 1800;
-export const dynamicParams = false;
-export const generateStaticParams = () =>
-  LANDING_CITIES.flatMap((c) => LANDING_FILTERS.map((f) => ({ city: c.slug, filter: f.slug })));
+// Generated on the first visit, then cached. ⚠️ Do not list the cities here: the
+// build would read the API for every page at once, past its 60-a-minute limit,
+// and publish whatever failed as an empty page.
+export const generateStaticParams = () => [];
 
 type Props = { params: Promise<{ city: string; filter: string }> };
 
