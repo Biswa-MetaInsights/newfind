@@ -39,25 +39,11 @@ export function listFields(event: Event): Event {
   return row;
 }
 
-/** During `next build` a failed read is tried again after a pause: many pages read
- *  at once then, and the API's rate limit is per minute. */
-async function searchWithRetry(params: EventSearchParams) {
-  const pauses = process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD ? [3_000, 12_000] : [];
-  for (const pause of pauses) {
-    try {
-      return await eventsSource.search(params);
-    } catch {
-      await new Promise((resolve) => setTimeout(resolve, pause));
-    }
-  }
-  return eventsSource.search(params);
-}
-
 /** Every match for a search, across pages. Throws when the API does. */
 export async function searchAllEvents(params: EventSearchParams, max = 10_000): Promise<Event[]> {
   const rows: Event[] = [];
   for (let offset = 0; offset < max; offset += PAGE) {
-    const { data } = await searchWithRetry({ ...params, limit: PAGE, offset });
+    const { data } = await eventsSource.search({ ...params, limit: PAGE, offset });
     rows.push(...data.map(listFields));
     if (data.length < PAGE) break;
   }
@@ -66,16 +52,21 @@ export async function searchAllEvents(params: EventSearchParams, max = 10_000): 
 
 /**
  * For pages regenerated in the background. A failed read THROWS at run time, so
- * Next keeps serving the last good page instead of caching an empty one. Only
- * during `next build`, where there is no earlier page to keep, does it fall back.
+ * Next keeps serving the last good page instead of caching an empty one. During
+ * `next build` there is no earlier page to keep: it tries again after a pause
+ * (the API limits reads per minute), and only then falls back.
  */
 export async function orLastGood<T>(load: () => Promise<T>, duringBuild: T): Promise<T> {
-  try {
-    return await load();
-  } catch (error) {
-    if (process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD) return duringBuild;
-    throw error;
+  if (process.env.NEXT_PHASE !== PHASE_PRODUCTION_BUILD) return load();
+  for (const pause of [3_000, 12_000, 0]) {
+    try {
+      return await load();
+    } catch (error) {
+      console.warn("Event read failed during the build:", error instanceof Error ? error.message : error);
+      await new Promise((resolve) => setTimeout(resolve, pause));
+    }
   }
+  return duringBuild;
 }
 
 /** The public domain. Production always uses it (issue #42). */

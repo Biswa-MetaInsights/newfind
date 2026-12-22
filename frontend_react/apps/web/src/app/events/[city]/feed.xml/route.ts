@@ -1,13 +1,15 @@
 // RSS feed of a city's next events. Feed readers use it directly, and a free
 // email tool can turn it into the weekly newsletter without manual work.
 import { siteOrigin } from "@/lib/event-server";
-import { cityBySlug, LANDING_CITIES, landingPath } from "@/lib/landing";
+import { cityBySlug, landingPath } from "@/lib/landing";
 import { cityEvents } from "@/lib/landing-server";
 import { locationLabel } from "@/lib/event-media";
 
 export const revalidate = 1800;
-export const dynamicParams = false;
-export const generateStaticParams = () => LANDING_CITIES.map((c) => ({ city: c.slug }));
+// Generated on the first visit, then cached. ⚠️ Do not list the cities here: the
+// build would read the API for every page at once, past its 60-a-minute limit,
+// and publish whatever failed as an empty page.
+export const generateStaticParams = () => [];
 
 const xml = (s: string) =>
   // Control characters are not allowed in XML at all, escaped or not.
