@@ -16,6 +16,14 @@ Explore and “Browse all” default to all upcoming dates for the selected city
 
 **In repo, not deployed.** Ported from the backend branch (`deployment/hetzner-backend`, PRs #47–#49) so the live frontend gets it: `/admin` console (organiser approval, archive-style event/account delete and restore, account suspension, site content for the announcement banner, featured events, footer tagline/social links and `/about` + `/help` copy, audit log; navbar "Admin Console" only for role `admin`), publish blocked with a clear message for unverified organisers, security headers (framing, nosniff, referrer, permissions; no script-src CSP yet), skip link, sign-in hides unconfigured social providers, generic sign-in failure message, `/community/search` title fix. The homepage hero slot is not offered (this homepage has no editable hero). Needs the matching backend release; until then the new admin pages and content slots fall back to defaults. Footer social icons stay hidden until a URL is set in `/admin/content`.
 
+## Search and marketing foundations (web)
+
+Home, `/explore` and `/event/[id]` send their listings in the HTML (regenerated every 30 minutes; events every 5). City pages: `/events`, `/events/<city>`, `/events/<city>/<filter>`, `/events/<city>/feed.xml` for ten cities, plus `/fr/bruxelles` and `/nl/brussel`. A city page with under 5 upcoming events, or a filter with under 3, is served `noindex` and left out of the sitemap; it joins by itself when the catalogue grows. Brussels has few listings, so its weekend and category pages are mostly in that state.
+
+**Off until configured** (`HANDOVER.md` → *Search engines and marketing*): Search Console and Bing verification, Vercel Web Analytics, the weekly-email link, and NewFind's social profiles (`lib/social.ts`, empty because none is confirmed yet).
+
+**Known wrong:** Explore's "Free" filter returns imported listings whose price is unknown, because the feeds' missing price is stored as 0. The city pages' "Free" filter excludes them.
+
 ## Verification
 
 61 automated tests passed across the session client/store, event registration rules and isolated gateway/service journeys. One optional backup test was skipped. The TypeScript check, production build and focused lint passed; one existing Navbar warning remains. The shipping TypeScript booking client passed booking/retry/restart/account-isolation checks against isolated services. Live read-only checks passed for discovery and the public application pages.

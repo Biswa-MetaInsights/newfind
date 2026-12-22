@@ -72,7 +72,7 @@ export function useSiteContent(): SiteContent {
 export const PAGE_DEFAULTS: Record<"page_about" | "page_help", PageContent> = {
   page_about: {
     title: "About NewFind",
-    body: "NewFind helps you discover online and in-person events and gives organisers a place to publish and manage their events. Developed and powered by MetaInsights BV.",
+    body: "NewFind helps you discover online and in-person events and gives organisers a place to publish and manage their events. We bring events from many sources into one place, starting with Brussels.\n\nListings come from two places: organisers who publish directly on NewFind, and open public calendars such as OpenAgenda and City of Helsinki. Every imported listing names its source and links back to it, because that is where to check prices, availability and last-minute changes.\n\nNewFind is developed and powered by MetaInsights BV, based in Belgium. Questions, corrections or an event we should list? Email metainsights.bv@gmail.com.",
   },
   page_help: {
     title: "Help with NewFind",

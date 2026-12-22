@@ -62,7 +62,7 @@ frontend half is a *swap*, not a build. Read the section before assuming there i
 
 ## 1. `[FE+BE]` Organiser identity on `/event/[id]` is hardcoded — must fix before launch
 
-**Where:** the green header on **both** right-column cards in `app/event/[id]/page.tsx` — the
+**Where:** the green header on **both** right-column cards in `app/event/[id]/event-client.tsx` — the
 participant's `BookingCard` and the organiser's `OrganiserEventCard`, which show the same block
 (Gautham, 2026-09-01).
 
@@ -132,7 +132,7 @@ backend.
 The same zero shows through on the detail page: `/event/[id]` passes `going={event.tickets_sold}`
 and `left={capacity - tickets_sold}` into the booking card, so every real event reads "0 going".
 
-**Second problem — the derivation is duplicated.** `app/explore/page.tsx` re-implements the sold-out,
+**Second problem — the derivation is duplicated.** `app/explore/explore-client.tsx` re-implements the sold-out,
 selling-fast and popularity predicates independently of `card-adapters.ts`. Two copies of the 0.7
 threshold, free to drift.
 
@@ -150,7 +150,7 @@ than no tab.
 3. **Accept the same tags as filter parameters** on `/event/search`, so the tabs filter the
    catalogue rather than the page.
 4. **Reduce `toCarouselEvent` to rendering what it is given**, and delete the duplicate predicates
-   in `explore/page.tsx`.
+   in `explore/explore-client.tsx`.
 
 Fold §2 in when this lands — a backend-owned tag set is the natural home for a real `recommended`
 signal and a `today` check.
@@ -281,7 +281,7 @@ Reproduced repeatedly on `/dashboard`, `/organizer`, `/organizer/my-events`: a h
 looks intermittent in normal use.
 
 **The fix already exists in the codebase and is simply not used here.** The store exposes
-`_hasHydrated`, and `app/page.tsx` already gates on it
+`_hasHydrated`, and `app/home-client.tsx` already gates on it
 (`hasHydrated ? _selectedCity : DEFAULT_CITY`); `/chat` does too. The guards should do the same —
 wait for `_hasHydrated` before deciding, and render the loader until then.
 
@@ -453,8 +453,8 @@ the word "community" anywhere. Nothing was deleted. Current state and the full s
    one carries its own restore note; a handful need more than an uncomment:
    - `app/community/[slug]/layout.tsx` — delete the static `metadata`, uncomment `generateMetadata`, restore its three imports.
    - `app/community/[slug]/opengraph-image.tsx` and `story/route.tsx` — set `PARKED` to `false` (or delete the const and its `if`), and put `alt` back to `"Community on NewFind"`.
-   - `app/explore/page.tsx` — `parseView()` is the choke point; restoring it re-enables `showEvents`/`showCommunities`/`noun`/the `items` memo automatically. Also restore `setView`, `VIEW_SEGMENTS`, `selectView`, the `justify-between` on the switch row, and the `view === "events"` guard on Create Event.
-   - `app/page.tsx` — widen `exploreHref`'s `view` param back to `"events" | "communities"`.
+   - `app/explore/explore-client.tsx` — `parseView()` is the choke point; restoring it re-enables `showEvents`/`showCommunities`/`noun`/the `items` memo automatically. Also restore `setView`, `VIEW_SEGMENTS`, `selectView`, the `justify-between` on the switch row, and the `view === "events"` guard on Create Event.
+   - `app/home-client.tsx` — widen `exploreHref`'s `view` param back to `"events" | "communities"`.
    - `components/HeroCarousel.tsx` — `subcopy` goes back to the `[SubLine, SubLine]` tuple once the events line 2 returns. ⚠️ Restoring the hero's Events/Communities toggle (parked separately, 2026-08-11) means restoring **all** of this first — see the note in that file.
    - `app/dashboard/page.tsx` — drop the wishlist `.filter()` and rename the prop back to `items`.
 3. **Nothing to do on the backend.** The community service, gateway route, models and seed data were

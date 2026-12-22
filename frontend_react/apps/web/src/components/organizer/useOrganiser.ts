@@ -2,7 +2,7 @@
 //
 // Kept out of the layout so every console section can read the same organiser
 // without re-deriving the JWT claim. The `_hasHydrated` gate is the pattern
-// HANDOVER.md points at (`/chat`, `app/page.tsx`): zustand rehydrates from
+// HANDOVER.md points at (`/chat`, `app/home-client.tsx`): zustand rehydrates from
 // localStorage AFTER first render, so a guard that reads `isAuthenticated`
 // straight away bounces a signed-in user to /auth on every refresh.
 //

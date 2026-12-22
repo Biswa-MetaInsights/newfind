@@ -29,9 +29,9 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const title = event?.title ?? "Discover events on NewFind";
   const place = event ? locationLabel(event) : "";
   const price = event ? priceLabel(event) : "Free";
-  const metaLine = event ? `${place} · ${shortDate(event.start_date)} · ${price}` : "";
+  const metaLine = event ? `${place} · ${shortDate(event.start_date, event.timezone || "UTC")} · ${price}` : "";
   const img = eventImageUrl(event ?? { id }, 700, 630);
-  const isFree = event ? event.price === 0 : true;
+  const isFree = price === "Free";
 
   return new ImageResponse(
     (
