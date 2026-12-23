@@ -1,20 +1,24 @@
 # NewFind — Current State
 
-Last reviewed: 2026-12-18
+Last reviewed: 2026-12-23
 
 ## Frontend release
 
 The European-launch frontend baseline is 700adc527efe4280327e6b9fe25b8a89e8f928f5, assigned to www.newfind.events. It retains Gautham's design, same-origin backend routing and the privacy and terms pages. Bank name and account number are optional at organiser registration.
 
-Session-recovery release 0c66a7af993adad6c4c2f6054847226043d903cd is live on www.newfind.events (Vercel DwSxoGsxYVP8HKQZifFdWLqaLLtH, Ready). A live browser confirmed that the previously failing dashboard redirects its expired session to sign-in and displays a clear explanation. Bank fields are labelled optional. Backend containers and database schemas are unchanged.
+Session-recovery release 0c66a7af993adad6c4c2f6054847226043d903cd is live on www.newfind.events (Vercel DwSxoGsxYVP8HKQZifFdWLqaLLtH, Ready). A live browser confirmed that the previously failing dashboard redirects its expired session to sign-in and displays a clear explanation. Bank fields are labelled optional. That frontend release did not change backend containers or database schemas; the backend release is recorded below.
 
 Cancelling an event puts it in the organiser console’s Archived tab. Public discovery and share previews omit it. An attendee following an existing link sees a cancellation notice. Existing ticket and cancellation history is retained.
 
 Explore and “Browse all” default to all upcoming dates for the selected city. Date chips and explicit shared date ranges remain available; opening the page does not apply “This week”. The header and Explore city pickers share the displayed city and selection handler; explicit selections are saved for the homepage.
 
-## Security hardening and admin console (web) — 2026-12-21
+## Security hardening and admin console
 
-**Website half live (2026-12-21); backend not yet released.** Ported from the backend branch (`deployment/hetzner-backend`, PRs #47–#49) so the live frontend gets it: `/admin` console (organiser approval, archive-style event/account delete and restore, account suspension, site content for the announcement banner, featured events, footer tagline/social links and `/about` + `/help` copy, audit log; navbar "Admin Console" only for role `admin`), publish blocked with a clear message for unverified organisers, security headers (framing, nosniff, referrer, permissions; no script-src CSP yet), skip link, sign-in hides unconfigured social providers, generic sign-in failure message, `/community/search` title fix, `/robots.txt` and `/sitemap.xml` (origin from `siteOrigin()`, which is always `https://www.newfind.events` on Vercel production; `NEXT_PUBLIC_SITE_URL` only applies elsewhere). The homepage hero slot is not offered (this homepage has no editable hero). Needs the matching backend release; until then the new admin pages and content slots fall back to defaults. Footer social icons stay hidden until a URL is set in `/admin/content`.
+The frontend admin/security changes from PRs #47–#49 are live, and the matching backend `4689484` was deployed on 23 December 2026. The guarded release completed database backup/restore checks and reported all five NewFind APIs healthy; the watched TalktoFile containers retained their existing start times.
+
+The admin console includes organiser approval, archive-style event/account delete and restore, suspension, site-content editing and audit history. The navbar offers it only to administrators, and unverified organisers receive a clear publish-block message. The frontend also includes security headers (no script-src CSP yet), a skip link, configured-provider sign-in options, generic sign-in failures, robots and sitemap routes. Footer social icons remain hidden until configured.
+
+The owner's existing account has been granted admin access with permission, invalidating its previous sessions. A fresh sign-in and live organiser-queue check remain pending. The approval, revocation and publish-gate flow passed isolated API tests; no real applicant was approved or revoked during this release.
 
 ## Search and marketing foundations (web)
 
@@ -26,36 +30,22 @@ Home, `/explore` and `/event/[id]` send their listings in the HTML (regenerated 
 
 ## Verification
 
-61 automated tests passed across the session client/store, event registration rules and isolated gateway/service journeys. One optional backup test was skipped. The TypeScript check, production build and focused lint passed; one existing Navbar warning remains. The shipping TypeScript booking client passed booking/retry/restart/account-isolation checks against isolated services. Live read-only checks passed for discovery and the public application pages.
+The exact deployed backend commit passed 81 automated tests and 4 subtests; 1 optional verified-restic-executable integration test was skipped. The suite uses isolated services, SQLite databases and mocked external providers. It covers unauthorised/admin access, approval reasons, organiser approval and revocation, publish gating, audit records and session invalidation. These results do not establish that the full approval journey has run in production.
 
-Detailed coverage and limitations are in Eventmind_files/NEWFIND_QA_20261127.md. Automated test results do not constitute a full live-production or real-device sign-off.
+Live read-only checks returned 200 for the gateway and public site-content endpoint, 401 for anonymous access to the organiser admin API, and 404 for disabled API documentation. Online searches in upper/lower letter case returned the same listings. Existing-account sign-in, dashboard and profile access worked, and the account was correctly denied admin access before its authorised role change. Renewed admin sign-in and the live queue check remain open.
+
+Earlier frontend TypeScript, build, lint and browser results are historical; they were not rerun for this backend-only deployment. Detailed older coverage is in Eventmind_files/NEWFIND_QA_20261127.md. Real-device and full production-journey sign-off remain outstanding.
 
 ## Free European listings
 
-The European-launch frontend is live with European city presets, Brussels as the
-default, and original-source links for OpenAgenda and City of Helsinki listings.
-Explicit saved city choices are retained. The event-service release at 012ccf0 passed
-protected backup, isolated restore, startup and health checks without restarting
-unrelated applications. The one-time import saved 394 upcoming listings across 14
-European countries, from 25 December 2026 onward, with zero import failures and no
-paid API activation. Public cards, local times, attribution and original-provider
-navigation were checked in the browser. The public count was confirmed as 394 on
-9 December 2026. Coverage is uneven; Luxembourg currently has no confirmed listings
-from these feeds.
+The European-launch frontend retains European city presets, Brussels as the default, explicit saved city choices and original-source links for OpenAgenda and Helsinki listings. Backend `4689484` includes duplicate protection, separate online-event import and case-insensitive event-format search.
 
-Follow-up duplicate protection is committed and 18 backend tests passed; it is not
-deployed. Its guarded release stopped at an isolated backup restore check before
-replacing the API. Diagnosis and the duplicate-cleanup import need Hetzner access;
-the console signed out and the secure sign-in request was cancelled. The original
-394-listing import remains live. Frontend validation passed TypeScript, production
-build and 27 regression tests.
+The release refresh processed 1,001 valid listings (955 OpenAgenda and 46 Helsinki), upserted all 1,001 with zero failures/errors, and listed 998 after hiding 3 duplicates. These are refresh-batch counts, not the total public catalogue. Stored-duplicate cleanup reported 3 hidden and 0 shown. Public online search returned listings successfully.
 
-Automatic refresh is off. Automatic approval review rejected installing a persistent
-twice-daily server timer because recurring work had not been explicitly authorised.
-The owner approval question remains pending; a one-time import does not install it.
+The twice-daily free-listing refresh timer is enabled. Paid API imports were not activated. Coverage remains uneven by city and source.
 
 ## Remaining work
 
-Live organiser registration, event creation and booking still need verification. The requested live organiser submission awaits approval of the exact contact/address details. No production test accounts, tickets or messages were created during this run. Mobile touch, real-device and production concurrency tests remain open. Facebook sign-in and paid checkout are outside the free catalogue release.
+Renewed admin sign-in and a live read-only organiser-queue check remain pending. Live organiser registration, event creation, booking and approval/revocation mutations still need verification with approved fixture details. No production test accounts, tickets or messages were created during this release. Mobile touch, real-device and production concurrency checks remain open. Facebook sign-in and paid checkout are outside the free catalogue release.
 
-Communities remain parked for Phase 2. Gautham's UI and existing backend permission checks are preserved. Other hosted applications are unchanged.
+Communities remain parked for Phase 2. Gautham's UI is preserved. The release guard confirmed the watched TalktoFile containers were not restarted.
