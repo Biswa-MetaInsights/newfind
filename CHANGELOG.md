@@ -1,3 +1,6 @@
+## 2026-12-23
+- Deploy backend `4689484` with organiser approval/security, online import/deduplication and twice-daily catalogue refresh after database backup/restore checks; all five NewFind APIs healthy.
+
 ## 2026-12-22
 - Explore's empty state now names the searched distance and city, or says online events are not tied to a location.
 - Close the marketing-audit gaps in the web app: listings in the server HTML of home, Explore and event pages; city pages at `/events/<city>` with filters and RSS, French and Dutch Brussels pages; full sitemap, canonicals, Event/Organization/list structured data, noindex on private pages; a visible homepage headline; "At a glance" on event pages. Imported listings no longer read "Free" in link previews.
