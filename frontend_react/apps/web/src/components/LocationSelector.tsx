@@ -25,6 +25,6 @@ export function LocationSelector({value,onChange}:{value:City;onChange:(city:Cit
     {message&&<p role="status" className="text-meta">{tr(message)}</p>}
     {places.isFetching?<p>{tr("Finding places…")}</p>:<ul className="max-h-48 overflow-y-auto">{results.slice(0,20).map(city=><li key={`${city.name}-${city.country}-${city.lat}`}><button type="button" className="block w-full min-w-0 break-words text-left p-2 rounded-lg hover:bg-[var(--brand-green)] hover:text-[var(--brand-on-green)]" onClick={()=>onChange(city)}>{tr(city.name)}{city.country?` · ${city.country}`:''}</button></li>)}</ul>}
     {!!search&&!places.isFetching&&!results.length&&<p>{tr("No matching town found. Try a different spelling or a nearby city.")}</p>}
-    <p className="text-meta">{tr("Location data provided by")} <a href="https://www.geonames.org/" target="_blank" rel="noreferrer" className="underline underline-offset-2">{tr("GeoNames")}</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" className="underline underline-offset-2">{tr("CC BY 4.0")}</a>).</p>
+    <p className="text-meta">{tr("Location data provided by")} <a href="https://www.geonames.org/" target="_blank" rel="noreferrer" className="underline underline-offset-2">{tr("GeoNames")}</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" className="whitespace-nowrap underline underline-offset-2">{tr("CC BY 4.0")}</a>).</p>
   </div>;
 }
