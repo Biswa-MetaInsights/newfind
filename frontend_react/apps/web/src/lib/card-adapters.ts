@@ -50,11 +50,39 @@ export function cardVenue(location: Event["location"] | undefined | null): strin
   return (location as Record<string, string> | undefined | null)?.name ?? "Venue TBC";
 }
 
+const countryName = (code: string, language = "en"): string => {
+  if (!/^[A-Za-z]{2}$/.test(code)) return code;
+  try { return new Intl.DisplayNames([language], { type: "region" }).of(code.toUpperCase()) ?? code; } catch { return code; }
+};
+
+/** "AMSTERDAM" → "Amsterdam". Mixed-case names are the source's own spelling, so they stay. */
+const cityName = (city: string): string =>
+  city.length > 3 && city === city.toUpperCase()
+    ? city.toLowerCase().replace(/(^|[\s'’-])(\p{L})/gu, (_, gap: string, letter: string) => gap + letter.toUpperCase())
+    : city;
+
+/**
+ * Where a card says the event is: the venue, and "City, Country" beside it.
+ * Imported listings sometimes name the city or the country (in the feed's own
+ * language, so "Pays-Bas") where the venue belongs; that is not a venue, so it
+ * is dropped rather than shown as if the event were somewhere else.
+ */
+export function cardPlace(location: Event["location"] | undefined | null, eventType?: string): { venue: string; place?: string } {
+  const venue = cardVenue(location);
+  if (eventType === "Online") return { venue };
+  const text = (key: string) => (typeof location?.[key] === "string" ? (location[key] as string).trim() : "");
+  const city = text("city"), country = text("country");
+  const place = [cityName(city), countryName(country)].filter(Boolean).join(", ");
+  if (!place) return { venue };
+  const notVenues = [city, country, ...["en", "fr", "nl", "de"].map((l) => countryName(country, l))].map((v) => v.toLowerCase());
+  return { venue: notVenues.includes(venue.trim().toLowerCase()) ? "" : venue, place };
+}
+
 // Adapts an API Event into the home-page CarouselEvent card shape.
 export function toCarouselEvent(event: Event): CarouselEvent {
   const start = new Date(event.start_date);
   const { date, time } = cardDateTime(event.start_date,event.timezone || "UTC");
-  const venue = cardVenue(event.location);
+  const { venue, place } = cardPlace(event.location, event.event_type);
   const price = Number(event.price);
   const external = isExternalEvent(event);
   const isFree = !external && price === 0;
@@ -82,6 +110,7 @@ export function toCarouselEvent(event: Event): CarouselEvent {
     date,
     time,
     venue,
+    place,
     price: external ? `Check ${externalProviderName(event)}` : isFree ? "Free" : `${formatPrice(price, event.currency)} onwards`,
     imageUrl: eventImageUrl(event, 800, 450),
     badge: badgeTypes[0] ? LABELS[badgeTypes[0]] : undefined,

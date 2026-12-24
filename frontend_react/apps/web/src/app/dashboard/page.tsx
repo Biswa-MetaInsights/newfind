@@ -250,6 +250,7 @@ function WishlistCard({ item, onRemove }: { item: WishlistItem; onRemove: () => 
     date: item.date,
     time: item.time,
     venue: item.venue,
+    place: item.place,
     price: item.price,
     imageUrl: item.imageUrl,
     category: item.category,
@@ -409,12 +410,13 @@ function TicketCard({ ticket }: { ticket: StoredTicket }) {
     title: ticket.event_title,
     ...cardDateTime(ticket.start_date, ticket.timezone),
     venue: ticket.venue ?? "",
+    place: ticket.place,
     price: isFree ? "Free" : formatPrice(ticket.price_paid, ticket.currency, { decimals: true }),
     imageUrl: "",
     category: "",
   };
   const qrSrc = isDummyMode ? qrUrl(ticket.qr_hash) : qr.data || undefined;
-  const whenWhere = [card.date, card.time, card.venue].filter(Boolean).join(" · ");
+  const whenWhere = [card.date, card.time, card.venue, card.place].filter(Boolean).join(" · ");
 
   return (
     <>

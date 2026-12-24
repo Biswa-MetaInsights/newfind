@@ -43,7 +43,7 @@ export const LANDING_CITIES: LandingCity[] = [
     note: "Berlin is large and its venues are spread across many districts, so allow time to travel between two events." },
 ];
 
-/** "Around the city", not the 200 km the discovery rows use. */
+/** "Around the city". The city pages' own distance, separate from DISCOVERY_RADIUS_KM. */
 export const LANDING_RADIUS_KM = 25;
 export const MIN_CITY_EVENTS = 5;
 export const MIN_FILTER_EVENTS = 3;

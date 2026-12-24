@@ -6,8 +6,17 @@ import type { EventSearchParams } from "@eventmind/api";
 import { EVENT_FORMATS } from "@eventmind/types";
 import type { City } from "@eventmind/store";
 
-/** International discovery includes events across borders within 200 km. */
-export const DISCOVERY_RADIUS_KM = 200;
+/** Picking a city means that city: how far home and Explore look by default. */
+export const DISCOVERY_RADIUS_KM = 25;
+
+/** The widest search the API allows, offered when a city has nothing nearby. */
+export const MAX_RADIUS_KM = 200;
+
+/** The one-tap "search wider" step, or null when the search is already at its widest. */
+export function widerRadius(radius: number, hasResults: boolean): number | null {
+  if (radius >= MAX_RADIUS_KM) return null;
+  return hasResults && radius < 100 ? 100 : MAX_RADIUS_KM;
+}
 
 type Place = Pick<City, "name" | "lat" | "lng">;
 

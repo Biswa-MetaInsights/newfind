@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 // PARKED 2026-08-14 (MVP) â€” `communitiesSource` dropped from this import.
 import { eventsSource, isUncancelledEvent } from "@/lib/data-source";
-import { useLocationStore, DEFAULT_CITY } from "@eventmind/store";
+import { useLocationStore, DEFAULT_CITY, isOnlineCity } from "@eventmind/store";
 import { apiClient } from "@eventmind/api";
 import { useAuthStore } from "@eventmind/store";
 import type { Event } from "@eventmind/types";
@@ -20,7 +20,7 @@ import { Footer } from "@/components/Footer";
 // PARKED 2026-08-14 (MVP) â€” `toCommunityItem` dropped from this import.
 import { toCarouselEvent } from "@/lib/card-adapters";
 import { exploreHref } from "@/lib/explore-href";
-import { HOME_ONLINE_KEY, HOME_ONLINE_PARAMS, homeCityKey, homeCityParams } from "@/lib/discovery-query";
+import { DISCOVERY_RADIUS_KM, HOME_ONLINE_KEY, HOME_ONLINE_PARAMS, homeCityKey, homeCityParams, MAX_RADIUS_KM } from "@/lib/discovery-query";
 import { PAGE_MAX_WIDTH } from "@/lib/layout";
 
 // The private server sync populates external listings. Discovery only reads saved
@@ -70,11 +70,7 @@ export function HomePage({ totalEvents }: { totalEvents?: number }) {
   */
 
   const signedIn=useAuthStore(s=>s.isAuthenticated);
-  const recommendations=useQuery({queryKey:['recommendations',selectedCity.lat,selectedCity.lng],queryFn:()=>apiClient.get<Event[]>('/event/recommendations',{params:{lat:selectedCity.lat,lng:selectedCity.lng,radius:200}}).then(r=>r.data),enabled:hasHydrated&&signedIn});
-  const carouselEvents = [
-    ...(events ?? []).map(toCarouselEvent),
-    ...(onlineEvents ?? []).map(toCarouselEvent),
-  ];
+  const recommendations=useQuery({queryKey:['recommendations',selectedCity.lat,selectedCity.lng],queryFn:()=>apiClient.get<Event[]>('/event/recommendations',{params:{lat:selectedCity.lat,lng:selectedCity.lng,radius:DISCOVERY_RADIUS_KM}}).then(r=>r.data),enabled:hasHydrated&&signedIn});
   /* PARKED 2026-08-14 (MVP) â€” the community merge that fed <CommunityCarousel>.
 
      Merge city communities with online communities, de-duping by id (an online
@@ -103,10 +99,16 @@ export function HomePage({ totalEvents }: { totalEvents?: number }) {
           The hero sits outside it — HeroChatCollage caps its own width. */}
       <main style={{ maxWidth: PAGE_MAX_WIDTH, margin: "0 auto" }}>
       <EventsCarousel
-        events={carouselEvents}
+        events={(events ?? []).map(toCarouselEvent)}
+        onlineEvents={(onlineEvents ?? []).map(toCarouselEvent)}
         location={selectedCity.name}
         seeAllHref={exploreHref("events", selectedCity.name, selectedCity.lat, selectedCity.lng)}
         onlineSeeAllHref={exploreHref("events", "Online")}
+        nearbyKm={isOnlineCity(selectedCity) ? undefined : DISCOVERY_RADIUS_KM}
+        wider={isOnlineCity(selectedCity) ? undefined : {
+          km: MAX_RADIUS_KM,
+          href: exploreHref("events", selectedCity.name, selectedCity.lat, selectedCity.lng, { radius: String(MAX_RADIUS_KM) }),
+        }}
         isLoading={eventsLoading || onlineLoading}
         onBookNow={(id) => router.push(`/event/${id}`)}
         locationSlot={<CityPicker variant="icon" showName />}

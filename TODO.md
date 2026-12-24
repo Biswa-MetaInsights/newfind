@@ -290,17 +290,10 @@ auth-behaviour change rather than a layout one.
 
 ---
 
-## 6. `[FE]` Event card meta row is over-stuffed at `xl:grid-cols-4` — NEEDS A DECISION
+## 6. `[FE]` Online event card meta row is over-stuffed at `xl:grid-cols-4`
 
-Measured at 1440px: the row is 285px and the fixed content (calendar + date + clock + time + pin,
-all `shrink-0` at 18px) eats 241px, leaving the venue **44px** — so even "The Blue Room" truncates
-to "The…". It looks fine at `sm:grid-cols-2`, where cards are wider.
-
-**Pre-existing, not caused by the clock icon** — the old `date · time · pin venue` layout left the
-venue 47px, a 3px difference.
-
-**Options, all of which change the card:** drop the venue from the row, wrap to a second line, or
-shrink the row's 18px type (limited by the 15px font floor).
+`EventCardItem` is done (2026-12-24): the place moved to its own row. `OnlineEventCard` still squeezes
+its venue in beside the date and time, leaving about 44px at 1440px, so it truncates to a letter or two.
 
 ---
 

@@ -9,6 +9,19 @@ const { outputText } = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
 });
 
+// The real distances, so a change to the default is caught here.
+const load = (path, modules = {}) => {
+  const exports = {};
+  const code = ts.transpileModule(readFileSync(new URL(path, import.meta.url), 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS },
+  }).outputText;
+  vm.runInNewContext(code, { exports, Intl, require: name => modules[name] ?? {} });
+  return exports;
+};
+const discoveryQuery = load('../src/lib/discovery-query.ts', {
+  '@eventmind/types': { EVENT_FORMATS: { online: 'Online', inPerson: 'In-Person' } },
+});
+
 // Render the real page with inert UI components and capture its search request.
 // This exercises URL initialisation and query construction together.
 async function renderExplore(query = '') {
@@ -54,6 +67,7 @@ async function renderExplore(query = '') {
     '@eventmind/types': { EVENT_FORMATS: { online: 'Online', inPerson: 'In-Person' } },
     '@/lib/currency': { formatPrice: amount => String(amount), currencySymbol: () => '€' },
     '@/components/FormControls': { inputCls: () => '' },
+    '@/lib/discovery-query': discoveryQuery,
     '@/lib/date-range': {
       isoDate: date => date.toISOString().slice(0, 10),
       addDays: (date, days) => new Date(date.getTime() + days * 86400000),
@@ -83,7 +97,7 @@ for (const [city, lat, lng] of [
     const request = await searchParams(new URLSearchParams({ city, lat, lng }).toString());
     assert.equal(request.lat, lat);
     assert.equal(request.lng, lng);
-    assert.equal(request.radius, 200);
+    assert.equal(request.radius, 25);
     assert.equal(request.date_from, undefined);
     assert.equal(request.date_to, undefined);
   });
@@ -136,9 +150,33 @@ test('empty results name the search area, or say that online events have none', 
   assert.match(near, /Nothing matches your search/);
   assert.match(near, /No listings within 50 km of Helsinki\. Try clearing some filters\./);
   const plain = textOf((await renderExplore()).root);
-  assert.match(plain, /No listings within 200 km of Brussels\. Try another location\./);
+  assert.match(plain, /No listings within 25 km of Brussels\. Try another location\./);
   const online = textOf((await renderExplore('event_type=Online')).root);
   assert.match(online, /No online events match your search/);
   assert.match(online, /shown across all locations\. Try clearing some filters\./);
   assert.doesNotMatch(online, / km of /);
+});
+
+test('a shared link keeps its own distance', async () => {
+  assert.equal((await searchParams('city=Amsterdam&lat=52.3676&lng=4.9041&radius=200')).radius, 200);
+});
+
+test('one tap widens the search, straight to the maximum when nothing was found', () => {
+  const { widerRadius } = discoveryQuery;
+  assert.equal(widerRadius(25, true), 100);
+  assert.equal(widerRadius(100, true), 200);
+  assert.equal(widerRadius(25, false), 200);
+  assert.equal(widerRadius(200, true), null);
+  assert.equal(widerRadius(200, false), null);
+});
+
+test('cards name the city and country, and never a country as the venue', () => {
+  const { cardPlace } = load('../src/lib/card-adapters.ts');
+  const place = (...args) => ({ ...cardPlace(...args) });
+  assert.deepEqual(place({ name: 'Pays-Bas', city: 'Amsterdam', country: 'NL' }), { venue: '', place: 'Amsterdam, Netherlands' });
+  assert.deepEqual(place({ name: 'Johan Cruijff Arena', city: 'AMSTERDAM', country: 'NL' }), { venue: 'Johan Cruijff Arena', place: 'Amsterdam, Netherlands' });
+  assert.deepEqual(place({ name: 'Utrecht', city: 'Utrecht', country: 'NL' }), { venue: '', place: 'Utrecht, Netherlands' });
+  assert.deepEqual(place({ name: 'The Blue Room', city: 'New York' }), { venue: 'The Blue Room', place: 'New York' });
+  assert.deepEqual(place({ name: 'Teams', city: 'Paris', country: 'FR' }, 'Online'), { venue: 'Teams' });
+  assert.deepEqual(place(undefined), { venue: 'Venue TBC' });
 });

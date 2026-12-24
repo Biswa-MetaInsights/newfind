@@ -17,6 +17,8 @@ export interface CarouselEvent {
   date: string
   time: string
   venue: string
+  /** "Amsterdam, Netherlands", from `cardPlace()`. Absent for online events. */
+  place?: string
   price: string
   /** An organiser's real cover photo (upload or pasted link) when they set
    *  one, else the deterministic picsum placeholder — see `eventImageUrl()`
@@ -58,7 +60,11 @@ const inCityRow = (e: CarouselEvent) =>
   e.eventType ? e.eventType.toLowerCase() !== 'online' : e.category !== 'online'
 
 export interface EventsCarouselProps {
+  /** The city row: only events found near `location`. */
   events: CarouselEvent[]
+  /** The Online row. Kept apart because it is not tied to a place: merged into `events`,
+   *  its hybrid events showed under every city, wherever they were held. */
+  onlineEvents: CarouselEvent[]
   location: string
   seeAllHref: string
   /** "View all" target for the Online Events row. Defaults to seeAllHref. */
@@ -71,6 +77,9 @@ export interface EventsCarouselProps {
    *  after "All" in the city row, their online/hybrid ones the same tab in the Online row
    *  (Gautham, 2026-11-17). A row with none (signed out, or no results) has no such tab. */
   suggestedEvents?: CarouselEvent[]
+  /** How far the city row looked, and where to look further. Shown when the city has no events. */
+  nearbyKm?: number
+  wider?: { km: number; href: string }
 }
 
 // ─── Brand constants ───────────────────────────────────────────────────────────
@@ -370,9 +379,9 @@ export function EventCardItem({
           {event.title}
         </h3>
 
-        {/* Date + venue. Each glyph is bound tight to its own label (gap-[3px]) and the
-            pairs are spaced apart (gap-3.5), so the row reads as three fields
-            rather than six evenly-spaced things. */}
+        {/* Date + time. Each glyph is bound tight to its own label (gap-[3px]) and the
+            pairs are spaced apart (gap-3.5), so the row reads as two fields
+            rather than four evenly-spaced things. */}
         <div className="flex items-center gap-3.5 min-w-0">
           <span className="flex items-center gap-[3px] shrink-0">
             <CalendarIcon color={TEXT} />
@@ -386,15 +395,18 @@ export function EventCardItem({
               {event.time}
             </span>
           </span>
-          {event.venue && (
-            <span className="flex items-center gap-[3px] min-w-0 flex-1">
-              <LocationPinIcon color={TEXT} />
-              <span className="text-body truncate min-w-0" style={{ color: TEXT }}>
-                {event.venue}
-              </span>
-            </span>
-          )}
         </div>
+
+        {/* The place has its own row: beside the date there was only room for a clipped
+            venue. City first, so a long venue name is what gets cut, never the city. */}
+        {(event.place || event.venue) && (
+          <div className="flex items-start gap-[3px] min-w-0">
+            <span className="shrink-0 mt-[0.2em]"><LocationPinIcon color={TEXT} /></span>
+            <span className="text-body line-clamp-2 min-w-0 break-words" style={{ color: TEXT }}>
+              {[event.place, event.venue].filter(Boolean).join(' · ')}
+            </span>
+          </div>
+        )}
 
         {lines}
 
@@ -742,6 +754,7 @@ function lgTrim(trailingTile: boolean, i: number, count: number) {
 
 export function EventsCarousel({
   events,
+  onlineEvents,
   location,
   seeAllHref,
   onlineSeeAllHref,
@@ -749,6 +762,8 @@ export function EventsCarousel({
   onBookNow,
   locationSlot,
   suggestedEvents,
+  nearbyKm,
+  wider,
 }: EventsCarouselProps) {
   const [pickedTab, setActiveTab] = useState('All')
 
@@ -832,7 +847,14 @@ export function EventsCarousel({
               <circle cx="15" cy="10" r="1" fill="currentColor" stroke="none" />
               <path strokeLinecap="round" d="M8.5 16c.9-1.2 2.1-1.8 3.5-1.8s2.6.6 3.5 1.8" />
             </svg>
-            <p className="text-body">No events in this category yet.</p>
+            <p className="text-body">
+              {offlineEvents.length === 0 && nearbyKm ? `No events within ${nearbyKm} km of ${location} yet.` : 'No events in this category yet.'}
+            </p>
+            {offlineEvents.length === 0 && wider && (
+              <Link href={wider.href} className="nf-hit text-body font-semibold underline underline-offset-4" style={{ color: GREEN }}>
+                Search within {wider.km} km
+              </Link>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-5">
@@ -846,7 +868,7 @@ export function EventsCarousel({
         )}
       </div>
 
-      <OnlineEventsRow events={events} seeAllHref={onlineSeeAllHref ?? seeAllHref} onBookNow={onBookNow} isLoading={isLoading} suggestedEvents={suggestedEvents} />
+      <OnlineEventsRow events={onlineEvents} seeAllHref={onlineSeeAllHref ?? seeAllHref} onBookNow={onBookNow} isLoading={isLoading} suggestedEvents={suggestedEvents} />
     </section>
   )
 }

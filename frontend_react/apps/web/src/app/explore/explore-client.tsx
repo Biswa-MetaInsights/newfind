@@ -21,6 +21,7 @@ import { inputCls } from "@/components/FormControls";
 // PARKED 2026-08-14 (MVP) — `toCommunityItem` dropped from this import.
 import { toCarouselEvent } from "@/lib/card-adapters";
 import { isoDate, addDays } from "@/lib/date-range";
+import { DISCOVERY_RADIUS_KM, MAX_RADIUS_KM, widerRadius } from "@/lib/discovery-query";
 import { PAGE_MAX_WIDTH } from "@/lib/layout";
 
 const GREEN = "var(--brand-green)";
@@ -38,9 +39,8 @@ const CATEGORIES = [
 // ever narrow the list to hybrid-only — which is not a thing anyone browses for.
 const EVENT_TYPES = ["All", "In-Person", "Online"];
 
-// International discovery includes events across borders within 200 km.
 const RADIUS_OPTIONS = [5, 10, 25, 50, 100, 200];
-const DEFAULT_RADIUS = 200;
+const DEFAULT_RADIUS = DISCOVERY_RADIUS_KM;
 
 // ─── Price range ─────────────────────────────────────────────────────────────
 // ⚠️ The amounts here are compared as BARE NUMBERS against `Event.price`,
@@ -304,7 +304,7 @@ export function ExploreContent() {
   // PARKED 2026-11-17 — the Explore map's toggle; see the import note at the top.
   // const [mapOpen, setMapOpen] = useState(false);
   const [sellingFast, setSellingFast] = useState(searchParams.get("selling_fast") === "true");
-  const [radius, setRadius] = useState(Math.min(200,Math.max(1,Number(searchParams.get("radius")) || DEFAULT_RADIUS)));
+  const [radius, setRadius] = useState(Math.min(MAX_RADIUS_KM,Math.max(1,Number(searchParams.get("radius")) || DEFAULT_RADIUS)));
   // Browse all uses the API's upcoming-events default with no date cutoff.
   // Only an explicit URL range or a chosen date chip narrows the dates.
   const [dateFrom, setDateFrom] = useState(() => searchParams.get("date_from") ?? "");
@@ -487,6 +487,7 @@ export function ExploreContent() {
   // lat/lng 0,0 and are queried by FORMAT, not by a geographic search — so the
   // control hides rather than sitting there doing nothing.
   const showRadius = showEventFilters && !online;
+  const wider = showRadius && !isLoading && !eventsError ? widerRadius(radius, items.length > 0) : null;
 
   // 3-up, not the 4-up used elsewhere in the app: the always-present sidebar
   // takes 300px + a 24px gap out of the row, which is almost exactly one card's
@@ -964,19 +965,21 @@ export function ExploreContent() {
 
         {/* Results — a single unified grid (events + communities mixed in "both" view) */}
         <div className="flex-1 min-w-0 w-full">
-        <div className="flex items-center gap-2 mb-6">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-6">
           <span className="text-meta font-semibold" style={{ color: "var(--brand-hint)" }}>
             {/* PARKED 2026-11-17 — the Explore map and its Show/Hide toggle (keeps city picking
                 simple). See the import note at the top for the restore.
             <div className="mb-5 space-y-4">{!online&&<button type="button" className="px-4 py-3 rounded-lg border-2 border-[var(--brand-control-border)] font-semibold" onClick={()=>setMapOpen(v=>!v)}>{mapOpen?'Hide map':'Show map'}</button>}{mapOpen&&!online&&<EventMap events={events??[]} center={city} radius={radius} onPick={setCity}/>}</div>
             */}
-                {isLoading ? "Searching…" : `${countLabel(items.length)} found`}
+                {isLoading ? "Searching…" : `${countLabel(items.length)} found${showRadius ? ` within ${radius} km of ${city.name}` : ""}`}
           </span>
           {q && (
             <span className="text-meta" style={{ color: "var(--brand-hint)" }}>
               for &ldquo;{q}&rdquo;
             </span>
           )}
+          {/* With no results the same button sits in the empty state instead. */}
+          {wider !== null && items.length > 0 && <Chip active={false} onClick={() => setRadius(wider)}>Search within {wider} km</Chip>}
         </div>
 
         {eventsError ? <p role="alert">Events could not be loaded. Check your filters and try again.</p> : isLoading ? (
@@ -998,6 +1001,7 @@ export function ExploreContent() {
                 ? "Try clearing some filters."
                 : online ? "Check back for new listings." : "Try another location."}
             </p>
+            {wider !== null && <Chip active={false} onClick={() => setRadius(wider)}>Search within {wider} km</Chip>}
             {activeFiltersCount > 0 && (
               <button
                 onClick={clearFilters}

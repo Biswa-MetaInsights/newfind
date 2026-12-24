@@ -1,3 +1,6 @@
+## 2026-12-24
+- City searches cover 25 km by default instead of 200 km, with a one-tap wider search; event cards name the city and country.
+
 ## 2026-12-22
 - Explore's empty state now names the searched distance and city, or says online events are not tied to a location.
 - Close the marketing-audit gaps in the web app: listings in the server HTML of home, Explore and event pages; city pages at `/events/<city>` with filters and RSS, French and Dutch Brussels pages; full sitemap, canonicals, Event/Organization/list structured data, noindex on private pages; a visible homepage headline; "At a glance" on event pages. Imported listings no longer read "Free" in link previews.

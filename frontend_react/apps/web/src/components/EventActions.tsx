@@ -41,6 +41,7 @@ export interface ActionItem {
   date: string
   time: string
   venue: string
+  place?: string
   price: string
   imageUrl: string
   badge?: string
@@ -575,6 +576,7 @@ export function EventWishlistButton({
             date: item.date,
             time: item.time,
             venue: item.venue,
+            place: item.place,
             price: item.price,
             imageUrl: item.imageUrl,
             badge: item.badge,
