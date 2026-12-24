@@ -16,6 +16,7 @@
 //  FOURTH hand-rolled dialog in the meantime.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { useT } from "@/lib/i18n";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 
@@ -35,6 +36,7 @@ export function ModalShell({
   footer?: React.ReactNode;
   width?: string;
 }) {
+  const tr = useT();
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -62,7 +64,7 @@ export function ModalShell({
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label={title}
+        aria-label={tr(title)}
         /* 90dvh, not 90vh: on a phone the URL bar makes 100vh taller than the
            visible screen, and a 90vh panel put its footer buttons under it. */
         className={`w-full ${width} rounded-lg overflow-hidden flex flex-col max-h-[90dvh]`}
@@ -71,11 +73,11 @@ export function ModalShell({
         {/* px-4 below sm: on a 320px phone the panel is 288px wide, and 48px of
             side padding left the form only 240px. */}
         <div className="flex items-center justify-between gap-3 px-4 lg:px-6 pt-5 pb-4 shrink-0">
-          <h2 className="text-body font-bold text-[var(--brand-text)]">{title}</h2>
+          <h2 className="text-body font-bold text-[var(--brand-text)]">{tr(title)}</h2>
           <button
             onClick={onClose}
             className="nf-hit w-9 h-9 shrink-0 rounded-full flex items-center justify-center hover:bg-[color-mix(in_srgb,var(--brand-green)_8%,transparent)] transition-colors"
-            aria-label="Close"
+            aria-label={tr("Close")}
           >
             <svg className="w-5 h-5 text-[var(--brand-hint)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />

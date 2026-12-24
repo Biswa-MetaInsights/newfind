@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { isDummyMode } from "@/lib/data-source";
 import { useEffect, useState, Suspense, type MouseEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -88,6 +89,7 @@ function tabsFor(isOrganiser: boolean): TabId[] {
 }
 
 function DashboardContent() {
+  const tr = useT();
   const router = useRouter();
   const searchParams = useSearchParams();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -137,7 +139,7 @@ function DashboardContent() {
 
       {/* ── Page header ── */}
       <div className={`pt-6 lg:pt-10 pb-0 ${GUTTERS}`}>
-        <h1 className="text-heading font-bold text-[var(--brand-text)]">My Dashboard</h1>
+        <h1 className="text-heading font-bold text-[var(--brand-text)]">{tr("My Dashboard")}</h1>
       </div>
 
       {/* ── Tabs ── */}
@@ -158,7 +160,7 @@ function DashboardContent() {
                 : "text-[var(--brand-hint)]"
             }`}
           >
-            {TAB_LABELS[tab]}
+            {tr(TAB_LABELS[tab])}
             {tab === "wishlist" && wishlistItems.length > 0 && (
               <span
                 // Classes so the badge can invert on the phone's green active segment.
@@ -179,7 +181,7 @@ function DashboardContent() {
       {/* ── Tab content ── */}
       <div className={`py-5 lg:py-8 ${GUTTERS}`}>
         {activeTab === "tickets" ? (
-          bookingQuery.isPending ? <p>Loading tickets…</p> : bookingQuery.isError ? <p role="alert">Tickets could not be loaded. Please refresh or sign in again.</p> : <TicketsTab tickets={tickets} />
+          bookingQuery.isPending ? <p>{tr("Loading tickets…")}</p> : bookingQuery.isError ? <p role="alert">{tr("Tickets could not be loaded. Please refresh or sign in again.")}</p> : <TicketsTab tickets={tickets} />
         ) : activeTab === "wishlist" ? (
           <WishlistTab items={wishlistItems} />
         ) : activeTab === "events" ? (
@@ -195,6 +197,7 @@ function DashboardContent() {
 // ── Wishlist tab ──────────────────────────────────────────────────────────────
 
 function WishlistTab({ items: allItems }: { items: WishlistItem[] }) {
+  const tr = useT();
   const router = useRouter();
   const removeItem = useWishlistStore((s) => s.removeItem);
 
@@ -215,13 +218,13 @@ function WishlistTab({ items: allItems }: { items: WishlistItem[] }) {
           <path strokeLinecap="round" strokeLinejoin="round"
             d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z" />
         </svg>
-        <p className="text-body text-[var(--brand-hint)]">Your wishlist is empty.</p>
+        <p className="text-body text-[var(--brand-hint)]">{tr("Your wishlist is empty.")}</p>
         <button
           onClick={() => router.push("/")}
           className="nf-btn px-6 py-3 rounded-lg text-[var(--brand-on-green)] text-meta font-semibold"
           style={{ backgroundColor: GREEN }}
         >
-          Explore Events
+          {tr("Explore Events")}
         </button>
       </div>
     );
@@ -244,6 +247,7 @@ function WishlistTab({ items: allItems }: { items: WishlistItem[] }) {
  * so a "View" button would say what the whole card already says.
  */
 function WishlistCard({ item, onRemove }: { item: WishlistItem; onRemove: () => void }) {
+  const tr = useT();
   const card: CarouselEvent = {
     id: item.id,
     title: item.title,
@@ -271,10 +275,10 @@ function WishlistCard({ item, onRemove }: { item: WishlistItem; onRemove: () => 
         // replaces and the price row does not grow by 4px on this one tab.
         <button
           onClick={(e) => stop(e, onRemove)}
-          aria-label={`Remove ${item.title} from wishlist`}
+          aria-label={tr("Remove {title} from wishlist", { title: item.title })}
           className={`${CARD_CTA} ${REMOVE_BUTTON} -my-0.5`}
         >
-          Remove
+          {tr("Remove")}
         </button>
       }
     />
@@ -292,6 +296,7 @@ function WishlistCard({ item, onRemove }: { item: WishlistItem; onRemove: () => 
  * card carries. Do not re-derive them — see the header of EventBadges.tsx.
  */
 function MyEventsTab({ organiserId }: { organiserId: string }) {
+  const tr = useT();
   const router = useRouter();
   const { data: events, isLoading } = useOrganiserEvents(organiserId);
 
@@ -307,13 +312,13 @@ function MyEventsTab({ organiserId }: { organiserId: string }) {
     return (
       <div className="flex flex-col items-center py-10 lg:py-16 gap-4">
         <CalendarEmptyIcon />
-        <p className="text-body text-[var(--brand-hint)]">You have not created any events yet.</p>
+        <p className="text-body text-[var(--brand-hint)]">{tr("You have not created any events yet.")}</p>
         <button
           onClick={() => router.push("/organizer/create")}
           className="nf-btn px-6 py-3 rounded-lg text-[var(--brand-on-green)] text-meta font-semibold"
           style={{ backgroundColor: GREEN }}
         >
-          Create your first event
+          {tr("Create your first event")}
         </button>
       </div>
     );
@@ -331,14 +336,14 @@ function MyEventsTab({ organiserId }: { organiserId: string }) {
           <EventCardItem
             key={ev.id}
             event={toCarouselEvent(ev)}
-            lines={note && <p className="text-body font-semibold" style={{ color: GREEN }}>{note}</p>}
+            lines={note && <p className="text-body font-semibold" style={{ color: GREEN }}>{tr(note)}</p>}
             action={
               <button
                 onClick={(e) => stop(e, () => router.push("/organizer/events"))}
-                aria-label={`Manage ${ev.title}`}
+                aria-label={tr("Manage {title}", { title: ev.title })}
                 className={`${CARD_CTA} ${CTA_FILL}`}
               >
-                Manage
+                {tr("Manage")}
               </button>
             }
           />
@@ -351,19 +356,20 @@ function MyEventsTab({ organiserId }: { organiserId: string }) {
 // ── Tickets tab ───────────────────────────────────────────────────────────────
 
 function TicketsTab({ tickets }: { tickets: StoredTicket[] }) {
+  const tr = useT();
   const router = useRouter();
 
   if (tickets.length === 0) {
     return (
       <div className="flex flex-col items-center py-10 lg:py-16 gap-4">
         <TicketIcon />
-        <p className="text-body text-[var(--brand-hint)]">No tickets found.</p>
+        <p className="text-body text-[var(--brand-hint)]">{tr("No tickets found.")}</p>
         <button
           onClick={() => router.push("/")}
           className="nf-btn px-6 py-3 rounded-lg text-[var(--brand-on-green)] text-meta font-semibold"
           style={{ backgroundColor: GREEN }}
         >
-          Browse Events
+          {tr("Browse Events")}
         </button>
       </div>
     );
@@ -391,6 +397,7 @@ const INTEREST_TAG_ORDER: BadgeType[] = ["this-week", "selling-fast", "free", "t
  * the button is Join Chat: the card itself already opens the event.
  */
 function TicketCard({ ticket }: { ticket: StoredTicket }) {
+  const tr = useT();
   const router = useRouter();
   const isFree = ticket.price_paid === 0;
   const qr = useQuery({queryKey: ['ticket-qr', ticket.id], queryFn: async () => privateImage('/api/ticket/qr/' + ticket.id), enabled: !isDummyMode && !ticket.eventUnavailable});
@@ -399,16 +406,16 @@ function TicketCard({ ticket }: { ticket: StoredTicket }) {
   if (ticket.eventUnavailable) {
     return (
       <article className="rounded-xl border border-[var(--brand-border)] p-4 lg:p-5">
-        <h3 className="font-semibold">Event unavailable</h3>
-        <p className="mt-2">Ticket #{number}</p>
-        <p className="mt-2">Your ticket is still on record. Event details are currently unavailable.</p>
+        <h3 className="font-semibold">{tr("Event unavailable")}</h3>
+        <p className="mt-2">{tr("Ticket #{number}", { number })}</p>
+        <p className="mt-2">{tr("Your ticket is still on record. Event details are currently unavailable.")}</p>
       </article>
     );
   }
   const card: CarouselEvent = {
     id: ticket.event_id,
     title: ticket.event_title,
-    ...cardDateTime(ticket.start_date, ticket.timezone),
+    ...cardDateTime(ticket.start_date, ticket.timezone, tr.locale("en-IN")),
     venue: ticket.venue ?? "",
     place: ticket.place,
     price: isFree ? "Free" : formatPrice(ticket.price_paid, ticket.currency, { decimals: true }),
@@ -426,13 +433,13 @@ function TicketCard({ ticket }: { ticket: StoredTicket }) {
       <button
         type="button"
         onClick={() => setQrOpen(true)}
-        aria-label={`Show QR code for ticket ${number}`}
+        aria-label={tr("Show QR code for ticket {number}", { number })}
         className="shrink-0 w-[72px] h-[72px] rounded-lg overflow-hidden flex items-center justify-center bg-[color-mix(in_srgb,var(--brand-green)_8%,transparent)]"
       >
         {/* An external QR render — `next/image` would need the host in
             `remotePatterns` for a picture that is never cached or resized. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={qrSrc} alt={`QR code for ticket ${number}`} className="w-full h-full object-contain" />
+        <img src={qrSrc} alt={tr("QR code for ticket {number}", { number })} className="w-full h-full object-contain" />
       </button>
       <div className="min-w-0 flex-1 flex flex-col gap-0.5">
         <Link
@@ -442,19 +449,19 @@ function TicketCard({ ticket }: { ticket: StoredTicket }) {
           {card.title}
         </Link>
         <p className="text-meta text-[var(--brand-hint)] truncate">{whenWhere}</p>
-        <p className="text-meta font-semibold" style={{ color: GREEN }}>✓ Confirmed · #{number}</p>
+        <p className="text-meta font-semibold" style={{ color: GREEN }}>{tr("✓ Confirmed · #{number}", { number })}</p>
         <button
           onClick={() => router.push(`/chat/${ticket.event_id}?name=${encodeURIComponent(ticket.event_title)}`)}
-          aria-label={`Join the chat for ${ticket.event_title}`}
+          aria-label={tr("Join the chat for {event_title}", { event_title: ticket.event_title })}
           className={`${CARD_CTA} ${CTA_FILL} self-start mt-1`}
         >
-          Join Chat
+          {tr("Join Chat")}
         </button>
       </div>
-      <ModalShell open={qrOpen} title={`Ticket #${number}`} onClose={() => setQrOpen(false)}>
+      <ModalShell open={qrOpen} title={tr("Ticket #{number}", { number })} onClose={() => setQrOpen(false)}>
         <div className="flex justify-center pb-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={qrSrc} alt={`QR code for ticket ${number}`} className="w-64 h-64 max-w-full rounded-lg" />
+          <img src={qrSrc} alt={tr("QR code for ticket {number}", { number })} className="w-64 h-64 max-w-full rounded-lg" />
         </div>
       </ModalShell>
     </article>
@@ -475,14 +482,14 @@ function TicketCard({ ticket }: { ticket: StoredTicket }) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={isDummyMode ? qrUrl(ticket.qr_hash) : qr.data || undefined}
-            alt={`QR code for ticket ${number}`}
+            alt={tr("QR code for ticket {number}", { number })}
             className="h-[82%] w-auto rounded-lg"
           />
         </div>
       }
       lines={
         <>
-          <p className="text-body font-semibold" style={{ color: GREEN }}>✓ Confirmed · #{number}</p>
+          <p className="text-body font-semibold" style={{ color: GREEN }}>{tr("✓ Confirmed · #{number}", { number })}</p>
           {/* PARKED 2026-12-01: display-only "General Admission" placeholder, no ticket-type data.
           <p className="text-body line-clamp-1" style={{ color: "var(--brand-text)" }}>{ticket.seat_info}</p> */}
         </>
@@ -490,10 +497,10 @@ function TicketCard({ ticket }: { ticket: StoredTicket }) {
       action={(
         <button
           onClick={(e) => stop(e, () => router.push(`/chat/${ticket.event_id}?name=${encodeURIComponent(ticket.event_title)}`))}
-          aria-label={`Join the chat for ${ticket.event_title}`}
+          aria-label={tr("Join the chat for {event_title}", { event_title: ticket.event_title })}
           className={`${CARD_CTA} ${CTA_FILL}`}
         >
-          Join Chat
+          {tr("Join Chat")}
         </button>
       )}
     />
@@ -515,6 +522,7 @@ function TicketCard({ ticket }: { ticket: StoredTicket }) {
  * up on `useProfileStore`.
  */
 function ProfileTab({ name, email, interests }: { name: string; email: string; interests: string[] }) {
+  const tr = useT();
   const avatars = useProfileStore((s) => s.avatars);
   const setAvatar = useProfileStore((s) => s.setAvatar);
   const [picking, setPicking] = useState(false);
@@ -550,7 +558,7 @@ function ProfileTab({ name, email, interests }: { name: string; email: string; i
           <button
             type="button"
             onClick={() => setPicking(true)}
-            aria-label={avatar ? "Change your profile picture" : "Add a profile picture"}
+            aria-label={avatar ? tr("Change your profile picture") : tr("Add a profile picture")}
             className={`nf-hit absolute -bottom-1 -right-1 w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center
               border-2 border-[var(--brand-bg)] transition-transform hover:scale-110 ${CTA_FILL}`}
           >
@@ -580,9 +588,9 @@ function ProfileTab({ name, email, interests }: { name: string; email: string; i
 
       <div className="h-px bg-[var(--brand-border)] mb-5 lg:mb-8" />
 
-      <h3 className="text-subhead font-bold text-[var(--brand-text)] mb-2">My Networking Interests</h3>
+      <h3 className="text-subhead font-bold text-[var(--brand-text)] mb-2">{tr("My Networking Interests")}</h3>
       <p className="text-[var(--brand-hint)] mb-5 lg:mb-8">
-        These interests power our AI Agent to match you with suitable event discovery and networking sessions.
+        {tr("These interests power our AI Agent to match you with suitable event discovery and networking sessions.")}
       </p>
 
       <div className="flex flex-wrap gap-3 mb-8 lg:mb-12 sm:justify-center">
@@ -593,7 +601,7 @@ function ProfileTab({ name, email, interests }: { name: string; email: string; i
             <span key={interest}
               className={`${TAG_SHAPE} gap-1.5 font-bold leading-5 px-2.5 py-1.5 text-small`}
               style={{ backgroundColor: cfg.bg, color: cfg.text }}>
-              {interest}
+              {tr(interest)}
             </span>
           );
         })}
@@ -609,7 +617,7 @@ function ProfileTab({ name, email, interests }: { name: string; email: string; i
         className="nf-btn px-10 py-4 rounded-lg text-[var(--brand-on-green)] font-bold"
         style={{ backgroundColor: GREEN }}
       >
-        Update Profile
+        {tr("Update Profile")}
       </button>
     </div>
   );

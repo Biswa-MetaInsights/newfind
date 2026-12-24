@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n";
 import { eventTimeUtc, localEventTime } from "@/lib/event-time";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -88,13 +89,14 @@ const num = (v: unknown): number | null => (typeof v === "number" ? v : null);
  *  list — an unlabelled run of nine fields is where an organiser edits the
  *  wrong one. */
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  const tr = useT();
   return (
     <section className="space-y-4">
       <h3
         className="text-meta font-bold pb-2"
         style={{ color: "var(--brand-text)", borderBottom: "1px solid var(--brand-border)" }}
       >
-        {title}
+        {tr(title)}
       </h3>
       {children}
     </section>
@@ -111,8 +113,9 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
  * rows still line up with the editable ones beside them.
  */
 function ReadOnly({ label, value, why }: { label: string; value: string; why: string }) {
+  const tr = useT();
   return (
-    <FormField label={label} hint="cannot be changed">
+    <FormField label={label} hint={tr("cannot be changed")}>
       <div
         className="w-full px-4 py-3 rounded-lg text-meta font-medium"
         style={{
@@ -153,6 +156,7 @@ export function EditEventModal({
    */
   focusField?: "description";
 }) {
+  const tr = useT();
   const queryClient = useQueryClient();
   const loc = event.location ?? {};
   const sold = event.tickets_sold ?? 0;
@@ -340,7 +344,7 @@ export function EditEventModal({
       queryClient.invalidateQueries({ queryKey: ["organizer-events"] });
       onClose();
     },
-    onError: () => setError("Could not save your changes. Please try again."),
+    onError: () => setError(tr("Could not save your changes. Please try again.")),
   });
 
   function validate(): boolean {
@@ -386,7 +390,7 @@ export function EditEventModal({
   return (
     <ModalShell
       open={open}
-      title="Edit event details"
+      title={tr("Edit event details")}
       onClose={onClose}
       width="max-w-2xl"
       footer={
@@ -397,7 +401,7 @@ export function EditEventModal({
             className="nf-btn-sm flex-1 py-3 rounded-lg text-small font-bold transition-colors"
             style={{ border: "2px solid var(--brand-control-border)", color: "var(--brand-text)" }}
           >
-            Discard
+            {tr("Discard")}
           </button>
           <button
             type="button"
@@ -406,15 +410,15 @@ export function EditEventModal({
             className="nf-btn flex-[2] py-3 rounded-lg text-small font-bold text-[var(--brand-on-green)] transition-colors disabled:opacity-60"
             style={{ backgroundColor: "var(--brand-green)" }}
           >
-            {save.isPending ? "Saving…" : "Save changes"}
+            {save.isPending ? tr("Saving…") : tr("Save changes")}
           </button>
         </div>
       }
     >
       <div className="space-y-7">
-        <Group title="About">
+        <Group title={tr("About")}>
           <ReadOnly
-            label="Event Title"
+            label={tr("Event Title")}
             value={event.title}
             why="The title is printed on every ticket already issued and baked into the share image and any calendar entry an attendee saved. To run this under a different name, duplicate the event instead."
           />
@@ -423,23 +427,23 @@ export function EditEventModal({
               order as `/organizer/create`'s Event Basics. Tablet: a flex row
               with a wide gap, each label hugging its own select. */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-6 sm:max-lg:flex sm:max-lg:gap-x-12">
-            <FormField label="Category" side="touch">
+            <FormField label={tr("Category")} side="touch">
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 className={`${inputCls(false)} max-lg:w-44`}
               >
-                {categoryOptions.map((c) => <option key={c} value={c}>{c}</option>)}
+                {categoryOptions.map((c) => <option key={c} value={c}>{tr(c)}</option>)}
               </select>
             </FormField>
 
-            <FormField label="Language" side="touch">
+            <FormField label={tr("Language")} side="touch">
               <select
                 value={language}
                 onChange={(e) => setLanguage(e.target.value)}
                 className={`${inputCls(false)} max-lg:w-44`}
               >
-                {languageOptions.map((l) => <option key={l} value={l}>{l}</option>)}
+                {languageOptions.map((l) => <option key={l} value={l}>{tr(l)}</option>)}
               </select>
             </FormField>
           </div>
@@ -447,28 +451,28 @@ export function EditEventModal({
           {/* ⚠️ The same segmented control as the create form, and it drives the
               "Where" group below — see `needsVenue` / `needsLink`. Changing it
               also trips the postponement notice. */}
-          <FormField label="Event Type">
+          <FormField label={tr("Event Type")}>
             <SegmentedControl
               options={EVENT_TYPES}
               value={eventType}
               onChange={setEventType}
-              ariaLabel="Event Type"
+              ariaLabel={tr("Event Type")}
               fill
             />
           </FormField>
 
-          <FormField label={`About this event (${description.length}/${descMax})`} error={fieldErrors.description}>
+          <FormField label={tr("About this event ({n}/{descMax})", { n: description.length, descMax })} error={fieldErrors.description}>
             <textarea
               ref={descriptionRef}
               value={description}
               onChange={(e) => setDescription(e.target.value.slice(0, descMax))}
               rows={5}
-              placeholder="What is this event about? What will attendees learn or experience?"
+              placeholder={tr("What is this event about? What will attendees learn or experience?")}
               className={inputCls(!!fieldErrors.description)}
             />
           </FormField>
 
-          <FormField label="Target Audience" hint="Select all that apply">
+          <FormField label={tr("Target Audience")} hint={tr("Select all that apply")}>
             <div className="flex flex-wrap gap-1.5 sm:gap-2">
               {audienceOptions.map((a) => (
                 <AudienceChip
@@ -481,17 +485,17 @@ export function EditEventModal({
             </div>
           </FormField>
 
-          <FormField label="Tags / Keywords" hint="Comma-separated, helps with search">
+          <FormField label={tr("Tags / Keywords")} hint={tr("Comma-separated, helps with search")}>
             <input
               type="text"
               value={tags}
               onChange={(e) => setTags(e.target.value)}
-              placeholder="e.g., AI, machine learning, startups"
+              placeholder={tr("e.g., AI, machine learning, startups")}
               className={inputCls(false)}
             />
           </FormField>
 
-          <FormField label="Event Website" hint="Optional" error={fieldErrors.eventWebsite}>
+          <FormField label={tr("Event Website")} hint={tr("Optional")} error={fieldErrors.eventWebsite}>
             <input
               type="url"
               value={eventWebsite}
@@ -502,9 +506,9 @@ export function EditEventModal({
           </FormField>
         </Group>
 
-        <Group title="When">
+        <Group title={tr("When")}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-6">
-            <FormField label="Start Date & Time" error={fieldErrors.startDate}>
+            <FormField label={tr("Start Date & Time")} error={fieldErrors.startDate}>
               <DateTimeInput
                 type="datetime-local"
                 value={startDate}
@@ -512,7 +516,7 @@ export function EditEventModal({
                 hasError={!!fieldErrors.startDate}
               />
             </FormField>
-            <FormField label="End Date & Time" error={fieldErrors.endDate}>
+            <FormField label={tr("End Date & Time")} error={fieldErrors.endDate}>
               <DateTimeInput
                 type="datetime-local"
                 value={endDate}
@@ -525,10 +529,10 @@ export function EditEventModal({
         </Group>
 
         {(needsVenue || needsLink) && (
-          <Group title="Where">
+          <Group title={tr("Where")}>
             {needsVenue && (
               <>
-                <FormField label="City">
+                <FormField label={tr("City")}>
                   <select
                     value={city.name}
                     onChange={(e) => setCity(cityOptions.find((c) => c.name === e.target.value) ?? cityOptions[0])}
@@ -536,18 +540,18 @@ export function EditEventModal({
                   >
                     {cityOptions.map((c) => (
                       <option key={c.name} value={c.name}>
-                        {c.country ? `${c.name}, ${c.country}` : c.name}
+                        {c.country ? `${tr(c.name)}, ${c.country}` : tr(c.name)}
                       </option>
                     ))}
                   </select>
                 </FormField>
 
-                <FormField label="Venue Address" error={fieldErrors.address}>
+                <FormField label={tr("Venue Address")} error={fieldErrors.address}>
                   <input
                     type="text"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
-                    placeholder="e.g., Tour & Taxis, Avenue du Port 86C, Brussels"
+                    placeholder={tr("e.g., Tour & Taxis, Avenue du Port 86C, Brussels")}
                     className={inputCls(!!fieldErrors.address)}
                   />
                 </FormField>
@@ -555,7 +559,7 @@ export function EditEventModal({
             )}
 
             {needsLink && (
-              <FormField label="Online Event Link" error={fieldErrors.onlineUrl}>
+              <FormField label={tr("Online Event Link")} error={fieldErrors.onlineUrl}>
                 <input
                   type="url"
                   value={onlineUrl}
@@ -572,26 +576,25 @@ export function EditEventModal({
             header before rewording it. */}
         {postponing && (
           <Notice>
-            <b>This counts as postponing the event.</b> Ticket holders booked the old details and
-            will receive an in-app notification. Email delivery depends on the configured email service.
+            <b>{tr("This counts as postponing the event.")}</b> {tr("Ticket holders booked the old details and will receive an in-app notification. Email delivery depends on the configured email service.")}
           </Notice>
         )}
 
-        <Group title="Tickets">
+        <Group title={tr("Tickets")}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-6">
             {/* ⚠️ ONE read-only row for BOTH price and currency — they are one
                 decision, taken once on the create form. `formatPrice` renders
                 the code alongside the symbol so it is unambiguous which
                 currency is locked in. */}
             <ReadOnly
-              label="Ticket price"
-              value={`${formatPrice(priceNum, event.currency)} ${event.currency ?? "INR"}`}
+              label={tr("Ticket price")}
+              value={`${tr(formatPrice(priceNum, event.currency))} ${event.currency ?? "INR"}`}
               why="Every ticket, receipt and earnings total is written in it, so it is fixed once the event is created."
             />
 
             <FormField
-              label="Allowed number of participants"
-              hint={sold > 0 ? `${sold} sold` : undefined}
+              label={tr("Allowed number of participants")}
+              hint={sold > 0 ? tr("{sold} sold", { sold }) : undefined}
               error={fieldErrors.capacity}
             >
               <input
@@ -611,8 +614,8 @@ export function EditEventModal({
               "Early bird" costs nobody anything. */}
           {priceNum > 0 && (
             <FormField
-              label="Offer name"
-              hint={extrasOff ? "needs the backend" : "shown above the price"}
+              label={tr("Offer name")}
+              hint={extrasOff ? tr("needs the backend") : tr("shown above the price")}
             >
               <input
                 type="text"
@@ -620,7 +623,7 @@ export function EditEventModal({
                 disabled={extrasOff}
                 title={extrasOff ? EXTRAS_HINT : undefined}
                 onChange={(e) => setOfferName(e.target.value.slice(0, 40))}
-                placeholder="e.g., Early bird"
+                placeholder={tr("e.g., Early bird")}
                 className={`${inputCls(false)} ${extrasOff ? "opacity-60 cursor-not-allowed" : ""}`}
               />
             </FormField>
@@ -635,14 +638,12 @@ export function EditEventModal({
             {cutsBelowSold ? (
               <>
                 <b>
-                  {capacityNum} {capacityNum === 1 ? "place" : "places"} on an event that has sold{" "}
-                  {sold}.
-                </b>{" "}
-                The extra tickets stay valid and nobody is told — contact them yourself.
+                  {tr(capacityNum === 1 ? "{n} place on an event that has sold {sold}." : "{n} places on an event that has sold {sold}.", { n: capacityNum, sold })}
+                </b>{" "}{tr("The extra tickets stay valid and nobody is told — contact them yourself.")}
               </>
             ) : (
               <>
-                <b>Changing the capacity tells nobody.</b> It only changes the places left on sale.
+                <b>{tr("Changing the capacity tells nobody.")}</b> {tr("It only changes the places left on sale.")}
               </>
             )}
           </Notice>
@@ -652,19 +653,19 @@ export function EditEventModal({
             pasted link all live in `CoverImageField`. An organiser who can
             upload a picture when they create the event and only paste a link
             when they edit it has lost the feature, not just the button. */}
-        <Group title="Cover image">
+        <Group title={tr("Cover image")}>
           <CoverImageField
             value={imageUrl}
             onChange={setImageUrl}
             error={fieldErrors.imageUrl}
             disabled={extrasOff}
             disabledTitle={EXTRAS_HINT}
-            note="It replaces the photo at the top of this page and the one on the event cards."
+            note={tr("It replaces the photo at the top of this page and the one on the event cards.")}
           />
         </Group>
 
         {error && (
-          <p className="text-meta px-4 py-3 rounded-lg bg-red-50 text-red-600 border border-red-200">{error}</p>
+          <p className="text-meta px-4 py-3 rounded-lg bg-red-50 text-red-600 border border-red-200">{tr(error)}</p>
         )}
       </div>
     </ModalShell>

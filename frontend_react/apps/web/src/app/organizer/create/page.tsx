@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { eventTimeUtc } from "@/lib/event-time";
 import { LocationSelector } from "@/components/LocationSelector";
 import { useState, useEffect, useRef } from "react";
@@ -170,6 +171,7 @@ function DurationInput({
   onMinutes: (v: string) => void;
   hasError?: boolean;
 }) {
+  const tr = useT();
   const hoursRef = useRef<HTMLInputElement>(null);
   const minutesRef = useRef<HTMLInputElement>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -203,12 +205,12 @@ function DurationInput({
   return (
     <div className="relative" ref={root}>
       <div className="flex items-center gap-2 sm:hidden">
-        <select aria-label="Duration in hours" value={hours === "0" ? "" : hours} onChange={(e) => onHours(e.target.value)} className={selectCls}>
+        <select aria-label={tr("Duration in hours")} value={hours === "0" ? "" : hours} onChange={(e) => onHours(e.target.value)} className={selectCls}>
           <option value="">0</option>
           {hourOptions.map((h) => <option key={h} value={h}>{h}</option>)}
         </select>
         <span aria-hidden="true" style={{ color: "var(--brand-hint)" }}>h</span>
-        <select aria-label="Duration in minutes" value={selectedMinutes} onChange={(e) => onMinutes(e.target.value)} className={`${selectCls} ml-1`}>
+        <select aria-label={tr("Duration in minutes")} value={selectedMinutes} onChange={(e) => onMinutes(e.target.value)} className={`${selectCls} ml-1`}>
           <option value="">00</option>
           {minuteOptions.map((m) => <option key={m} value={m}>{m}</option>)}
         </select>
@@ -238,7 +240,7 @@ function DurationInput({
           ref={hoursRef}
           type="text"
           inputMode="numeric"
-          aria-label="Duration in hours"
+          aria-label={tr("Duration in hours")}
           value={hours}
           onChange={(e) => {
             onHours(clampSegment(e.target.value, MAX_DURATION_HOURS));
@@ -255,7 +257,7 @@ function DurationInput({
           ref={minutesRef}
           type="text"
           inputMode="numeric"
-          aria-label="Duration in minutes"
+          aria-label={tr("Duration in minutes")}
           value={minutes}
           onChange={(e) => onMinutes(clampSegment(e.target.value, 59))}
           // Pad on the way out, not on the way in: "0" is what a half-typed
@@ -322,15 +324,16 @@ function OpenDialogButton({
   disabled?: boolean;
   title?: string;
 }) {
+  const tr = useT();
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      title={title}
+      title={title && tr(title)}
       className={`nf-btn-sm w-full py-3 rounded-lg text-small font-bold ${OUTLINE_BUTTON}`}
     >
-      {label}
+      {tr(label)}
     </button>
   );
 }
@@ -346,6 +349,7 @@ function subFromToken(token: string | null): string {
 }
 
 export default function CreateEventPage() {
+  const tr = useT();
   const router = useRouter();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const hasHydrated = useAuthStore((s) => s._hasHydrated);
@@ -638,7 +642,7 @@ export default function CreateEventPage() {
       // 403 = the publish gate for an organiser still awaiting verification;
       // the API's message tells them to save a draft instead.
       const detail = isAxiosError(cause) && cause.response?.status === 403 ? cause.response.data?.detail : undefined;
-      setError(typeof detail === "string" ? detail : "Failed to save event. Please check all fields and try again.");
+      setError(typeof detail === "string" ? detail : tr("Failed to save event. Please check all fields and try again."));
     } finally {
       setIsSubmitting(false);
     }
@@ -674,7 +678,7 @@ export default function CreateEventPage() {
             already walks there under the bypass, but it reads as a back button,
             so it is not a door anyone can SPOT. Renders nothing unless the dev
             bypass is on; see frontend_testing/. */}
-        <BypassStrip href="/organizer/onboarding" label="← Set up your organisation" />
+        <BypassStrip href="/organizer/onboarding" label={tr("← Set up your organisation")} />
 
         {/* Header */}
         <div className="flex items-center gap-4 mb-6">
@@ -697,12 +701,12 @@ export default function CreateEventPage() {
           </button>
           */}
           <div className="min-w-0">
-            <h1 className="text-heading font-bold" style={{ color: "var(--brand-text)" }}>Create New Event</h1>
+            <h1 className="text-heading font-bold" style={{ color: "var(--brand-text)" }}>{tr("Create New Event")}</h1>
             {/* No legend about the marking any more: the fields say "(required)"
                 in words, and a key at the top of a page only ever existed to
                 translate a symbol. */}
             <p className="text-body" style={{ color: "var(--brand-hint)" }}>
-              Fill in the details below to publish or save as draft.
+              {tr("Fill in the details below to publish or save as draft.")}
             </p>
           </div>
         </div>
@@ -735,7 +739,7 @@ export default function CreateEventPage() {
         <form onSubmit={(e) => handleSubmit(e, submitMode)} className="space-y-6">
 
           {/* ── Event Basics ── */}
-          <Section title="Event Basics">
+          <Section title={tr("Event Basics")}>
             {/* ⚠️ LEFT-PACKED FROM `lg`, NOT A COLUMN GRID (Gautham,
                 2026-09-09). Every field is as wide as its own `width` says and
                 they queue up from the left, wrapping when the next one does not
@@ -768,12 +772,12 @@ export default function CreateEventPage() {
                   segments needs ~220px of track before the words touch the
                   edges — three 66.5px labels plus the switch's own 20px of
                   chrome (a 2px border, 4px of inset and two 4px gaps). */}
-              <FormField label="Event Title" required inline stack width="md" error={fieldErrors.title}>
+              <FormField label={tr("Event Title")} required inline stack width="md" error={fieldErrors.title}>
                 <input
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g., NewFind AI Summit 2026"
+                  placeholder={tr("e.g., NewFind AI Summit 2026")}
                   className={inputCls(!!fieldErrors.title)}
                 />
               </FormField>
@@ -788,15 +792,15 @@ export default function CreateEventPage() {
                   branch in `validate()` the same day.** Duration was on this
                   list until it stopped being a menu; a clock can be cleared, so
                   it has a branch now. */}
-              <FormField label="Category" required inline stack width="xs">
+              <FormField label={tr("Category")} required inline stack width="xs">
                 <select value={category} onChange={(e) => setCategory(e.target.value)} className={inputCls(false)}>
-                  {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                  {CATEGORIES.map((c) => <option key={c} value={c}>{tr(c)}</option>)}
                 </select>
               </FormField>
 
-              <FormField label="Language" required inline stack width="xxs">
+              <FormField label={tr("Language")} required inline stack width="xxs">
                 <select value={language} onChange={(e) => setLanguage(e.target.value)} className={inputCls(false)}>
-                  {LANGUAGES.map((l) => <option key={l} value={l}>{l}</option>)}
+                  {LANGUAGES.map((l) => <option key={l} value={l}>{tr(l)}</option>)}
                 </select>
               </FormField>
 
@@ -836,12 +840,12 @@ export default function CreateEventPage() {
 
                   `fill` gives the three segments equal widths, which is what
                   keeps a 240px field honest — see the width note above. */}
-              <FormField label="Event Type" required inline stack width="sm">
+              <FormField label={tr("Event Type")} required inline stack width="sm">
                 <SegmentedControl
                   options={EVENT_TYPES}
                   value={eventType}
                   onChange={setEventType}
-                  ariaLabel="Event Type"
+                  ariaLabel={tr("Event Type")}
                   fill
                 />
               </FormField>
@@ -870,7 +874,7 @@ export default function CreateEventPage() {
                   keeps `md` because it is the longest thing typed here; this is
                   not. */}
               <FormField
-                label="Organisation Name"
+                label={tr("Organisation Name")}
                 required
                 inline
                 stack
@@ -881,22 +885,22 @@ export default function CreateEventPage() {
                   type="text"
                   value={organizationName}
                   onChange={(e) => setOrganizationName(e.target.value)}
-                  placeholder="e.g., NewFind Collective"
+                  placeholder={tr("e.g., NewFind Collective")}
                   className={inputCls(!!fieldErrors.organizationName)}
                 />
               </FormField>
 
-              <FormField label="Tags / Keywords" optional hint="comma-separated" inline stack width="sm">
+              <FormField label={tr("Tags / Keywords")} optional hint="comma-separated" inline stack width="sm">
                 <input
                   type="text"
                   value={tags}
                   onChange={(e) => setTags(e.target.value)}
-                  placeholder="e.g., AI, machine learning"
+                  placeholder={tr("e.g., AI, machine learning")}
                   className={inputCls(false)}
                 />
               </FormField>
 
-              <FormField label="Event Website" optional inline stack width="sm" error={fieldErrors.eventWebsite}>
+              <FormField label={tr("Event Website")} optional inline stack width="sm" error={fieldErrors.eventWebsite}>
                 <input
                   type="url"
                   value={eventWebsite}
@@ -918,7 +922,7 @@ export default function CreateEventPage() {
                   each time the count gains a digit. */}
               <div className="sm:col-span-2 lg:w-full">
                 <FormField
-                  label="Description"
+                  label={tr("Description")}
                   hint={`${description.length}/${descMax}`}
                   hintBelow
                   required
@@ -929,7 +933,7 @@ export default function CreateEventPage() {
                   <textarea
                     value={description}
                     onChange={(e) => setDescription(e.target.value.slice(0, descMax))}
-                    placeholder="What is this event about? What will attendees learn or experience?"
+                    placeholder={tr("What is this event about? What will attendees learn or experience?")}
                     rows={3}
                     className={inputCls(!!fieldErrors.description)}
                   />
@@ -944,7 +948,7 @@ export default function CreateEventPage() {
                   "Target Audience" and the first chip. Stacked, the block hugs
                   the wider of the two lines and the chips start beside it. */}
               <div className="sm:col-span-2 lg:w-full">
-                <FormField label="Target Audience" optional hint="select all that apply" inline stack>
+                <FormField label={tr("Target Audience")} optional hint={tr("select all that apply")} inline stack>
                   <div className="flex flex-wrap gap-1.5 sm:gap-2">
                     {TARGET_AUDIENCES.map((a) => (
                       <AudienceChip
@@ -961,7 +965,7 @@ export default function CreateEventPage() {
           </Section>
 
           {/* ── Time & Location ── */}
-          <Section title="Time & Location">
+          <Section title={tr("Time & Location")}>
             {/* ⚠️ THE ORDER IS CHOSEN SO EVERY FORMAT PACKS (Gautham,
                 2026-09-09). Where · When · Link means: Hybrid fills both lines,
                 Online drops the whole first line and opens on the date, and
@@ -997,17 +1001,17 @@ export default function CreateEventPage() {
                       rest of the line: a venue line is a building, a street, a
                       number and a city, and it is the only field on the page
                       with no natural length. */}
-                  <FormField label="Venue Address" required inline error={fieldErrors.address}>
+                  <FormField label={tr("Venue Address")} required inline error={fieldErrors.address}>
                     <input
                       type="text"
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
-                      placeholder="e.g., Tour & Taxis, Avenue du Port 86C, Brussels"
+                      placeholder={tr("e.g., Tour & Taxis, Avenue du Port 86C, Brussels")}
                       className={inputCls(!!fieldErrors.address)}
                     />
                   </FormField>
 
-                  <FormField label="City" required inline width="sm">
+                  <FormField label={tr("City")} required inline width="sm">
                     <LocationSelector value={city} onChange={next=>{setCity(next);if(next.timezone)setEventTimezone(next.timezone);}}/>
                   </FormField>
                 </div>
@@ -1018,11 +1022,11 @@ export default function CreateEventPage() {
                   behind a single caret, so an organiser correcting only the hour
                   has to tab through the date to reach it. Split, each control is
                   the size of the thing it holds and either can be fixed alone. */}
-              <FormField label="Event time zone" required inline><input value={eventTimezone} onChange={e=>setEventTimezone(e.target.value)} placeholder="Europe/Brussels" list="event-timezones" className={inputCls(false)}/><datalist id="event-timezones">{['UTC','Europe/Brussels','Europe/London','Europe/Paris','Europe/Berlin','Europe/Amsterdam','Europe/Luxembourg','Asia/Kolkata','America/New_York','America/Los_Angeles','Asia/Tokyo','Australia/Sydney'].map(z=><option key={z} value={z}/>)}</datalist></FormField>
+              <FormField label={tr("Event time zone")} required inline><input value={eventTimezone} onChange={e=>setEventTimezone(e.target.value)} placeholder={tr("Europe/Brussels")} list="event-timezones" className={inputCls(false)}/><datalist id="event-timezones">{['UTC','Europe/Brussels','Europe/London','Europe/Paris','Europe/Berlin','Europe/Amsterdam','Europe/Luxembourg','Asia/Kolkata','America/New_York','America/Los_Angeles','Asia/Tokyo','Australia/Sydney'].map(z=><option key={z} value={z}/>)}</datalist></FormField>
               {/* PARKED 2026-11-17 (Gautham): Visibility field.
               <FormField label="Visibility" inline><select value={visibility} onChange={e=>setVisibility(e.target.value as typeof visibility)} className={inputCls(false)}><option value="public">Public — discoverable</option><option value="unlisted">Unlisted — accessible by link</option><option value="private">Private — organiser access only</option></select></FormField>
               */}
-              <FormField label="Start Date" required inline width="xs" error={fieldErrors.startDay}>
+              <FormField label={tr("Start Date")} required inline width="xs" error={fieldErrors.startDay}>
                 <DateTimeInput
                   type="date"
                   value={startDay}
@@ -1031,7 +1035,7 @@ export default function CreateEventPage() {
                 />
               </FormField>
 
-              <FormField label="Start Time" required inline width="xs" error={fieldErrors.startTime}>
+              <FormField label={tr("Start Time")} required inline width="xs" error={fieldErrors.startTime}>
                 <DateTimeInput
                   type="time"
                   value={startTime}
@@ -1052,7 +1056,7 @@ export default function CreateEventPage() {
                   (Gautham, 2026-09-11). It was `sm` while it was a menu, which
                   had to hold "2 hours 30 minutes"; a clock holds four digits and
                   a `sm` box would leave the row visibly uneven. */}
-              <FormField label="Duration" required inline width="xs" error={fieldErrors.duration}>
+              <FormField label={tr("Duration")} required inline width="xs" error={fieldErrors.duration}>
                 <DurationInput
                   hours={durationHours}
                   minutes={durationMinutes}
@@ -1063,7 +1067,7 @@ export default function CreateEventPage() {
               </FormField>
 
               {eventType !== "In-Person" && (
-                <FormField label="Online Event Link" required inline width="sm" error={fieldErrors.onlineUrl}>
+                <FormField label={tr("Online Event Link")} required inline width="sm" error={fieldErrors.onlineUrl}>
                   <input
                     type="url"
                     value={onlineUrl}
@@ -1077,13 +1081,13 @@ export default function CreateEventPage() {
           </Section>
 
           {/* ── Tickets & Pricing ── */}
-          <Section title="Tickets & Pricing">
+          <Section title={tr("Tickets & Pricing")}>
             {/* Capacity · Currency · Price, in `row()` like every other section.
                 The three-column grid below `lg` is this section's own: these are
                 the shortest controls on the page and a phone is the only width
                 where they need a line each. */}
             <div className={row("sm:grid-cols-3")}>
-              <FormField label="Capacity (max attendees)" required inline width="xs" error={fieldErrors.capacity}>
+              <FormField label={tr("Capacity (max attendees)")} required inline width="xs" error={fieldErrors.capacity}>
                 <input
                   type="number"
                   min="1"
@@ -1099,7 +1103,7 @@ export default function CreateEventPage() {
                   see lib/currency.ts. Defaults to INR, the platform's home
                   currency; the field sits before Price so the price input's
                   prefix is already showing the right symbol as you type. */}
-              <FormField label="Currency" required inline width="sm">
+              <FormField label={tr("Currency")} required inline width="sm">
                 <select
                   value={currency}
                   onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
@@ -1107,13 +1111,13 @@ export default function CreateEventPage() {
                 >
                   {CURRENCY_OPTIONS.map((c) => (
                     <option key={c.code} value={c.code}>
-                      {c.symbol} {c.code} — {c.label}
+                      {c.symbol} {c.code} — {tr(c.label)}
                     </option>
                   ))}
                 </select>
               </FormField>
 
-              <FormField label="Ticket Price" required inline width="xs" error={fieldErrors.price}>
+              <FormField label={tr("Ticket Price")} required inline width="xs" error={fieldErrors.price}>
                 <div className="relative">
                 <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-meta font-medium" style={{ color: "var(--brand-hint)" }}>
@@ -1133,7 +1137,7 @@ export default function CreateEventPage() {
                       no taller than Capacity/Currency and the grid row does not
                       stretch their label rows (which pushed their inputs down). */}
                   {parseFloat(price) === 0 && (
-                    <p className="text-meta font-medium mt-2 sm:max-lg:mt-1 sm:max-lg:absolute sm:max-lg:left-0 sm:max-lg:top-full" style={{ color: "var(--brand-terracotta)" }}>Free event</p>
+                    <p className="text-meta font-medium mt-2 sm:max-lg:mt-1 sm:max-lg:absolute sm:max-lg:left-0 sm:max-lg:top-full" style={{ color: "var(--brand-terracotta)" }}>{tr("Free event")}</p>
                   )}
                 </div>
               </FormField>
@@ -1144,9 +1148,9 @@ export default function CreateEventPage() {
             {parseFloat(price) > 0 && (
               <div className="w-full sm:w-auto">
                 <FormField
-                  label="Offer name"
+                  label={tr("Offer name")}
                   optional
-                  hint={extrasOff ? "needs the backend" : "shown above the price"}
+                  hint={extrasOff ? tr("needs the backend") : tr("shown above the price")}
                   inline
                   width="sm"
                 >
@@ -1156,7 +1160,7 @@ export default function CreateEventPage() {
                     disabled={extrasOff}
                     title={extrasOff ? EXTRAS_HINT : undefined}
                     onChange={(e) => setOfferName(e.target.value.slice(0, 40))}
-                    placeholder="e.g., Early bird"
+                    placeholder={tr("e.g., Early bird")}
                     className={`${inputCls(false)} ${extrasOff ? "opacity-60 cursor-not-allowed" : ""}`}
                   />
                 </FormField>
@@ -1201,13 +1205,13 @@ export default function CreateEventPage() {
           <div className="grid grid-cols-1 sm:max-lg:grid-cols-3 xl:grid-cols-3 gap-4 lg:gap-6">
 
             {/* ── Agenda (optional) ── */}
-            <Section title="Agenda" optional>
+            <Section title={tr("Agenda")} optional>
               <ExtraNote>
-                {extrasOff ? `An agenda cannot be saved yet. ${EXTRAS_HINT}` : SPEC.agenda.intro}
+                {extrasOff ? tr("An agenda cannot be saved yet. {EXTRAS_HINT}", { EXTRAS_HINT: tr(EXTRAS_HINT) }) : tr(SPEC.agenda.intro)}
               </ExtraNote>
               {agendaRows.length > 0 && <ListSummary kind="agenda" rows={agendaRows} />}
               <OpenDialogButton
-                label={agendaRows.length === 0 ? SPEC.agenda.addLabel : "Edit the agenda"}
+                label={agendaRows.length === 0 ? SPEC.agenda.addLabel : tr("Edit the agenda")}
                 onClick={() => openList("agenda")}
                 disabled={extrasOff}
                 title={extrasOff ? EXTRAS_HINT : undefined}
@@ -1215,13 +1219,13 @@ export default function CreateEventPage() {
             </Section>
 
             {/* ── FAQ (optional) ── */}
-            <Section title="Frequently asked questions" optional>
+            <Section title={tr("Frequently asked questions")} optional>
               <ExtraNote>
-                {extrasOff ? `An FAQ cannot be saved yet. ${EXTRAS_HINT}` : SPEC.faq.intro}
+                {extrasOff ? tr("An FAQ cannot be saved yet. {EXTRAS_HINT}", { EXTRAS_HINT: tr(EXTRAS_HINT) }) : tr(SPEC.faq.intro)}
               </ExtraNote>
               {faqRows.length > 0 && <ListSummary kind="faq" rows={faqRows} />}
               <OpenDialogButton
-                label={faqRows.length === 0 ? SPEC.faq.addLabel : "Edit the questions"}
+                label={faqRows.length === 0 ? SPEC.faq.addLabel : tr("Edit the questions")}
                 onClick={() => openList("faq")}
                 disabled={extrasOff}
                 title={extrasOff ? EXTRAS_HINT : undefined}
@@ -1229,11 +1233,11 @@ export default function CreateEventPage() {
             </Section>
 
             {/* ── Cover image (optional) ── */}
-            <Section title="Cover image" optional>
+            <Section title={tr("Cover image")} optional>
               <ExtraNote>
                 {extrasOff
-                  ? `A cover image cannot be saved yet. ${EXTRAS_HINT}`
-                  : "It becomes the photo at the top of the event page and the photo in the event cards."}
+                  ? tr("A cover image cannot be saved yet. {EXTRAS_HINT}", { EXTRAS_HINT: tr(EXTRAS_HINT) })
+                  : tr("It becomes the photo at the top of the event page and the photo in the event cards.")}
               </ExtraNote>
               {/* ⚠️ NO PREVIEW IN THE CARD, deliberately — the picture is shown
                   full width inside the dialog, and a third-of-a-column thumbnail
@@ -1244,12 +1248,12 @@ export default function CreateEventPage() {
               {!!imageUrl.trim() && (
                 <p className="text-meta break-all" style={{ color: "var(--brand-hint)" }}>
                   {isUploadedImage(imageUrl)
-                    ? "A picture from this device is attached."
+                    ? tr("A picture from this device is attached.")
                     : imageUrl.trim()}
                 </p>
               )}
               <OpenDialogButton
-                label={imageUrl.trim() ? "Change the cover image" : "Add a cover image"}
+                label={imageUrl.trim() ? tr("Change the cover image") : tr("Add a cover image")}
                 onClick={() => setEditingCover(true)}
                 disabled={extrasOff}
                 title={extrasOff ? EXTRAS_HINT : undefined}
@@ -1271,7 +1275,7 @@ export default function CreateEventPage() {
               they have to look down for. They land where the buttons were, which
               is where the eye already is after pressing one. */}
           {error && (
-            <p className="text-meta px-4 py-3 rounded-lg bg-red-50 text-red-600 border border-red-200">{error}</p>
+            <p className="text-meta px-4 py-3 rounded-lg bg-red-50 text-red-600 border border-red-200">{tr(error)}</p>
           )}
 
           {success && (
@@ -1279,7 +1283,7 @@ export default function CreateEventPage() {
               <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
               </svg>
-              {submitMode === "publish" ? "Event published!" : "Draft saved!"} Redirecting…
+              {submitMode === "publish" ? tr("Event published!") : tr("Draft saved!")} {tr("Redirecting…")}
             </div>
           )}
 
@@ -1331,9 +1335,9 @@ export default function CreateEventPage() {
                       {/* `border-current` so the ring follows the label's tone —
                           linen on the green body, in both themes. */}
                       <span className="w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin" />
-                      Publishing…
+                      {tr("Publishing…")}
                     </span>
-                  ) : "Publish Event"
+                  ) : tr("Publish Event")
                 }
               />
 
@@ -1343,7 +1347,7 @@ export default function CreateEventPage() {
                 compact
                 disabled={isSubmitting || success}
                 onClick={() => setSubmitMode("draft")}
-                label={isSubmitting && submitMode === "draft" ? "Saving…" : "Save as Draft"}
+                label={isSubmitting && submitMode === "draft" ? tr("Saving…") : tr("Save as Draft")}
               />
             </div>
           </DetailStickyShell>

@@ -33,6 +33,7 @@
 //  the same thing twice.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { useT } from "@/lib/i18n";
 import { uploadImage } from "@/lib/operations";
 import { isDummyMode } from "@/lib/data-source";
 import { useRef, useState } from "react";
@@ -72,6 +73,7 @@ export function CoverImageField({
    *  picked file is squeezed into; nothing else. */
   kind?: "cover" | "avatar";
 }) {
+  const tr = useT();
   const isAvatar = kind === "avatar";
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -93,7 +95,7 @@ export function CoverImageField({
       const result = await (isAvatar ? fileToAvatarDataUrl(file) : fileToCoverDataUrl(file));
       if (result.ok) onChange(!isDummyMode && !isAvatar ? await uploadImage(result.dataUrl, 'event') : result.dataUrl);
       else setUploadError(result.message);
-    } catch { setUploadError('The image could not be uploaded. Please try again.'); }
+    } catch { setUploadError(tr("The image could not be uploaded. Please try again.")); }
     finally { setBusy(false); }
   }
 
@@ -137,7 +139,7 @@ export function CoverImageField({
           }}
         >
           <span className="text-meta" style={{ color: "var(--brand-hint)" }}>
-            No picture yet
+            {tr("No picture yet")}
           </span>
         </div>
       ) : (
@@ -156,7 +158,7 @@ export function CoverImageField({
           }}
         >
           <span className="text-meta" style={{ color: "var(--brand-hint)" }}>
-            No cover image yet
+            {tr("No cover image yet")}
           </span>
         </div>
       )}
@@ -165,11 +167,11 @@ export function CoverImageField({
         <button
           type="button"
           disabled={disabled || busy}
-          title={disabled ? disabledTitle : undefined}
+          title={disabled ? (disabledTitle && tr(disabledTitle)) : undefined}
           onClick={() => fileRef.current?.click()}
           className={BUTTON}
         >
-          {busy ? "Preparing…" : src ? "Replace image" : "Upload an image"}
+          {busy ? tr("Preparing…") : src ? tr("Replace image") : tr("Upload an image")}
         </button>
 
         {/* Hidden once a file is uploaded — pasting a link only makes sense
@@ -178,11 +180,11 @@ export function CoverImageField({
           <button
             type="button"
             disabled={disabled || busy}
-            title={disabled ? disabledTitle : undefined}
+            title={disabled ? (disabledTitle && tr(disabledTitle)) : undefined}
             onClick={() => setLinkOpen(true)}
             className={BUTTON}
           >
-            Paste an image link
+            {tr("Paste an image link")}
           </button>
         )}
 
@@ -197,7 +199,7 @@ export function CoverImageField({
             onClick={remove}
             className={`nf-btn-sm px-4 py-3 rounded-lg text-control font-bold ${REMOVE_BUTTON}`}
           >
-            Remove
+            {tr("Remove")}
           </button>
         )}
 
@@ -216,7 +218,7 @@ export function CoverImageField({
       </div>
 
       {uploadError && (
-        <p className="text-meta" style={{ color: "#EF4444" }}>{uploadError}</p>
+        <p className="text-meta" style={{ color: "#EF4444" }}>{tr(uploadError)}</p>
       )}
 
       {/* An uploaded picture lives in the value as a few hundred KB of base64 —
@@ -224,7 +226,7 @@ export function CoverImageField({
           a broken image, so the link box only exists while there is no upload. */}
       {uploaded ? (
         <p className="text-meta" style={{ color: "var(--brand-hint)" }}>
-          Uploaded from this device. Remove it to paste a link instead.
+          {tr("Uploaded from this device. Remove it to paste a link instead.")}
         </p>
       ) : showLinkInput ? (
         <div className="space-y-1">
@@ -232,12 +234,12 @@ export function CoverImageField({
             type="url"
             value={value}
             disabled={disabled}
-            title={disabled ? disabledTitle : undefined}
+            title={disabled ? (disabledTitle && tr(disabledTitle)) : undefined}
             onChange={(e) => onChange(e.target.value)}
             placeholder="https://…"
             className={`${inputCls(!!error)} ${disabled ? "opacity-60 cursor-not-allowed" : ""}`}
           />
-          {error && <p className="text-meta" style={{ color: "#EF4444" }}>{error}</p>}
+          {error && <p className="text-meta" style={{ color: "#EF4444" }}>{tr(error)}</p>}
         </div>
       ) : null}
     </div>

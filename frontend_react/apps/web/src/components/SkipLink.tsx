@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n"
 
 /**
  * "Skip to main content" — the first thing a keyboard user tabs to (issue #45).
@@ -7,6 +8,7 @@
  * first header/nav. The target takes focus, so the next Tab continues from there.
  */
 export function SkipLink() {
+  const tr = useT();
   function skip(event: React.MouseEvent<HTMLAnchorElement>) {
     const target =
       document.querySelector<HTMLElement>("main, [role='main']") ??
@@ -24,7 +26,7 @@ export function SkipLink() {
       onClick={skip}
       className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:px-4 focus:py-3 focus:font-semibold focus:outline-2 focus:outline-offset-2 bg-[var(--brand-green)] text-[var(--brand-on-green)] focus:outline-[var(--brand-green)]"
     >
-      Skip to main content
+      {tr("Skip to main content")}
     </a>
   );
 }

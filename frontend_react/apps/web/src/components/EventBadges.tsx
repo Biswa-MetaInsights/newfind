@@ -20,6 +20,7 @@
 //  Glyphs come from EventIcons.tsx; never draw one inline here.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { useT } from '@/lib/i18n'
 import type { ReactNode } from 'react'
 import {
   BanIcon,
@@ -136,6 +137,7 @@ export const BADGE_CONFIG: Record<BadgeType, { bg: string; text: string; label: 
 
 /** A single status pill. */
 export function EventBadge({ type }: { type: BadgeType }) {
+  const tr = useT();
   const cfg = BADGE_CONFIG[type]
   const Icon = cfg.icon
   return (
@@ -144,7 +146,7 @@ export function EventBadge({ type }: { type: BadgeType }) {
       style={{ backgroundColor: cfg.bg, color: cfg.text }}
     >
       <Icon color={cfg.text} className={GLYPH} />
-      {cfg.label}
+      {tr(cfg.label)}
     </span>
   )
 }
@@ -310,6 +312,7 @@ export function CategoryBadge({
    *  stop for one action. */
   trailing?: ReactNode
 }) {
+  const tr = useT()
   const { accent, icon: Icon } = categoryStyle(category)
   const large = size === 'lg'
   // ⚠️ The 'lg' size is held to a measurement, not chosen by eye, and every
@@ -331,6 +334,7 @@ export function CategoryBadge({
   // that left 229px and clipped 20px by 5px. Different layout, same number —
   // do not read that history as a verdict on 18px itself.)
   // **Re-measure from Roboto Bold's advance widths before enlarging this.**
+  const label = tr(categoryLabel(category))
   const sizing = large
     ? 'gap-[7px] px-3.5 py-[9px] text-body leading-[22px]'
     : 'gap-1.5 px-3.5 py-1.5 text-meta leading-5'
@@ -346,7 +350,7 @@ export function CategoryBadge({
       {/* Only 'lg' wraps its label: it is the one size that can be width-capped
           by its container, so it ellipsises rather than pushing out of the tile.
           'sm' is left byte-identical to what every existing surface renders. */}
-      {large ? <span className="min-w-0 truncate">{categoryLabel(category)}</span> : categoryLabel(category)}
+      {large ? <span className="min-w-0 truncate">{label}</span> : label}
       {trailing}
     </span>
   )

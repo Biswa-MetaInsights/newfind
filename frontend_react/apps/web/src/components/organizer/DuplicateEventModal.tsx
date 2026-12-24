@@ -20,6 +20,7 @@
 //  organiser edits the wrong one.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { useT } from "@/lib/i18n";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -38,6 +39,7 @@ export function DuplicateEventModal({
   open: boolean;
   onClose: () => void;
 }) {
+  const tr = useT();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [title, setTitle] = useState(`${event.title} (copy)`);
@@ -57,7 +59,7 @@ export function DuplicateEventModal({
       // wants is to change the date, and the copy is a draft only they can see.
       router.push(`/event/${created.id}`);
     },
-    onError: () => setError("Could not duplicate the event. Please try again."),
+    onError: () => setError(tr("Could not duplicate the event. Please try again.")),
   });
 
   function submit() {
@@ -65,7 +67,7 @@ export function DuplicateEventModal({
     // The backend's `EventCreate` enforces `min_length=5` on the title; catching
     // it here means a 422 never has to be translated back into a field error.
     if (title.trim().length < 5) {
-      setFieldError("Give the copy a title of at least 5 characters.");
+      setFieldError(tr("Give the copy a title of at least 5 characters."));
       return;
     }
     setFieldError(null);
@@ -75,7 +77,7 @@ export function DuplicateEventModal({
   return (
     <ModalShell
       open={open}
-      title="Duplicate this event"
+      title={tr("Duplicate this event")}
       onClose={onClose}
       footer={
         <div className="flex gap-3">
@@ -85,7 +87,7 @@ export function DuplicateEventModal({
             className="nf-btn-sm flex-1 py-3 rounded-lg text-small font-bold transition-colors"
             style={{ border: "2px solid var(--brand-control-border)", color: "var(--brand-text)" }}
           >
-            Cancel
+            {tr("Cancel")}
           </button>
           <button
             type="button"
@@ -94,13 +96,13 @@ export function DuplicateEventModal({
             className="nf-btn flex-[2] py-3 rounded-lg text-small font-bold text-[var(--brand-on-green)] transition-colors disabled:opacity-60"
             style={{ backgroundColor: "var(--brand-green)" }}
           >
-            {duplicate.isPending ? "Duplicating…" : "Create the draft"}
+            {duplicate.isPending ? tr("Duplicating…") : tr("Create the draft")}
           </button>
         </div>
       }
     >
       <div className="space-y-5">
-        <FormField label="Title of the copy" error={fieldError ?? undefined}>
+        <FormField label={tr("Title of the copy")} error={fieldError ?? undefined}>
           <input
             type="text"
             value={title}
@@ -113,31 +115,31 @@ export function DuplicateEventModal({
           className="rounded-lg px-4 py-3 space-y-2"
           style={{ border: "1px solid var(--brand-border)" }}
         >
-          <p className="text-meta font-bold text-[var(--brand-text)]">What comes across</p>
+          <p className="text-meta font-bold text-[var(--brand-text)]">{tr("What comes across")}</p>
           <ul className="text-meta leading-relaxed list-disc pl-5 text-[var(--brand-text)]">
             <li>
-              The description, category, format, venue, capacity and price — and{" "}
-              <b>the same dates</b>, so change them before you publish.
+              {tr("The description, category, format, venue, capacity and price — and")}{" "}
+              <b>{tr("the same dates")}</b>{tr(", so change them before you publish.")}
             </li>
             {(agendaRows > 0 || faqRows > 0) && (
               <li>
-                {agendaRows > 0 && `${agendaRows} agenda ${agendaRows === 1 ? "item" : "items"}`}
-                {agendaRows > 0 && faqRows > 0 && " and "}
-                {faqRows > 0 && `${faqRows} FAQ ${faqRows === 1 ? "entry" : "entries"}`}.
+                {agendaRows > 0 && tr(agendaRows === 1 ? "{n} agenda item" : "{n} agenda items", { n: agendaRows })}
+                {agendaRows > 0 && faqRows > 0 && tr(" and ")}
+                {faqRows > 0 && tr(faqRows === 1 ? "{n} FAQ entry" : "{n} FAQ entries", { n: faqRows })}.
               </li>
             )}
             <li>
-              <b>Not</b> the sales, attendees, reviews or announcements.
+              <b>{tr("Not")}</b> {tr("the sales, attendees, reviews or announcements.")}
             </li>
           </ul>
         </div>
 
         <p className="text-meta leading-relaxed text-[var(--brand-hint)]">
-          The copy is a <b>draft</b> — nobody sees it until you publish it.
+          {tr("The copy is a")} <b>{tr("draft")}</b> {tr("— nobody sees it until you publish it.")}
         </p>
 
         {error && (
-          <p className="text-meta px-4 py-3 rounded-lg bg-red-50 text-red-600 border border-red-200">{error}</p>
+          <p className="text-meta px-4 py-3 rounded-lg bg-red-50 text-red-600 border border-red-200">{tr(error)}</p>
         )}
       </div>
     </ModalShell>

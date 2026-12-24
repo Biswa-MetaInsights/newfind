@@ -1,10 +1,14 @@
 // A compact list of events as text links: date, title, venue. Server-rendered,
-// and the dates follow `locale`, so the French and Dutch pages can use it too.
+// and the dates follow `locale` where the page has its own language (the French and
+// Dutch Brussels pages), otherwise the language picked in the navbar.
 import Link from "next/link";
 import type { Event } from "@eventmind/types";
+import { T } from "@/lib/i18n";
 import { cityName } from "@/lib/landing";
 
-export function EventLinkList({ events, locale = "en-GB" }: { events: Event[]; locale?: string }) {
+const WHEN = { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" } as const;
+
+export function EventLinkList({ events, locale }: { events: Event[]; locale?: string }) {
   return (
     <ul className="flex flex-col">
       {events.map((e) => {
@@ -13,9 +17,9 @@ export function EventLinkList({ events, locale = "en-GB" }: { events: Event[]; l
         return (
           <li key={e.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:gap-6" style={{ borderBottom: "1px solid var(--brand-border)" }}>
             <time dateTime={e.start_date} className="text-small shrink-0 sm:w-56" style={{ color: "var(--brand-hint)" }}>
-              {new Date(e.start_date).toLocaleString(locale, {
-                weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: e.timezone || "UTC",
-              })}
+              {locale
+                ? new Date(e.start_date).toLocaleString(locale, { ...WHEN, timeZone: e.timezone || "UTC" })
+                : <T vars={{ when: { iso: e.start_date, en: "en-GB", ...WHEN, timeZone: e.timezone || "UTC" } }}>{"{when}"}</T>}
             </time>
             <div className="min-w-0">
               <Link href={`/event/${e.id}`} className="text-body font-bold underline break-words" style={{ color: "var(--brand-text)" }}>{e.title}</Link>

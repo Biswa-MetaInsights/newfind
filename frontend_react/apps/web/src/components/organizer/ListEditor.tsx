@@ -24,6 +24,7 @@
 //  Save, the create form carries two lists into a single POST.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { useT } from "@/lib/i18n";
 import type { AgendaItem, Announcement, Event, FaqItem } from "@eventmind/types";
 import { agendaOf, announcementsOf, extraId, faqOf, type EventExtras } from "@/lib/event-extras";
 import { OUTLINE_BUTTON, REMOVE_BUTTON } from "@/lib/controls";
@@ -273,6 +274,7 @@ export function ListEditor({
   // want labels ABOVE, which is the only layout left. Do not reintroduce it for
   // a narrow surface; it was never the one that needed it.
 }) {
+  const tr = useT();
   const spec = SPEC[kind];
 
   function setValue(rowId: string, key: string, value: string, max: number) {
@@ -294,7 +296,7 @@ export function ListEditor({
   return (
     <div className="space-y-5">
       <p className="text-meta leading-relaxed text-[var(--brand-hint)]">
-        {disabled && disabledNote ? disabledNote : spec.intro}
+        {disabled && disabledNote ? tr(disabledNote) : tr(spec.intro)}
       </p>
 
       {/* "below" names the add button, so the line goes when the button does —
@@ -302,7 +304,7 @@ export function ListEditor({
           the organiser having removed every row, and Save is what commits it. */}
       {rows.length === 0 && !disabled && showAdd && (
         <p className="text-small text-[var(--brand-hint)]">
-          Nothing here yet. Add the first one below.
+          {tr("Nothing here yet. Add the first one below.")}
         </p>
       )}
 
@@ -319,20 +321,20 @@ export function ListEditor({
               less than the label plus the three controls. */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-meta font-bold text-[var(--brand-text)]">
-              {spec.noun} {i + 1}
+              {tr(spec.noun)} {i + 1}
             </span>
             <div className="flex items-center gap-1">
               {spec.reorderable && (
                 <>
                   <IconStep
                     dir="up"
-                    label={`Move ${spec.noun.toLowerCase()} ${i + 1} up`}
+                    label={tr("Move {item} up", { item: `${tr(spec.noun)} ${i + 1}` })}
                     disabled={disabled || i === 0}
                     onClick={() => move(i, -1)}
                   />
                   <IconStep
                     dir="down"
-                    label={`Move ${spec.noun.toLowerCase()} ${i + 1} down`}
+                    label={tr("Move {item} down", { item: `${tr(spec.noun)} ${i + 1}` })}
                     disabled={disabled || i === rows.length - 1}
                     onClick={() => move(i, 1)}
                   />
@@ -349,7 +351,7 @@ export function ListEditor({
                 onClick={() => onChange(rows.filter((r) => r.id !== row.id))}
                 className={`nf-btn-sm px-2.5 py-1 rounded-lg text-meta font-bold ${REMOVE_BUTTON}`}
               >
-                Remove
+                {tr("Remove")}
               </button>
             </div>
           </div>
@@ -378,7 +380,7 @@ export function ListEditor({
                     value={value}
                     rows={3}
                     disabled={disabled}
-                    placeholder={f.placeholder}
+                    placeholder={f.placeholder && tr(f.placeholder)}
                     onChange={(e) => setValue(row.id, f.key, e.target.value, f.max)}
                     className={`${inputCls(!!err)} disabled:opacity-60`}
                   />
@@ -387,7 +389,7 @@ export function ListEditor({
                     type="text"
                     value={value}
                     disabled={disabled}
-                    placeholder={f.placeholder}
+                    placeholder={f.placeholder && tr(f.placeholder)}
                     onChange={(e) => setValue(row.id, f.key, e.target.value, f.max)}
                     className={`${inputCls(!!err)} disabled:opacity-60 ${f.key === "time" ? "sm:max-lg:w-32" : ""}`}
                   />
@@ -429,7 +431,7 @@ export function ListEditor({
               control that opened this dialog already said "Add an item", and
               the dialog opens seeded with a row, so this button is only ever
               pressed to add a SECOND one. See the note on `addLabel`. */}
-          Add more
+          {tr("Add more")}
         </button>
       )}
     </div>
@@ -494,12 +496,13 @@ function IconStep({
   disabled: boolean;
   onClick: () => void;
 }) {
+  const tr = useT();
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      aria-label={label}
+      aria-label={tr(label)}
       className={`nf-hit w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
         disabled
           ? "opacity-35 cursor-not-allowed"

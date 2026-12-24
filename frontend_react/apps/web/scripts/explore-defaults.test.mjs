@@ -45,6 +45,7 @@ async function renderExplore(query = '') {
       useRef: current => ({ current }),
     },
     'react/jsx-runtime': { jsx, jsxs: jsx },
+    '@/lib/i18n': { useT: () => (text, vars = {}) => text.replace(/\{(\w+)\}/g, (_, name) => String(vars[name])) },
     '@/components/navbar/Navbar': { Navbar },
     '@/components/CityPicker': { CityPicker },
     'next/navigation': { useRouter: () => ({}), useSearchParams: () => url },

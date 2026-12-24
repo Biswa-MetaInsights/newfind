@@ -48,7 +48,8 @@
 
 "use client";
 
-import { Suspense, useMemo } from "react";
+import { T, useT } from "@/lib/i18n";
+import { Fragment, Suspense, useMemo } from "react";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -68,7 +69,7 @@ import { formatEventMoment } from "@/lib/event-time";
 const TEMPLATE = "2fr 1fr 1fr 1fr 1fr 1fr";
 const feePct = `${Math.round(CONVENIENCE_FEE_RATE * 100)}%`;
 /** Card labels below lg (the head row is hidden there). */
-const LABELS = ["Event", "Tickets", "Ticket sales", `Buyer fee ${feePct}`, "Refunds", "Net to you"];
+const LABELS = ["Event", "Tickets", "Ticket sales", <Fragment key="fee"><T>Buyer fee</T> {feePct}</Fragment>, "Refunds", "Net to you"];
 
 /** The "no event filter" value — see the note on the Attendees page's `ALL`. */
 const ALL = "all";
@@ -84,6 +85,7 @@ export default function ConsoleEarningsPage() {
 }
 
 function EarningsInner() {
+  const tr = useT();
   const router = useRouter();
   const params = useSearchParams();
   const picked = params.get("event") ?? ALL;
@@ -108,18 +110,18 @@ function EarningsInner() {
 
   const options = useMemo(() => {
     const opts = [
-      { value: ALL, label: "All events" },
+      { value: ALL, label: tr("All events") },
       ...allRows.map((r) => ({ value: String(r.id), label: r.title })),
     ];
     // ⚠️ Keep the current selection as an option even when it has no row, or
     // the trigger reads "All events" while the page below talks about one — the
     // filter and the content disagreeing, which is worse than either state.
     if (picked !== ALL && !opts.some((o) => o.value === picked)) {
-      const title = events.find((e) => String(e.id) === picked)?.title ?? "this event";
+      const title = events.find((e) => String(e.id) === picked)?.title ?? tr("this event");
       opts.push({ value: picked, label: title });
     }
     return opts;
-  }, [allRows, events, picked]);
+  }, [allRows, events, picked, tr]);
 
   const currency = params.get('currency') || (picked === ALL ? allRows[0]?.currency : allRows.find(r=>String(r.id)===picked)?.currency);
   const currencies = Array.from(new Set(allRows.map(r=>r.currency)));
@@ -178,17 +180,17 @@ function EarningsInner() {
   // records: "no endpoint" and "no rows matched" are different statements and
   // must not print the same page.
   if (!isLoading && allRows.length === 0) {
-    return <EmptyState title="No event earnings yet" body="Your events and their recorded ticket sales will appear here." />;
+    return <EmptyState title={tr("No event earnings yet")} body={tr("Your events and their recorded ticket sales will appear here.")} />;
   }
 
   if (pickedIsMissing) {
     return (
       <div className="flex flex-col gap-4">
-      {currencies.length>1&&<label className="block">Show totals in<select aria-label="Earnings currency" value={currency} onChange={e=>{const next=new URLSearchParams(params.toString());next.set('currency',e.target.value);router.replace('/organizer/earnings?'+next.toString());}} className="nf-input ml-3 p-2 border rounded-lg">{currencies.map(code=><option key={code}>{code}</option>)}</select><span className="block mt-2">Currencies are reported separately. No exchange-rate conversion is applied.</span></label>}
-        <FilterSelect label="Event" value={picked} options={options} onChange={selectEvent} defaultValue={ALL} />
+      {currencies.length>1&&<label className="block">{tr("Show totals in")}<select aria-label={tr("Earnings currency")} value={currency} onChange={e=>{const next=new URLSearchParams(params.toString());next.set('currency',e.target.value);router.replace('/organizer/earnings?'+next.toString());}} className="nf-input ml-3 p-2 border rounded-lg">{currencies.map(code=><option key={code}>{code}</option>)}</select><span className="block mt-2">{tr("Currencies are reported separately. No exchange-rate conversion is applied.")}</span></label>}
+        <FilterSelect label={tr("Event")} value={picked} options={options} onChange={selectEvent} defaultValue={ALL} />
         <EmptyState
-          title="This event has not settled anything yet"
-          body="An event gets a row here once it has sold a ticket. A draft never does — it was never on sale."
+          title={tr("This event has not settled anything yet")}
+          body={tr("An event gets a row here once it has sold a ticket. A draft never does — it was never on sale.")}
         />
         <PaymentTerms rows={paymentTerms} />
       </div>
@@ -204,23 +206,23 @@ function EarningsInner() {
             number is the kind of plausible-but-wrong figure TODO.md §19.9 warns
             about. */}
         <StatTile
-          label={filtered ? `Settled to you · ${rows[0]?.title ?? "this event"}` : "Settled to you"}
+          label={filtered ? tr("Settled to you · {n}", { n: rows[0]?.title ?? "this event" }) : tr("Settled to you")}
           value={money(total.net)}
-          sub="sales minus refunds"
+          sub={tr("sales minus refunds")}
         />
 
         <StatTile
-          label="Buyer fee collected"
+          label={tr("Buyer fee collected")}
           value={money(total.buyerFee)}
-          sub="paid by attendees, on top"
+          sub={tr("paid by attendees, on top")}
         />
         <StatTile
-          label="Refunds issued"
+          label={tr("Refunds issued")}
           value={money(total.refunds)}
-          sub={refundedRows > 0 ? `across ${refundedRows} event${refundedRows === 1 ? "" : "s"}` : "none issued"}
+          sub={refundedRows > 0 ? tr(refundedRows === 1 ? "across {n} event" : "across {n} events", { n: refundedRows }) : tr("none issued")}
           tone={total.refunds > 0 ? "warn" : "good"}
         />
-        <StatTile label="Avg. ticket" value={money(avgTicket)} sub="across paid events" />
+        <StatTile label={tr("Avg. ticket")} value={money(avgTicket)} sub={tr("across paid events")} />
       </div>
 
       <Card padded={false}>
@@ -228,21 +230,21 @@ function EarningsInner() {
           className="flex items-center justify-between gap-4 flex-wrap px-5 py-4"
           style={{ borderBottom: "1px solid var(--brand-border)" }}
         >
-          <h2 className="text-title font-bold" style={{ color: "var(--brand-text)" }}>Per event</h2>
+          <h2 className="text-title font-bold" style={{ color: "var(--brand-text)" }}>{tr("Per event")}</h2>
           <div className="flex gap-2 flex-wrap">
             {/* The rows are already in memory, so this one WORKS — the rule in
                 ConsoleUI's FilterSelect note. The date range still waits on a
                 backend and stays inert. */}
             <FilterSelect
-              label="Event"
+              label={tr("Event")}
               value={picked}
               options={options}
               onChange={selectEvent}
               defaultValue={ALL}
             />
-            <FilterButton>This financial year</FilterButton>
+            <FilterButton>{tr("This financial year")}</FilterButton>
             <ConsoleButton tone="outline">
-              <DownloadIcon className="w-5 h-5" /> Download statement
+              <DownloadIcon className="w-5 h-5" /> {tr("Download statement")}
             </ConsoleButton>
           </div>
         </div>
@@ -251,8 +253,8 @@ function EarningsInner() {
           <TableHead
             template={TEMPLATE}
             columns={[
-              "Event", "Tickets", "Ticket sales", `Buyer fee ${feePct}`, "Refunds",
-              <span key="n" className="text-right block">Net to you</span>,
+              "Event", "Tickets", "Ticket sales", `${tr("Buyer fee")} ${feePct}`, "Refunds",
+              <span key="n" className="text-right block">{tr("Net to you")}</span>,
             ]}
           />
           {rows.map((r) => (
@@ -260,7 +262,7 @@ function EarningsInner() {
               <div className="flex flex-col gap-1 min-w-0">
                 <span className="text-body font-bold" style={{ color: "var(--brand-text)" }}>{r.title}</span>
                 <span className="text-meta" style={{ color: "var(--brand-hint)", opacity: 0.8 }}>
-                  {formatEventMoment(r.when, events.find((e) => String(e.id) === String(r.id))?.timezone)}
+                  {formatEventMoment(r.when, events.find((e) => String(e.id) === String(r.id))?.timezone, tr.locale("en-GB"))}
                 </span>
               </div>
               <div className="text-small" style={{ color: "var(--brand-hint)" }}>{r.tickets}</div>
@@ -288,7 +290,7 @@ function EarningsInner() {
             } as CSSProperties}
           >
             <RowCells labels={LABELS} actions={false}>
-              <div>Total</div>
+              <div>{tr("Total")}</div>
               <div>{total.tickets}</div>
               <div>{money(total.gross)}</div>
               <div style={{ opacity: 0.75 }}>{money(total.buyerFee)}</div>
@@ -318,14 +320,14 @@ function EarningsInner() {
  * their company details, so that is the only link.
  */
 function PaymentTerms({ rows }: { rows: DummyPaymentTerm[] }) {
+  const tr = useT();
   if (rows.length === 0) return null;
 
   return (
     <Card>
-      <h2 className="text-title font-bold" style={{ color: "var(--brand-text)" }}>Payments</h2>
+      <h2 className="text-title font-bold" style={{ color: "var(--brand-text)" }}>{tr("Payments")}</h2>
       <p className="text-small mt-1 leading-relaxed" style={{ color: "var(--brand-hint)", textWrap: "pretty" }}>
-        Where the money lands and the terms attached to it. Attendees pay you directly at
-        checkout — NewFind never holds it.
+        {tr("Where the money lands and the terms attached to it. Attendees pay you directly at checkout — NewFind never holds it.")}
       </p>
 
       <dl className="mt-3 grid sm:grid-cols-2 gap-x-6 lg:gap-x-10">
@@ -335,7 +337,7 @@ function PaymentTerms({ rows }: { rows: DummyPaymentTerm[] }) {
             className="flex items-center justify-between gap-4 py-2.5"
             style={{ borderTop: "1px solid var(--brand-border)" }}
           >
-            <dt className="text-small" style={{ color: "var(--brand-hint)" }}>{r.label}</dt>
+            <dt className="text-small" style={{ color: "var(--brand-hint)" }}>{tr(r.label)}</dt>
             <dd
               className="text-small font-semibold text-right"
               style={{ color: r.good ? "var(--brand-green)" : "var(--brand-text)" }}
@@ -347,12 +349,10 @@ function PaymentTerms({ rows }: { rows: DummyPaymentTerm[] }) {
       </dl>
 
       <p className="text-small mt-3.5" style={{ color: "var(--brand-hint)", textWrap: "pretty" }}>
-        These are read-only for now — changing them needs the organiser preferences endpoint. Your
-        company details are editable today on the{" "}
+        {tr("These are read-only for now — changing them needs the organiser preferences endpoint. Your company details are editable today on the")}{" "}
         <Link href="/organizer/onboarding" className="font-semibold underline" style={{ color: "var(--brand-green)" }}>
-          organiser profile
-        </Link>{" "}
-        form.
+          {tr("organiser profile")}
+        </Link>{" "}{tr("form.")}
       </p>
     </Card>
   );

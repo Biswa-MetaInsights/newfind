@@ -14,14 +14,14 @@ export const LINK_CHIP =
 
 export const PAGE_HEADING = { fontSize: "clamp(26px, 3.2vw, 38px)", color: "var(--brand-text)" };
 
-export function PublicPage({ heading, intro, lang, children }: { heading: string; intro: string[]; lang?: string; children: ReactNode }) {
+export function PublicPage({ heading, intro, lang, children }: { heading: ReactNode; intro: ReactNode[]; lang?: string; children: ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: "var(--brand-bg)" }}>
       <Navbar />
       <main lang={lang} className={`flex-1 w-full py-6 lg:py-10 ${GUTTERS}`} style={{ maxWidth: PAGE_MAX_WIDTH, margin: "0 auto" }}>
         <h1 className="font-extrabold tracking-[-0.5px] leading-tight" style={PAGE_HEADING}>{heading}</h1>
         <div className="mt-3 flex max-w-[760px] flex-col gap-3">
-          {intro.map((p) => <p key={p} className="text-body" style={{ color: "var(--brand-hint)" }}>{p}</p>)}
+          {intro.map((p, i) => <p key={i} className="text-body" style={{ color: "var(--brand-hint)" }}>{p}</p>)}
         </div>
         {children}
       </main>

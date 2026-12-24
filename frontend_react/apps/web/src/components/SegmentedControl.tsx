@@ -22,6 +22,7 @@
 //  `top` is animated alongside `left`.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { useT } from "@/lib/i18n";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 type Thumb = { left: number; top: number; width: number; height: number };
@@ -51,6 +52,7 @@ export function SegmentedControl<T extends string>({
   fill?: boolean;
   ariaLabel?: string;
 }) {
+  const tr = useT();
   const trackRef = useRef<HTMLDivElement>(null);
   const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [thumb, setThumb] = useState<Thumb | null>(null);
@@ -94,7 +96,7 @@ export function SegmentedControl<T extends string>({
     <div
       ref={trackRef}
       role="group"
-      aria-label={ariaLabel}
+      aria-label={ariaLabel && tr(ariaLabel)}
       className={`relative rounded-lg p-1 gap-1 ${fill ? "flex w-full" : "inline-flex flex-wrap"}`}
       style={{ border: "2px solid var(--brand-control-border)", backgroundColor: "var(--brand-bg)" }}
     >
@@ -134,7 +136,7 @@ export function SegmentedControl<T extends string>({
             }
             style={{ color: active ? "var(--brand-on-green)" : "var(--brand-text)" }}
           >
-            {option}
+            {tr(option)}
           </button>
         );
       })}

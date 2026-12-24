@@ -2,6 +2,8 @@
 // URL, which a static page cannot do on the server: Next sends the Suspense
 // fallback in the HTML instead. So the fallback is a real list of upcoming
 // events, which is what a crawler (or a slow phone) gets first.
+import { TranslatedNav } from "@/components/TranslatedNav";
+import { T } from "@/lib/i18n";
 import { Suspense } from "react";
 import Link from "next/link";
 import { DEFAULT_CITY } from "@eventmind/store";
@@ -33,10 +35,10 @@ export default async function ExplorePage() {
   return (
     <Suspense
       fallback={
-        <PublicPage heading="Explore" intro={["Discover events near you or across the world"]}>
-          <nav aria-label="Events by city" className="my-6 flex flex-wrap gap-2">
-            {LANDING_CITIES.map((c) => <Link key={c.slug} href={landingPath(c)} className={LINK_CHIP}>{c.name}</Link>)}
-          </nav>
+        <PublicPage heading={<T>Explore</T>} intro={[<T key="intro">Discover events near you or across the world</T>]}>
+          <TranslatedNav label="Events by city" className="my-6 flex flex-wrap gap-2">
+            {LANDING_CITIES.map((c) => <Link key={c.slug} href={landingPath(c)} className={LINK_CHIP}><T>{c.name}</T></Link>)}
+          </TranslatedNav>
           <EventCardGrid events={events.map(toCarouselEvent)} />
         </PublicPage>
       }

@@ -23,6 +23,7 @@
 //  admin panel on a public page.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { useT } from "@/lib/i18n";
 import type { AgendaItem, Announcement, FaqItem } from "@eventmind/types";
 import { ConsoleButton } from "@/components/organizer/ConsoleUI";
 
@@ -68,6 +69,7 @@ function Section({
   emptyPrompt: string;
   children: React.ReactNode;
 }) {
+  const tr = useT();
   if (!showsSection(count, canEdit)) return null;
 
   return (
@@ -75,7 +77,7 @@ function Section({
       {/* The control sits on the heading's line and wraps beneath it on a phone
           rather than squeezing a 22px heading. */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <h2 className="text-subhead font-bold text-[var(--brand-text)]">{title}</h2>
+        <h2 className="text-subhead font-bold text-[var(--brand-text)]">{tr(title)}</h2>
         {canEdit && (
           <ConsoleButton
             tone="outline"
@@ -83,13 +85,13 @@ function Section({
             disabled={!!editHint}
             title={editHint}
           >
-            {count === 0 ? editLabel : "Edit"}
+            {count === 0 ? tr(editLabel) : tr("Edit")}
           </ConsoleButton>
         )}
       </div>
 
       {count === 0 ? (
-        <p className="text-body leading-relaxed text-[var(--brand-hint)]">{emptyPrompt}</p>
+        <p className="text-body leading-relaxed text-[var(--brand-hint)]">{tr(emptyPrompt)}</p>
       ) : (
         children
       )}
@@ -117,12 +119,13 @@ export function AnnouncementsSection({
   items,
   ...rest
 }: SectionProps & { items: Announcement[] }) {
+  const tr = useT();
   return (
     <Section
-      title="Announcements"
+      title={tr("Announcements")}
       count={items.length}
-      editLabel="Post an announcement"
-      emptyPrompt="Post an update here — a change of plan, what to bring, where to meet. Everyone who opens this page sees it."
+      editLabel={tr("Post an announcement")}
+      emptyPrompt={tr("Post an update here — a change of plan, what to bring, where to meet. Everyone who opens this page sees it.")}
       {...rest}
     >
       <div className="space-y-4">
@@ -171,12 +174,13 @@ function PostedAt({ iso }: { iso: string }) {
  * what lets an organiser move a row.
  */
 export function AgendaSection({ items, ...rest }: SectionProps & { items: AgendaItem[] }) {
+  const tr = useT();
   return (
     <Section
-      title="Agenda of the programme"
+      title={tr("Agenda of the programme")}
       count={items.length}
-      editLabel="Add an agenda"
-      emptyPrompt="Add a running order so people know what happens when. Optional — plenty of events do fine without one."
+      editLabel={tr("Add an agenda")}
+      emptyPrompt={tr("Add a running order so people know what happens when. Optional — plenty of events do fine without one.")}
       {...rest}
     >
       <ol className="space-y-0">
@@ -219,12 +223,13 @@ export function AgendaSection({ items, ...rest }: SectionProps & { items: Agenda
  * to reuse, so one would have to be invented here.
  */
 export function FaqSection({ items, ...rest }: SectionProps & { items: FaqItem[] }) {
+  const tr = useT();
   return (
     <Section
-      title="Frequently asked questions"
+      title={tr("Frequently asked questions")}
       count={items.length}
-      editLabel="Add an FAQ"
-      emptyPrompt="Answer the questions you keep getting asked — parking, refunds, what to bring. It saves you repeating yourself in the chat."
+      editLabel={tr("Add an FAQ")}
+      emptyPrompt={tr("Answer the questions you keep getting asked — parking, refunds, what to bring. It saves you repeating yourself in the chat.")}
       {...rest}
     >
       <dl className="space-y-0">

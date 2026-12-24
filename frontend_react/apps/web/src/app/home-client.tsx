@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 // PARKED 2026-08-14 (MVP) â€” `communitiesSource` dropped from this import.
@@ -28,6 +29,7 @@ import { PAGE_MAX_WIDTH } from "@/lib/layout";
 
 /** `totalEvents` is the server's count of published listings, for the headline. */
 export function HomePage({ totalEvents }: { totalEvents?: number }) {
+  const tr = useT();
   const router = useRouter();
 
   const _selectedCity = useLocationStore((s) => s.selectedCity);
@@ -101,7 +103,7 @@ export function HomePage({ totalEvents }: { totalEvents?: number }) {
       <EventsCarousel
         events={(events ?? []).map(toCarouselEvent)}
         onlineEvents={(onlineEvents ?? []).map(toCarouselEvent)}
-        location={selectedCity.name}
+        location={tr(selectedCity.name)}
         seeAllHref={exploreHref("events", selectedCity.name, selectedCity.lat, selectedCity.lng)}
         onlineSeeAllHref={exploreHref("events", "Online")}
         nearbyKm={isOnlineCity(selectedCity) ? undefined : DISCOVERY_RADIUS_KM}
@@ -125,7 +127,7 @@ export function HomePage({ totalEvents }: { totalEvents?: number }) {
 
       <CommunityCarousel
         communities={carouselCommunities}
-        location={selectedCity.name}
+        location={tr(selectedCity.name)}
         seeAllHref={exploreHref("communities", selectedCity.name)}
         onlineSeeAllHref={exploreHref("communities", "Online")}
         isLoading={communitiesLoading || onlineCommLoading}

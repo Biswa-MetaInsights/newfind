@@ -37,11 +37,11 @@ function isThisWeek(startDate: Date): boolean {
  * card fields) on the same card, and its date row must read like every other
  * card's. Never format a card date by hand elsewhere.
  */
-export function cardDateTime(iso: string, timeZone?: string): { date: string; time: string } {
+export function cardDateTime(iso: string, timeZone?: string, locale = "en-IN"): { date: string; time: string } {
   const start = new Date(iso);
   return {
-    date: start.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone }),
-    time: start.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone }),
+    date: start.toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short", timeZone }),
+    time: start.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", hour12: locale.startsWith("en"), timeZone }),
   };
 }
 
@@ -117,6 +117,7 @@ export function toCarouselEvent(event: Event): CarouselEvent {
     badgeTypes: badgeTypes.length ? badgeTypes : undefined,
     isSoldOut,
     startDate: event.start_date,
+    timeZone: event.timezone || "UTC",
     category: event.category.toLowerCase(),
     // Format, carried separately from category so an online event keeps its real
     // category (Music, Technology, …) instead of being categorised as "online".

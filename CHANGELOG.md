@@ -1,5 +1,6 @@
 ## 2026-12-24
 - City searches cover 100 km by default instead of 200 km, nearest first, with a one-tap wider search; event cards name the city and country.
+- The website can be read in English, French or Dutch; the language and location selectors sit at the top right of every page.
 
 ## 2026-12-22
 - Explore's empty state now names the searched distance and city, or says online events are not tied to a location.

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient, isAxiosError } from "@eventmind/api";
@@ -12,6 +13,7 @@ const providers = [
 ] as const;
 
 export function SocialSignIn({ mode = "signin", disabled = false }: { mode?: "signin" | "link"; disabled?: boolean }) {
+  const tr = useT();
   const [busy, setBusy] = useState<Provider | null>(null);
   const [error, setError] = useState("");
   const errorRef = useRef<HTMLDivElement>(null);
@@ -42,8 +44,8 @@ export function SocialSignIn({ mode = "signin", disabled = false }: { mode?: "si
     } catch (cause) {
       const detail = isAxiosError(cause) ? cause.response?.data?.detail : undefined;
       setError(detail === "Start social sign-in from NewFind"
-        ? `${provider.name} sign-in is temporarily unavailable on this website. Please sign in with email and password while we resolve it.`
-        : typeof detail === "string" ? detail : `${provider.name} sign-in could not start. Please try again or use email and password.`);
+        ? tr("{name} sign-in is temporarily unavailable on this website. Please sign in with email and password while we resolve it.", { name: provider.name })
+        : typeof detail === "string" ? detail : tr("{name} sign-in could not start. Please try again or use email and password.", { name: provider.name }));
       setBusy(null);
     }
   }
@@ -59,13 +61,13 @@ export function SocialSignIn({ mode = "signin", disabled = false }: { mode?: "si
   return <div className="space-y-4">
     {mode === "signin" && <div className="my-5 lg:my-8 flex items-center gap-4">
       <div className="flex-1 h-px bg-[var(--brand-border)]" />
-      <span className="text-[var(--brand-hint)] font-semibold text-meta">OR</span>
+      <span className="text-[var(--brand-hint)] font-semibold text-meta">{tr("OR")}</span>
       <div className="flex-1 h-px bg-[var(--brand-border)]" />
     </div>}
     {error && <div ref={errorRef} role="alert" tabIndex={-1}
       className="text-meta rounded-lg border-2 border-red-500 p-4 text-[var(--brand-text)] focus:outline-2 focus:outline-offset-2 focus:outline-red-500">
-      <p className="font-semibold mb-1">Sign-in could not start</p>
-      <p>{error}</p>
+      <p className="font-semibold mb-1">{tr("Sign-in could not start")}</p>
+      <p>{tr(error)}</p>
     </div>}
     {shown.map(provider => {
       const linked = mode === "link" && connected.data?.includes(provider.id);
@@ -73,14 +75,14 @@ export function SocialSignIn({ mode = "signin", disabled = false }: { mode?: "si
       const waiting = capabilities.isPending || (mode === "link" && connected.isPending);
       return <button key={provider.id} type="button"
         disabled={disabled || busy !== null || !available || linked || waiting || (mode === "link" && connected.isError)}
-        title={linked ? `${provider.name} is connected` : available ? undefined : `${provider.name} sign-in is not configured yet`}
+        title={linked ? tr("{name} is connected", { name: provider.name }) : available ? undefined : tr("{name} sign-in is not configured yet", { name: provider.name })}
         onClick={() => void start(provider)}
         className="nf-btn-sm w-full flex items-center justify-center gap-3 py-4 rounded-lg border-2 border-[var(--brand-control-border)] bg-[var(--brand-bg)] text-[var(--brand-text)] font-semibold hover:bg-[var(--brand-surface)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
         <span aria-hidden="true" className="w-6 h-6 rounded-full flex items-center justify-center text-white text-meta font-bold" style={{ backgroundColor: provider.color }}>{provider.initial}</span>
-        {busy === provider.id ? "Opening secure sign-in…" : linked ? `${provider.name} connected` : `${mode === "link" ? "Connect" : "Continue with"} ${provider.name}`}
+        {busy === provider.id ? tr("Opening secure sign-in…") : linked ? tr("{name} connected", { name: provider.name }) : tr(mode === "link" ? "Connect {name}" : "Continue with {name}", { name: provider.name })}
       </button>;
     })}
-    {mode === "link" && capabilities.isError && <p role="alert" className="text-meta">Sign-in options could not be loaded. Refresh the page to try again.</p>}
-    {mode === "link" && connected.isError && <p role="alert" className="text-meta">Connected accounts could not be loaded. Please sign in again.</p>}
+    {mode === "link" && capabilities.isError && <p role="alert" className="text-meta">{tr("Sign-in options could not be loaded. Refresh the page to try again.")}</p>}
+    {mode === "link" && connected.isError && <p role="alert" className="text-meta">{tr("Connected accounts could not be loaded. Please sign in again.")}</p>}
   </div>;
 }

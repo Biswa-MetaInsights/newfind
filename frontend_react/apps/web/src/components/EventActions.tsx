@@ -18,6 +18,7 @@
 //  and a hover label that opens away from the edge it is anchored to.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { useT } from '@/lib/i18n'
 import { useState } from 'react'
 import { useWishlistStore } from '@eventmind/store'
 import { BRAND } from '@/lib/theme'
@@ -290,20 +291,21 @@ export function EventArrowButton({
   labelSide?: LabelSide
   size?: Size
 }) {
+  const tr = useT();
   const [hovered, setHovered] = useState(false)
   const s = SIZES[size]
   const active = hovered && !disabled
 
   return (
     <div className="relative flex items-center">
-      {active && <ActionLabel side={labelSide}>{label}</ActionLabel>}
+      {active && <ActionLabel side={labelSide}>{tr(label)}</ActionLabel>}
       <button
         type="button"
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         onClick={onClick}
         disabled={disabled}
-        aria-label={label}
+        aria-label={tr(label)}
         className={`${BTN} ${s.btn} disabled:opacity-35`}
         style={{ backgroundColor: LINEN, border: hoverEdge(s.edge, active) }}
       >
@@ -344,13 +346,14 @@ export function EventIconButton({
   labelSide?: LabelSide
   size?: Size
 }) {
+  const tr = useT();
   const [hovered, setHovered] = useState(false)
   const s = SIZES[size]
   const active = hovered && !disabled
 
   return (
     <div className="relative flex items-center">
-      {active && <ActionLabel side={labelSide}>{label}</ActionLabel>}
+      {active && <ActionLabel side={labelSide}>{tr(label)}</ActionLabel>}
       <button
         type="button"
         onMouseEnter={() => setHovered(true)}
@@ -362,7 +365,7 @@ export function EventIconButton({
           onClick()
         }}
         disabled={disabled}
-        aria-label={label}
+        aria-label={tr(label)}
         className={`${BTN} ${s.btn} disabled:opacity-35`}
         style={{ backgroundColor: LINEN, border: hoverEdge(s.edge, active, tone) }}
       >
@@ -399,10 +402,11 @@ export function EventEditButton({
   labelSide?: LabelSide
   size?: Size
 }) {
+  const tr = useT();
   return (
     <EventIconButton
       icon={EditIcon}
-      label="Edit details"
+      label={tr("Edit details")}
       onClick={onClick}
       disabled={disabled}
       labelSide={labelSide}
@@ -428,10 +432,11 @@ export function EventDuplicateButton({
   labelSide?: LabelSide
   size?: Size
 }) {
+  const tr = useT();
   return (
     <EventIconButton
       icon={DuplicateIcon}
-      label="Duplicate event"
+      label={tr("Duplicate event")}
       onClick={onClick}
       disabled={disabled}
       labelSide={labelSide}
@@ -451,10 +456,11 @@ export function EventCancelButton({
   labelSide?: LabelSide
   size?: Size
 }) {
+  const tr = useT();
   return (
     <EventIconButton
       icon={CancelIcon}
-      label="Cancel event"
+      label={tr("Cancel event")}
       onClick={onClick}
       tone="terracotta"
       disabled={disabled}
@@ -478,10 +484,11 @@ export function EventBackButton({
   labelSide?: LabelSide
   size?: Size
 }) {
+  const tr = useT();
   return (
     <EventArrowButton
       direction="left"
-      label="Go back"
+      label={tr("Go back")}
       onClick={onClick}
       labelSide={labelSide}
       size={size}
@@ -500,6 +507,7 @@ export function EventShareButton({
   labelSide?: LabelSide
   size?: Size
 }) {
+  const tr = useT();
   const [hovered, setHovered] = useState(false)
   const [busy, setBusy] = useState(false)
   const [fallback, setFallback] = useState<ShareFallback | null>(null)
@@ -522,13 +530,13 @@ export function EventShareButton({
   return (
     <>
       <div className="relative flex items-center">
-        {hovered && <ActionLabel side={labelSide}>Share</ActionLabel>}
+        {hovered && <ActionLabel side={labelSide}>{tr("Share")}</ActionLabel>}
         <button
           onMouseEnter={() => setHovered(true)}
           onMouseLeave={() => setHovered(false)}
           onClick={onClick}
           disabled={busy}
-          aria-label={`Share ${kind}`}
+          aria-label={tr(`Share ${kind}`)}
           className={`${BTN} ${s.btn}`}
           style={{ backgroundColor: LINEN, border: hoverEdge(s.edge, hovered) }}
         >
@@ -554,15 +562,16 @@ export function EventWishlistButton({
   labelSide?: LabelSide
   size?: Size
 }) {
+  const tr = useT();
   const toggle = useWishlistStore((st) => st.toggleItem)
   const liked = useWishlistStore((st) => st.items.some((i) => i.id === item.id))
   const [hovered, setHovered] = useState(false)
-  const label = liked ? 'Added!' : 'Add to wishlist'
+  const label = liked ? tr("Added!") : tr("Add to wishlist")
   const s = SIZES[size]
 
   return (
     <div className="relative flex items-center">
-      {(hovered || liked) && <ActionLabel side={labelSide}>{label}</ActionLabel>}
+      {(hovered || liked) && <ActionLabel side={labelSide}>{tr(label)}</ActionLabel>}
       <button
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
@@ -591,7 +600,7 @@ export function EventWishlistButton({
             memberCount: item.memberCount,
           })
         }}
-        aria-label={liked ? 'Remove from wishlist' : 'Add to wishlist'}
+        aria-label={liked ? tr("Remove from wishlist") : tr("Add to wishlist")}
         aria-pressed={liked}
         className={`${BTN} ${s.btn}`}
         // The ring follows the POINTER only, not `liked` — a saved item keeps

@@ -65,6 +65,7 @@
 //  that answer still stands. See DESIGN_NOTES.md §1.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { T, useT } from '@/lib/i18n'
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { isDummyMode } from '@/lib/data-source'
@@ -194,10 +195,11 @@ function BodyLink({
  *  ⚠️ `rounded-full` is correct here and is not a breach of the shape rule —
  *  this depicts a round icon control, the one category the rule exempts. */
 function AssistantLauncherGlyph() {
+  const tr = useT();
   return (
     <span
       role="img"
-      aria-label="assistant button"
+      aria-label={tr("assistant button")}
       className="inline-flex items-center justify-center align-middle mx-[0.12em]
                  -translate-y-[0.09em] w-[1.35em] h-[1.35em] rounded-full"
       style={{
@@ -246,7 +248,7 @@ const FEATURES: Record<Audience, Feature[]> = {
       // its place. **Do not delete it without putting words back.**
       body: (
         <>
-          {isDummyMode ? <>Ask it what to bring, where to go, what to expect, and more — just tap the{' '}<AssistantLauncherGlyph /> on any event to start chatting.</> : 'Book a free event and find your confirmed ticket in My Dashboard whenever you sign in.'}
+          {isDummyMode ? <><T>Ask it what to bring, where to go, what to expect, and more — just tap the</T>{' '}<AssistantLauncherGlyph /> <T>on any event to start chatting.</T></> : <T>Book a free event and find your confirmed ticket in My Dashboard whenever you sign in.</T>}
         </>
       ),
     },
@@ -262,11 +264,11 @@ const FEATURES: Record<Audience, Feature[]> = {
       title: 'Your events in one place',
       body: (
         <>
-          Find your events in the{' '}
+          <T>Find your events in the</T>{' '}
           <BodyLink href="/organizer/events" audience="organisers">
-            organiser console
+            <T>organiser console</T>
           </BodyLink>{' '}
-          — open an event to view or update its details.
+          <T>— open an event to view or update its details.</T>
         </>
       ),
     },
@@ -431,6 +433,7 @@ const SKIN: Record<Audience, { tile: string; fg: string; badge: string; link: st
  *  `whitespace-nowrap`, so a longer label would overflow rather than wrap —
  *  **re-measure before adding a third, longer audience name.** */
 function AudienceBadge({ audience }: { audience: Audience }) {
+  const tr = useT();
   return (
     <span
       className={
@@ -438,20 +441,21 @@ function AudienceBadge({ audience }: { audience: Audience }) {
         `transition-colors duration-200 ${SKIN[audience].badge}`
       }
     >
-      {AUDIENCE_LABEL[audience]}
+      {tr(AUDIENCE_LABEL[audience])}
     </span>
   )
 }
 
 function FeatureTile({ title, body, audience }: Feature & { audience: Audience }) {
+  const tr = useT();
   return (
     <div className={`${TILE} ${SKIN[audience].tile}`}>
       {/* ⚠️ The badge sits ABOVE the title (Gautham, 2026-08-19) — it labels the
           whole tile, so it reads as an eyebrow rather than as something
           attached to the heading it used to sit under. */}
       <AudienceBadge audience={audience} />
-      <h3 className={`${TILE_TITLE} ${SKIN[audience].fg}`}>{title}</h3>
-      <p className={`${TILE_BODY} ${SKIN[audience].fg}`}>{body}</p>
+      <h3 className={`${TILE_TITLE} ${SKIN[audience].fg}`}>{tr(title)}</h3>
+      <p className={`${TILE_BODY} ${SKIN[audience].fg}`}>{typeof body === "string" ? tr(body) : body}</p>
     </div>
   )
 }
@@ -488,9 +492,10 @@ function FeatureTile({ title, body, audience }: Feature & { audience: Audience }
  *  stay top-aligned so their titles all start on one line. `TILE` deliberately
  *  sets no vertical alignment — see the note there before moving this. */
 function CTATile({ audience, cta }: { audience: Audience; cta: AudienceCTA }) {
+  const tr = useT();
   return (
     <Link href={cta.href} className={`${TILE} ${SKIN[audience].tile} justify-center`}>
-      <h3 className={`${TILE_TITLE} ${SKIN[audience].fg}`}>{cta.title}</h3>
+      <h3 className={`${TILE_TITLE} ${SKIN[audience].fg}`}>{tr(cta.title)}</h3>
       {/* ⚠️ A `span`, not a nested link — the tile is the link. It takes its
           HALF'S ACCENT at rest, like the inline `BodyLink` — so "Create an
           event" is terracotta and "Explore events" green (Gautham, 2026-08-19).
@@ -505,7 +510,7 @@ function CTATile({ audience, cta }: { audience: Audience; cta: AudienceCTA }) {
           `${SKIN[audience].link} ${SKIN[audience].fg}`
         }
       >
-        {cta.label} <span aria-hidden>→</span>
+        {tr(cta.label)} <span aria-hidden>→</span>
       </span>
     </Link>
   )
@@ -540,6 +545,7 @@ function tiles() {
 // ─── Section ─────────────────────────────────────────────────────────────────
 
 export function FeatureBand() {
+  const tr = useT();
   // Phone only: the tiles are a swipe row there (`max-sm:flex` below), and the
   // header gets CategoryGrid's arrows (Gautham, 2026-12-02). Same logic as
   // CategoryGrid's rail — one tile + the 16px `gap-4` per click.
@@ -573,7 +579,7 @@ export function FeatureBand() {
   const overflows = !(atStart && atEnd)
 
   return (
-    <section aria-label="What you can do on NewFind" className="py-5 lg:py-8">
+    <section aria-label={tr("What you can do on NewFind")} className="py-5 lg:py-8">
       {/* No inner width cap — `GUTTERS` alone, so the band runs the full page
           width like `EventsCarousel` and `CategoryGrid`. See the header note. */}
       <div className={GUTTERS}>
@@ -587,7 +593,7 @@ export function FeatureBand() {
           className="flex-1 min-w-0 text-section font-extrabold tracking-[-0.5px]"
           style={{ color: TEXT }}
         >
-          Why
+          {tr("Why")}
           <Wordmark
             style={{
               height: WORDMARK_HEIGHT,

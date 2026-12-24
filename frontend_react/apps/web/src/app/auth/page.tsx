@@ -1,5 +1,7 @@
 "use client";
 
+import { LanguageSelect } from "@/components/LanguageSelect";
+import { useT } from "@/lib/i18n";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -11,6 +13,7 @@ import { BrandLogo } from "@/components/brand";
 import { SocialSignIn } from "@/components/SocialSignIn";
 
 export default function AuthPage() {
+  const tr = useT();
   const router = useRouter();
   const setAuth = useAuthStore((s) => s.setAuth);
   const sessionExpired = useAuthStore((s) => s.sessionExpired);
@@ -43,13 +46,13 @@ export default function AuthPage() {
       console.error("[Auth error]", isAxiosError(err) ? err.response?.status ?? "network" : "unexpected");
       if (isAxiosError(err)) {
         if (!err.response) {
-          setError("Unable to connect. Please try again.");
+          setError(tr("Unable to connect. Please try again."));
         } else if (isLogin && err.response.status === 401) {
           // The server gives one answer for an unknown email and a wrong
           // password, so sign-in can't be used to list who is registered.
-          setError("That email and password don't match. New to NewFind? Choose Sign Up below to create an account.");
+          setError(tr("That email and password don't match. New to NewFind? Choose Sign Up below to create an account."));
         } else {
-          setError(typeof err.response.data?.detail === "string" ? err.response.data.detail : "Please check the form and try again.");
+          setError(typeof err.response.data?.detail === "string" ? err.response.data.detail : tr("Please check the form and try again."));
         }
       } else {
         setError(String(err));
@@ -63,21 +66,24 @@ export default function AuthPage() {
     <div className="relative flex min-h-[100dvh] flex-col" style={{ backgroundColor: "var(--brand-bg)" }}>
       {/* Top bar and panel photo removed 2026-11-17 (Gautham): a page used for ~10 s should be simple
           and reliable. "Back to home" floats top-right; the logo stays the way home. */}
-      <Link href="/" className="absolute right-4 top-4 z-20 inline-flex min-h-11 items-center rounded-lg px-2 text-body font-bold text-[var(--brand-text)] underline underline-offset-4 decoration-current focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--brand-green)] sm:right-6 lg:right-20">
-        Back to home
+      <div className="absolute right-4 top-4 z-20 flex items-center gap-2 sm:right-6 lg:right-20">
+      <Link href="/" className="inline-flex min-h-11 items-center rounded-lg px-2 text-body font-bold text-[var(--brand-text)] underline underline-offset-4 decoration-current focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--brand-green)]">
+        {tr("Back to home")}
       </Link>
+      <LanguageSelect />
+      </div>
       <div className="flex flex-1">
       <div className="relative hidden overflow-hidden lg:flex lg:flex-1 items-center justify-center p-16"
         style={{ backgroundColor: "var(--brand-green)", color: "var(--brand-on-green)" }}>
         <div className="relative z-10 max-w-md">
-          <Link href="/" aria-label="NewFind — home" className="inline-block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4">
+          <Link href="/" aria-label={tr("NewFind — home")} className="inline-block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4">
             <BrandLogo markSize={70} gap={14} className="mb-6 lg:mb-10" />
           </Link>
           <h1 className="text-display font-extrabold leading-tight mb-6">
-            Unlock Your Next<br />Great Experience.
+            {tr("Unlock Your Next")}<br />{tr("Great Experience.")}
           </h1>
           <p className="text-title leading-relaxed">
-            Discover AI summits, tech workshops, and networking events near you.
+            {tr("Discover AI summits, tech workshops, and networking events near you.")}
           </p>
         </div>
       </div>
@@ -85,11 +91,11 @@ export default function AuthPage() {
       {/* Right panel — auth form */}
       <div className="flex flex-1 items-center justify-center px-4 sm:px-6 py-8 lg:py-12 lg:px-20" style={{ backgroundColor: "var(--brand-bg)" }}>
         <div className="w-full max-w-md">
-          <Link href="/" aria-label="NewFind — home" className="mb-5 lg:mb-8 inline-flex rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--brand-green)] lg:hidden">
+          <Link href="/" aria-label={tr("NewFind — home")} className="mb-5 lg:mb-8 inline-flex rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--brand-green)] lg:hidden">
             <BrandLogo markSize={44} gap={12} style={{ color: "var(--brand-logo)" }} />
           </Link>
           <h2 className="text-heading font-bold text-[var(--brand-text)] mb-3">
-            {isLogin ? "Welcome Back" : "Create Account"}
+            {isLogin ? tr("Welcome Back") : tr("Create Account")}
           </h2>
           <p className="text-[var(--brand-hint)] mb-6 lg:mb-10">
             {/* PARKED 2026-08-14 (MVP) — the sign-up line read "Join the EventMind
@@ -97,13 +103,13 @@ export default function AuthPage() {
                 community (deferred to Phase 2) and the retired internal brand
                 name. */}
             {isLogin
-              ? "Sign in to access your dashboard and event tickets."
-              : "Create an account to start joining events."}
+              ? tr("Sign in to access your dashboard and event tickets.")
+              : tr("Create an account to start joining events.")}
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-6">
             {!isLogin && (
-              <Field label="Full Name" htmlFor="auth-name">
+              <Field label={tr("Full Name")} htmlFor="auth-name">
                 <input
                   id="auth-name"
                   name="name"
@@ -112,13 +118,13 @@ export default function AuthPage() {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Your full name"
+                  placeholder={tr("Your full name")}
                   className={inputCls}
                 />
               </Field>
             )}
 
-            <Field label="Email Address" htmlFor="auth-email">
+            <Field label={tr("Email Address")} htmlFor="auth-email">
               <input
                 id="auth-email"
                 name="email"
@@ -134,7 +140,7 @@ export default function AuthPage() {
               />
             </Field>
 
-            <Field label="Password" htmlFor="auth-password">
+            <Field label={tr("Password")} htmlFor="auth-password">
               <input
                 id="auth-password"
                 name="password"
@@ -151,7 +157,7 @@ export default function AuthPage() {
             </Field>
 
             {error && (
-              <p role="alert" className="text-red-500 text-meta">{error}</p>
+              <p role="alert" className="text-red-500 text-meta">{tr(error)}</p>
             )}
 
             <button
@@ -160,10 +166,10 @@ export default function AuthPage() {
               className="nf-btn w-full py-3 rounded-lg bg-[var(--brand-green)] text-[var(--brand-on-green)] text-control font-bold
                          hover:bg-[var(--brand-green-hover)] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {isLoading ? "Please wait…" : isLogin ? "Sign In" : "Sign Up"}
+              {isLoading ? tr("Please wait…") : isLogin ? tr("Sign In") : tr("Sign Up")}
             </button>
           </form>
-          {isLogin&&<Link href="/forgot-password" className="nf-hit block mt-5 text-meta underline">Forgot your password?</Link>}
+          {isLogin&&<Link href="/forgot-password" className="nf-hit block mt-5 text-meta underline">{tr("Forgot your password?")}</Link>}
 
           <div className="mt-5 lg:mt-8 text-center">
             <button
@@ -171,12 +177,12 @@ export default function AuthPage() {
               className="nf-hit text-[var(--brand-hint)] font-semibold hover:text-[var(--brand-green)] transition-colors"
             >
               {isLogin
-                ? "Don't have an account? Sign Up"
-                : "Already have an account? Sign In"}
+                ? tr("Don't have an account? Sign Up")
+                : tr("Already have an account? Sign In")}
             </button>
           </div>
 
-          {sessionExpired && <p role="alert" className="mb-4 text-[var(--brand-text)]">Your session has expired. Please sign in again to continue.</p>}
+          {sessionExpired && <p role="alert" className="mb-4 text-[var(--brand-text)]">{tr("Your session has expired. Please sign in again to continue.")}</p>}
           <SocialSignIn disabled={isLoading} />
         </div>
       </div>
@@ -191,10 +197,11 @@ const inputCls =
   "focus:border-[var(--brand-green)] transition-colors";
 
 function Field({ label, htmlFor, children }: { label: string; htmlFor: string; children: React.ReactNode }) {
+  const tr = useT();
   return (
     // Label beside its input at every width (Biswajith, 2026-12-01).
     <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-3">
-      <label htmlFor={htmlFor} className="text-meta font-bold text-[var(--brand-text)]">{label}</label>
+      <label htmlFor={htmlFor} className="text-meta font-bold text-[var(--brand-text)]">{tr(label)}</label>
       {children}
     </div>
   );

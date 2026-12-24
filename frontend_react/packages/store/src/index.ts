@@ -7,3 +7,5 @@ export { useLocationStore, CITIES, DEFAULT_CITY, isOnlineCity } from "./location
 export type { City } from "./location-store";
 export { useChatUnreadStore } from "./chat-unread-store";
 export { useProfileStore, avatarFor } from "./profile-store";
+export { useLanguageStore, LANGUAGES } from "./language-store";
+export type { Language } from "./language-store";

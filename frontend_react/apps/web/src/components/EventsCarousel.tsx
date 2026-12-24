@@ -1,5 +1,7 @@
 'use client'
 
+import { cardDateTime } from '@/lib/card-adapters'
+import { useT, type Translate } from '@/lib/i18n'
 import { useState, type ReactNode } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -28,6 +30,8 @@ export interface CarouselEvent {
   badge?: string
   badgeTypes?: BadgeType[]
   startDate?: string
+  /** The venue's zone. With `startDate` it lets the card write its date in the reader's language. */
+  timeZone?: string
   rating?: number
   reviewCount?: number
   isSoldOut?: boolean
@@ -155,11 +159,12 @@ function FilterTabs({
   /** What the row filters — announced to screen readers, never drawn. */
   label: string
 }) {
+  const tr = useT();
   // Tablet and laptop: the tab row (Gautham, 2026-12-01: tablets match laptop).
   // Phone: FilterDropdown, rendered in the section header instead.
   return (
     <div className="hidden sm:block px-4 sm:px-6 lg:px-12 mb-5">
-      <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-0.5" role="group" aria-label={label}>
+      <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-0.5" role="group" aria-label={tr(label)}>
         {tabs.map((tab) => {
           const on = tab === active
           return (
@@ -174,7 +179,7 @@ function FilterTabs({
                   : { backgroundColor: 'transparent', color: TEXT, border: `2px solid ${CONTROL_BORDER}` }
               }
             >
-              {tab}
+              {tr(tab)}
             </button>
           )
         })}
@@ -197,17 +202,18 @@ function FilterDropdown({
   onChange: (tab: string) => void
   label: string
 }) {
+  const tr = useT();
   return (
       <div className="relative inline-flex shrink-0 sm:hidden">
         <select
-          aria-label={label}
+          aria-label={tr(label)}
           value={active}
           onChange={(e) => onChange(e.target.value)}
           className="nf-input appearance-none pl-3 pr-8 py-1.5 rounded-lg text-control leading-normal font-semibold cursor-pointer focus:outline-none"
           style={{ backgroundColor: GREEN, color: ON_GREEN, border: `2px solid ${GREEN}` }}
         >
           {tabs.map((tab) => (
-            <option key={tab} value={tab}>{tab}</option>
+            <option key={tab} value={tab}>{tr(tab)}</option>
           ))}
         </select>
         <svg
@@ -254,6 +260,7 @@ export function SkeletonCard() {
 // ─── Edit location button ─────────────────────────────────────────────────────
 
 function EditLocationButton() {
+  const tr = useT();
   const [hovered, setHovered] = useState(false)
   return (
     <span className="relative inline-flex items-center">
@@ -261,7 +268,7 @@ function EditLocationButton() {
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         onClick={(e) => { e.preventDefault(); e.stopPropagation() }}
-        aria-label="Edit location"
+        aria-label={tr("Edit location")}
         className="w-7 h-7 rounded-full flex items-center justify-center transition-colors"
         style={{ color: hovered ? GREEN : MUTED }}
       >
@@ -276,7 +283,7 @@ function EditLocationButton() {
           className="absolute left-full ml-2 whitespace-nowrap text-small font-semibold px-3 py-1 rounded-lg z-10"
           style={{ backgroundColor: LINEN, color: GREEN, boxShadow: '0 2px 8px rgba(0,0,0,0.12)' }}
         >
-          Click here to edit location
+          {tr("Click here to edit location")}
         </span>
       )}
     </span>
@@ -289,6 +296,18 @@ function EditLocationButton() {
  *  `action` slot can put a differently-labelled button in the SAME silhouette
  *  (the dashboard's Remove / Manage / Join Chat). Colours are the caller's. */
 export const CARD_CTA = 'nf-btn-sm shrink-0 px-4 py-1.5 rounded-lg text-control font-bold transition-all duration-150 active:scale-[0.98]'
+
+// `date` and `time` arrive in English, often from the server; the card rewrites
+// them in the language picked in the navbar.
+function cardWhen(tr: Translate, event: CarouselEvent) {
+  return event.startDate && event.timeZone
+    ? cardDateTime(event.startDate, event.timeZone, tr.locale('en-IN'))
+    : event
+}
+
+/** "Check OpenAgenda" is composed per provider, so only the sentence is translated. */
+const priceText = (tr: Translate, price: string) =>
+  price.startsWith('Check ') ? tr('Check {name}', { name: tr(price.slice(6)) }) : tr(price)
 
 /**
  * THE event card — home, /explore, the /event/[id] rail AND /dashboard's three
@@ -324,6 +343,8 @@ export function EventCardItem({
   action?: ReactNode
   href?: string
 }) {
+  const tr = useT();
+  const { date, time } = cardWhen(tr, event)
   const [hovered, setHovered] = useState(false)
   // Sold-out is signalled by the greyed image + "Sold Out" button, not a pill.
   const activeBadges = (event.badgeTypes ?? []).filter(t => t !== 'sold-out')
@@ -386,13 +407,13 @@ export function EventCardItem({
           <span className="flex items-center gap-[3px] shrink-0">
             <CalendarIcon color={TEXT} />
             <span className="text-body" style={{ color: TEXT }}>
-              {event.date}
+              {date}
             </span>
           </span>
           <span className="flex items-center gap-[3px] shrink-0">
             <ClockIcon color={TEXT} />
             <span className="text-body" style={{ color: TEXT }}>
-              {event.time}
+              {time}
             </span>
           </span>
         </div>
@@ -403,7 +424,7 @@ export function EventCardItem({
           <div className="flex items-start gap-[3px] min-w-0">
             <span className="shrink-0 mt-[0.2em]"><LocationPinIcon color={TEXT} /></span>
             <span className="text-body line-clamp-2 min-w-0 break-words" style={{ color: TEXT }}>
-              {[event.place, event.venue].filter(Boolean).join(' · ')}
+              {[event.place?.split(', ').map((part) => tr(part)).join(', '), tr(event.venue)].filter(Boolean).join(' · ')}
             </span>
           </div>
         )}
@@ -414,20 +435,20 @@ export function EventCardItem({
         <div className="flex items-center justify-between mt-auto pt-1.5 gap-2 max-sm:flex-wrap">
           <span style={{ color: priceFg }}>
             {event.isSoldOut ? (
-              <span className="text-title font-bold">Sold Out</span>
+              <span className="text-title font-bold">{tr("Sold Out")}</span>
             ) : event.price.includes('onwards') ? (
               <>
                 <span className="text-title font-bold">{event.price.replace(' onwards', '')}</span>
-                <span className="text-body font-normal"> onwards</span>
+                <span className="text-body font-normal"> {tr("onwards")}</span>
               </>
             ) : (
-              <span className="text-title font-bold">{event.price}</span>
+              <span className="text-title font-bold">{priceText(tr, event.price)}</span>
             )}
           </span>
           {action ?? (
             <button
               onClick={onBookNow && ((e) => { e.preventDefault(); e.stopPropagation(); onBookNow(event.id) })}
-              aria-label={`View details for ${event.title}`}
+              aria-label={tr("View details for {title}", { title: event.title })}
               disabled={event.isSoldOut}
               className={CARD_CTA}
               style={{
@@ -436,7 +457,7 @@ export function EventCardItem({
                 cursor: event.isSoldOut ? 'not-allowed' : 'pointer',
               }}
             >
-              {event.isSoldOut ? 'Sold Out' : 'View details'}
+              {event.isSoldOut ? tr("Sold Out") : tr("View details")}
             </button>
           )}
         </div>
@@ -454,6 +475,8 @@ function OnlineEventCard({
   event: CarouselEvent
   onBookNow?: (id: string) => void
 }) {
+  const tr = useT();
+  const { date, time } = cardWhen(tr, event)
   const [hovered, setHovered] = useState(false)
   // Sold-out is signalled by the greyed image + "Sold Out" button, not a pill.
   const activeBadges = (event.badgeTypes ?? []).filter(t => t !== 'sold-out')
@@ -510,20 +533,20 @@ function OnlineEventCard({
           <span className="flex items-center gap-[3px] shrink-0">
             <CalendarIcon color={TEXT} />
             <span className="text-body" style={{ color: TEXT }}>
-              {event.date}
+              {date}
             </span>
           </span>
           <span className="flex items-center gap-[3px] shrink-0">
             <ClockIcon color={TEXT} />
             <span className="text-body" style={{ color: TEXT }}>
-              {event.time}
+              {time}
             </span>
           </span>
           {event.venue && (
             <span className="flex items-center gap-[3px] min-w-0 flex-1">
               <VideoCallIcon color={TEXT} />
               <span className="text-body truncate min-w-0" style={{ color: TEXT }}>
-                {event.venue}
+                {tr(event.venue)}
               </span>
             </span>
           )}
@@ -533,19 +556,19 @@ function OnlineEventCard({
         <div className="flex items-center justify-between mt-auto pt-1.5 gap-2 max-sm:flex-wrap">
           <span style={{ color: priceFg }}>
             {event.isSoldOut ? (
-              <span className="text-title font-bold">Sold Out</span>
+              <span className="text-title font-bold">{tr("Sold Out")}</span>
             ) : event.price.includes('onwards') ? (
               <>
                 <span className="text-title font-bold">{event.price.replace(' onwards', '')}</span>
-                <span className="text-body font-normal"> onwards</span>
+                <span className="text-body font-normal"> {tr("onwards")}</span>
               </>
             ) : (
-              <span className="text-title font-bold">{event.price}</span>
+              <span className="text-title font-bold">{priceText(tr, event.price)}</span>
             )}
           </span>
           <button
             onClick={onBookNow && ((e) => { e.preventDefault(); e.stopPropagation(); onBookNow(event.id) })}
-            aria-label={`View details for ${event.title}`}
+            aria-label={tr("View details for {title}", { title: event.title })}
             disabled={event.isSoldOut}
             className="nf-btn-sm shrink-0 px-4 py-1.5 rounded-lg text-control font-bold transition-all duration-150 active:scale-[0.98]"
             style={{
@@ -554,7 +577,7 @@ function OnlineEventCard({
               cursor: event.isSoldOut ? 'not-allowed' : 'pointer',
             }}
           >
-            {event.isSoldOut ? 'Sold Out' : 'View details'}
+            {event.isSoldOut ? tr("Sold Out") : tr("View details")}
           </button>
         </div>
       </div>
@@ -577,6 +600,7 @@ function OnlineEventsRow({
   isLoading?: boolean
   suggestedEvents?: CarouselEvent[]
 }) {
+  const tr = useT();
   const [pickedTab, setActiveTab] = useState('All')
   const onlineEvents = events.filter(inOnlineRow)
   const suggestedOnline = (suggestedEvents ?? []).filter(inOnlineRow)
@@ -600,20 +624,20 @@ function OnlineEventsRow({
   const visibleOnlineEvents = showSeeAll ? filteredOnline.slice(0, GRID_LIMIT - 1) : filteredOnline
 
   return (
-    <section aria-label="Online Events" className="pb-6 lg:pb-10">
+    <section aria-label={tr("Online Events")} className="pb-6 lg:pb-10">
       {/* Header */}
       <div className="flex items-center justify-between max-sm:gap-3 px-4 sm:px-6 lg:px-12 mb-4">
         <h2 className="text-section font-extrabold tracking-[-0.5px]" style={{ color: TEXT }}>
-          Online Events
+          {tr("Online Events")}
         </h2>
-        <FilterDropdown tabs={tabs} active={activeTab} onChange={setActiveTab} label="Filter online events" />
+        <FilterDropdown tabs={tabs} active={activeTab} onChange={setActiveTab} label={tr("Filter online events")} />
         <Link
           href={seeAllHref}
-          aria-label="View all online events"
+          aria-label={tr("View all online events")}
           className="nf-hit hidden sm:flex items-center gap-1.5 text-body font-semibold transition-opacity hover:opacity-70"
           style={{ color: GREEN }}
         >
-          View all
+          {tr("View all")}
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
           </svg>
@@ -621,7 +645,7 @@ function OnlineEventsRow({
       </div>
 
       {/* Filter tabs — tab row from sm; phones get FilterDropdown in the header */}
-      <FilterTabs tabs={tabs} active={activeTab} onChange={setActiveTab} label="Filter online events" />
+      <FilterTabs tabs={tabs} active={activeTab} onChange={setActiveTab} label={tr("Filter online events")} />
 
       <div className="px-4 sm:px-6 lg:px-12 pb-3">
         {isLoading ? (
@@ -633,12 +657,12 @@ function OnlineEventsRow({
         ) : onlineEvents.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-9 lg:py-14 gap-3" style={{ color: MUTED }}>
             <VideoCallIcon color={MUTED} />
-            <p className="text-body">No online events right now. Check back soon.</p>
+            <p className="text-body">{tr("No online events right now. Check back soon.")}</p>
           </div>
         ) : filteredOnline.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-9 lg:py-14 gap-3" style={{ color: MUTED }}>
             <VideoCallIcon color={MUTED} />
-            <p className="text-body">No online events in this category yet.</p>
+            <p className="text-body">{tr("No online events in this category yet.")}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-5">
@@ -658,6 +682,7 @@ function OnlineEventsRow({
 // ─── "See All" grid tile ───────────────────────────────────────────────────────
 
 function SeeAllTile({ events, href }: { events: CarouselEvent[]; href: string }) {
+  const tr = useT();
   const [hovered, setHovered] = useState(false)
   const previews = events.slice(0, 4)
   const placeholders = Math.max(0, 4 - previews.length)
@@ -669,7 +694,7 @@ function SeeAllTile({ events, href }: { events: CarouselEvent[]; href: string })
   return (
     <Link
       href={href}
-      aria-label="View all events"
+      aria-label={tr("View all events")}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       className="rounded-lg flex flex-col items-center justify-center gap-4 lg:gap-5"
@@ -705,11 +730,11 @@ function SeeAllTile({ events, href }: { events: CarouselEvent[]; href: string })
           sit on this page too) — move those with these. */}
       <div className="flex flex-col items-center gap-1 text-center">
         <span className="text-title font-bold" style={{ color: labelFg, transition: 'color 0.15s ease' }}>
-          View all
+          {tr("View all")}
         </span>
         <span className="text-body flex items-center gap-1"
           style={{ color: labelFg, transition: 'color 0.15s ease' }}>
-          Browse all events
+          {tr("Browse all events")}
           <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
           </svg>
@@ -765,6 +790,7 @@ export function EventsCarousel({
   nearbyKm,
   wider,
 }: EventsCarouselProps) {
+  const tr = useT();
   const [pickedTab, setActiveTab] = useState('All')
 
   const offlineEvents = events.filter(inCityRow)
@@ -793,13 +819,13 @@ export function EventsCarousel({
     : filteredEvents
 
   return (
-    <section aria-label={`Happening in ${location}`} className="py-5 lg:py-8">
+    <section aria-label={tr("Happening in {location}", { location })} className="py-5 lg:py-8">
 
       {/* ── Section header ── */}
       <div className="flex items-center justify-between max-sm:gap-3 px-4 sm:px-6 lg:px-12 mb-5">
         <div className="flex min-w-0 items-center">
           <h2 className={`text-section font-extrabold tracking-[-0.5px] ${locationSlot ? "mr-[0.25em]" : ""}`} style={{ color: TEXT }}>
-            Happening in{' '}
+            {tr("Happening in")}{" "}
             {/* With a locationSlot the picker's own trigger prints the city (so the name
                 opens it too); without one the name is plain text beside EditLocationButton. */}
             {!locationSlot && (
@@ -815,21 +841,21 @@ export function EventsCarousel({
         </div>
         <Link
           href={seeAllHref}
-          aria-label={`View all events in ${location}`}
+          aria-label={tr("View all events in {location}", { location })}
           className="nf-hit hidden sm:flex items-center gap-1.5 text-body font-semibold transition-opacity hover:opacity-70"
           style={{ color: GREEN }}
         >
-          View all
+          {tr("View all")}
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
           </svg>
         </Link>
-        <FilterDropdown tabs={tabs} active={activeTab} onChange={setActiveTab} label={`Filter events in ${location}`} />
+        <FilterDropdown tabs={tabs} active={activeTab} onChange={setActiveTab} label={tr("Filter events in {location}", { location })} />
       </div>
 
       {/* ── Filter tabs — tab row from sm; phones get FilterDropdown in the
           header above ── */}
-      <FilterTabs tabs={tabs} active={activeTab} onChange={setActiveTab} label={`Filter events in ${location}`} />
+      <FilterTabs tabs={tabs} active={activeTab} onChange={setActiveTab} label={tr("Filter events in {location}", { location })} />
 
       {/* ── Event grid ── */}
       <div className="px-4 sm:px-6 lg:px-12 pb-5 lg:pb-8">
@@ -841,18 +867,18 @@ export function EventsCarousel({
           </div>
         ) : filteredEvents.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-9 lg:py-14 gap-3" style={{ color: MUTED }}>
-            <svg className="w-10 h-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} role="img" aria-label="Sad face">
+            <svg className="w-10 h-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} role="img" aria-label={tr("Sad face")}>
               <circle cx="12" cy="12" r="9" />
               <circle cx="9" cy="10" r="1" fill="currentColor" stroke="none" />
               <circle cx="15" cy="10" r="1" fill="currentColor" stroke="none" />
               <path strokeLinecap="round" d="M8.5 16c.9-1.2 2.1-1.8 3.5-1.8s2.6.6 3.5 1.8" />
             </svg>
             <p className="text-body">
-              {offlineEvents.length === 0 && nearbyKm ? `No events within ${nearbyKm} km of ${location} yet.` : 'No events in this category yet.'}
+              {offlineEvents.length === 0 && nearbyKm ? tr("No events within {nearbyKm} km of {location} yet.", { nearbyKm, location }) : tr("No events in this category yet.")}
             </p>
             {offlineEvents.length === 0 && wider && (
               <Link href={wider.href} className="nf-hit text-body font-semibold underline underline-offset-4" style={{ color: GREEN }}>
-                Search within {wider.km} km
+                {tr("Search within {km} km", { km: wider.km })}
               </Link>
             )}
           </div>

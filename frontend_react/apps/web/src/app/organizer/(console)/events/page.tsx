@@ -36,6 +36,7 @@
 
 "use client";
 
+import { T, useT, type Translate } from "@/lib/i18n";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -62,9 +63,10 @@ import { EarningsIcon, EditIcon, ChatIcon } from "@/components/organizer/Console
  *  and the type sits on the site's scale rather than at the floor. */
 const TEMPLATE = "2.5fr 1fr 1fr 1fr 1fr 0.8fr 116px";
 /** Column names — the head row, and the card labels below lg. */
-const COLS = ["Event", "When", "Where", "Sold", "Revenue", "Check-ins", <span key="a" className="text-right block">Actions</span>];
+const COLS = ["Event", "When", "Where", "Sold", "Revenue", "Check-ins", <span key="a" className="text-right block"><T>Actions</T></span>];
 
 export default function ConsoleEventsPage() {
+  const tr = useT();
   const { organiserId } = useOrganiser();
   const { data: events = [], isLoading } = useOrganiserEvents(organiserId);
   const { data: overview } = useQuery({
@@ -83,7 +85,7 @@ export default function ConsoleEventsPage() {
   const [sort, setSort] = useState<RowSort>("soonest");
 
   // toConsoleRows captures ONE clock reading for the whole list — see its note.
-  const rows = useMemo(() => toConsoleRows(events), [events]);
+  const rows = useMemo(() => toConsoleRows(events, tr.locale("en-GB")), [events, tr]);
 
   // Counts sit on the TABS, so they count the bucket only — the price filter and
   // the sort must not change them, or picking "Free" would read as events having
@@ -106,7 +108,7 @@ export default function ConsoleEventsPage() {
     [rows],
   );
 
-  const todos = buildTodos(attendees);
+  const todos = buildTodos(tr, attendees);
 
   // Live in BOTH modes, unlike everything else on this panel — the unread map
   // is the navbar chat button's own source. See `buildUnreadChats`.
@@ -116,11 +118,11 @@ export default function ConsoleEventsPage() {
   if (!isLoading && events.length === 0) {
     return (
       <EmptyState
-        title="No events yet"
-        body="Everything you publish shows up here — tickets sold, revenue, refunds and who walked in."
+        title={tr("No events yet")}
+        body={tr("Everything you publish shows up here — tickets sold, revenue, refunds and who walked in.")}
         action={
           <Link href="/organizer/create">
-            <ConsoleButton tone="green">Create your first event</ConsoleButton>
+            <ConsoleButton tone="green">{tr("Create your first event")}</ConsoleButton>
           </Link>
         }
       />
@@ -139,10 +141,10 @@ export default function ConsoleEventsPage() {
       <div className="grid gap-2.5 sm:gap-3.5 grid-cols-3 sm:grid-cols-5 lg:grid-cols-2 xl:grid-cols-5">
         {overview ? (
           <>
-            <StatTile label="Events run" value={overview.portfolio.eventsRun}
-              sub={`${overview.portfolio.live} live · ${overview.portfolio.drafts} draft`} />
-            <StatTile label="Tickets sold" value={overview.portfolio.ticketsSold}
-              sub={`↑ ${overview.portfolio.ticketsSoldThisWeek} this week`} tone="good" />
+            <StatTile label={tr("Events run")} value={overview.portfolio.eventsRun}
+              sub={tr("{live} live · {drafts} draft", { live: overview.portfolio.live, drafts: overview.portfolio.drafts })} />
+            <StatTile label={tr("Tickets sold")} value={overview.portfolio.ticketsSold}
+              sub={tr("↑ {ticketsSoldThisWeek} this week", { ticketsSoldThisWeek: overview.portfolio.ticketsSoldThisWeek })} tone="good" />
             {/* Ticket sales minus refunds. NOT minus the 2% — the buyer pays
                 that on top, so it never leaves the organiser. See TODO.md §13
                 and the header note on the Earnings page.
@@ -150,23 +152,23 @@ export default function ConsoleEventsPage() {
                 literal — that is the rule in lib/currency.ts, and it is what a
                 hardcoded "INR" here was quietly breaking. A roll-up can only
                 carry one code, so the source asserts its events agree. */}
-            <StatTile label="Revenue" value={overview.portfolio.netRevenue == null ? "By currency" : formatPrice(overview.portfolio.netRevenue, overview.portfolio.currency, { freeLabel: null })}
-              sub={overview.portfolio.netRevenue == null ? "See each event’s currency" : "after refunds"} />
-            <StatTile label="Check-in rate" value={`${overview.portfolio.checkInRate}%`}
-              sub={`${overview.portfolio.checkedIn} of ${overview.portfolio.pastCapacity} tickets`} tone="good" />
-            <StatTile label="Refunds" value={formatPrice(overview.portfolio.refunded, overview.portfolio.currency, { freeLabel: null })}
-              sub={`${overview.portfolio.refundedTickets} of ${overview.portfolio.ticketsSold} tickets`} tone="warn" />
+            <StatTile label={tr("Revenue")} value={overview.portfolio.netRevenue == null ? tr("By currency") : formatPrice(overview.portfolio.netRevenue, overview.portfolio.currency, { freeLabel: null })}
+              sub={overview.portfolio.netRevenue == null ? tr("See each event’s currency") : tr("after refunds")} />
+            <StatTile label={tr("Check-in rate")} value={`${overview.portfolio.checkInRate}%`}
+              sub={tr("{checkedIn} of {pastCapacity} tickets", { checkedIn: overview.portfolio.checkedIn, pastCapacity: overview.portfolio.pastCapacity })} tone="good" />
+            <StatTile label={tr("Refunds")} value={formatPrice(overview.portfolio.refunded, overview.portfolio.currency, { freeLabel: null })}
+              sub={tr("{refundedTickets} of {ticketsSold} tickets", { refundedTickets: overview.portfolio.refundedTickets, ticketsSold: overview.portfolio.ticketsSold })} tone="warn" />
           </>
         ) : (
           <>
             {/* Real mode: only the figures the events endpoint genuinely supports. */}
-            <StatTile label="Events run" value={events.length}
-              sub={`${counts.live} live · ${counts.drafts} draft`} />
-            <StatTile label="Tickets sold" value={events.reduce((n, e) => n + (e.tickets_sold || 0), 0)}
-              sub="across all events" />
-            <StatTile label="Live now" value={counts.live} sub="on sale in the next 30 days" />
-            <StatTile label="Check-in rate" value="—" sub="needs the check-in backend" />
-            <StatTile label="Refunds" value="—" sub="needs the payments backend" />
+            <StatTile label={tr("Events run")} value={events.length}
+              sub={tr("{live} live · {drafts} draft", { live: counts.live, drafts: counts.drafts })} />
+            <StatTile label={tr("Tickets sold")} value={events.reduce((n, e) => n + (e.tickets_sold || 0), 0)}
+              sub={tr("across all events")} />
+            <StatTile label={tr("Live now")} value={counts.live} sub={tr("on sale in the next 30 days")} />
+            <StatTile label={tr("Check-in rate")} value="—" sub={tr("needs the check-in backend")} />
+            <StatTile label={tr("Refunds")} value="—" sub={tr("needs the payments backend")} />
           </>
         )}
       </div>
@@ -181,13 +183,13 @@ export default function ConsoleEventsPage() {
           />
           <div className="flex items-center gap-2 flex-wrap">
             <FilterSelect
-              label="Filter by price"
+              label={tr("Filter by price")}
               value={price}
               options={PRICE_FILTERS}
               defaultValue="all"
               onChange={setPrice}
             />
-            <FilterSelect label="Sort by date" value={sort} options={ROW_SORTS} onChange={setSort} />
+            <FilterSelect label={tr("Sort by date")} value={sort} options={ROW_SORTS} onChange={setSort} />
           </div>
         </div>
 
@@ -212,26 +214,26 @@ export default function ConsoleEventsPage() {
                           palette, linen label. The state's colour comes from the
                           bucket, the price's from whether it IS a price: "Free"
                           wears the same Plum the card's own Free tag does. */}
-                      <Pill type={r.bucket}>{r.status}</Pill>
-                      <Pill type={r.free ? "free" : "paid"}>{r.price}</Pill>
+                      <Pill type={r.bucket}>{tr(r.status)}</Pill>
+                      <Pill type={r.free ? "free" : "paid"}>{tr(r.price)}</Pill>
                     </span>
                   </div>
                 </div>
                 <div className="text-small" style={{ color: "var(--brand-hint)" }}>
-                  {r.when}
-                  <div className="text-meta opacity-80">{r.whenSub}</div>
+                  {tr(r.when)}
+                  <div className="text-meta opacity-80">{tr(r.whenSub)}</div>
                 </div>
-                <div className="text-small" style={{ color: "var(--brand-hint)" }}>{r.place}</div>
+                <div className="text-small" style={{ color: "var(--brand-hint)" }}>{tr(r.place)}</div>
                 <div className="flex flex-col gap-1.5">
                   <span className="text-small font-semibold" style={{ color: "var(--brand-text)" }}>{r.sold}</span>
                   <ProgressBar pct={r.pct} muted={r.finished} />
                 </div>
-                <div className="text-small font-semibold" style={{ color: "var(--brand-text)" }}>{r.revenue}</div>
+                <div className="text-small font-semibold" style={{ color: "var(--brand-text)" }}>{tr(r.revenue)}</div>
                 <div className="text-small" style={{ color: "var(--brand-hint)" }}>{r.checkins}</div>
                 <div className="flex justify-end items-center gap-1.5">
-                  <RowAction href={`/event/${r.id}`}>Manage</RowAction>
+                  <RowAction href={`/event/${r.id}`}>{tr("Manage")}</RowAction>
                   {/* Inert until the row actions below have somewhere to post to. */}
-                  <RowMenu disabled title="Row actions arrive with the organiser backend" />
+                  <RowMenu disabled title={tr("Row actions arrive with the organiser backend")} />
                 </div>
               </TableRow>
             ))}
@@ -242,19 +244,18 @@ export default function ConsoleEventsPage() {
               {/* A filtered-to-nothing tab must say so — otherwise an organiser
                   reads "Nothing in this tab" as their events being gone. */}
               {inTab.length > 0
-                ? `No ${price === "free" ? "free" : "paid"} events in this tab.`
+                ? tr(price === "free" ? "No free events in this tab." : "No paid events in this tab.")
                 : tab === "drafts" && !isDummyMode
-                  ? "No drafts yet. Save an event as a draft to see it here."
-                  : tab === "archived" ? "Cancelled events will appear here." : "Nothing in this tab."}
+                  ? tr("No drafts yet. Save an event as a draft to see it here.")
+                  : tab === "archived" ? tr("Cancelled events will appear here.") : tr("Nothing in this tab.")}
             </p>
           )}
 
-          <TableFooter note={`${visible.length} of ${inTab.length} events`} />
+          <TableFooter note={tr("{n} of {n2} events", { n: visible.length, n2: inTab.length })} />
         </Card>
 
         <p className="text-small" style={{ color: "var(--brand-hint)", textWrap: "pretty" }}>
-          Row actions (⋯) will cover duplicate, unpublish, cancel &amp; refund all, download the
-          attendee list, and copy the shareable link.
+          {tr("Row actions (⋯) will cover duplicate, unpublish, cancel & refund all, download the attendee list, and copy the shareable link.")}
         </p>
       </div>
     </div>
@@ -283,12 +284,13 @@ type Overview = NonNullable<Awaited<ReturnType<typeof organizerSource.overview>>
  * beside it — see `NextUpHero`.
  */
 function HeroHeading({ title }: { title: string }) {
+  const tr = useT();
   return (
     <h2
       className="text-page font-extrabold leading-tight tracking-[-0.5px]"
       style={{ color: "var(--brand-text)" }}
     >
-      <span style={{ color: "var(--brand-hint)" }}>Upcoming event: </span>
+      <span style={{ color: "var(--brand-hint)" }}>{tr("Upcoming event:")} </span>
       {title}
     </h2>
   );
@@ -301,9 +303,9 @@ function HeroHeading({ title }: { title: string }) {
  * clock or timezone differs from the event's, which on this platform is most
  * people. This helper only spells the number the backend owes us.
  */
-function inDaysLabel(days: number) {
-  if (days <= 0) return "today";
-  return `in ${days} ${days === 1 ? "day" : "days"}`;
+function inDaysLabel(tr: Translate, days: number) {
+  if (days <= 0) return tr("today");
+  return tr(days === 1 ? "in {n} day" : "in {n} days", { n: days });
 }
 
 function NextUpHero({
@@ -318,8 +320,9 @@ function NextUpHero({
   /** The next event's own IANA zone: the backend sends its start as a raw ISO string. */
   zone?: string;
 }) {
+  const tr = useT();
   const { next } = overview;
-  if (!next) return <p className="text-body py-6">No upcoming published events. Your saved events are listed below.</p>;
+  if (!next) return <p className="text-body py-6">{tr("No upcoming published events. Your saved events are listed below.")}</p>;
   const pct = next.capacity > 0 ? Math.round((next.sold / next.capacity) * 100) : 0;
 
   return (
@@ -348,7 +351,7 @@ function NextUpHero({
                 className={`${TAG_SHAPE} gap-1.5 font-bold leading-5 px-2.5 py-1.5 text-small`}
                 style={{ color: "var(--brand-green)", border: "1px solid var(--brand-green)" }}
               >
-                {inDaysLabel(next.inDays)}
+                {inDaysLabel(tr, next.inDays)}
               </span>
             </div>
             <p className="text-small mt-1.5" style={{ color: "var(--brand-hint)" }}>
@@ -358,9 +361,9 @@ function NextUpHero({
 
           <div className="flex flex-col gap-2">
             <div className="flex items-baseline justify-between gap-3">
-              <span className="text-small" style={{ color: "var(--brand-hint)" }}>Tickets sold</span>
+              <span className="text-small" style={{ color: "var(--brand-hint)" }}>{tr("Tickets sold")}</span>
               <span className="text-small font-semibold" style={{ color: "var(--brand-green)" }}>
-                {next.sold} of {next.capacity} · {pct}%
+                {tr("{sold} of {capacity} · {pct}%", { sold: next.sold, capacity: next.capacity, pct })}
               </span>
             </div>
             <ProgressBar pct={pct} hero />
@@ -374,9 +377,9 @@ function NextUpHero({
           <div className="grid gap-2.5 sm:gap-3 grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
             {/* The event's own currency, not a literal — see the note on the
                 Revenue tile below. */}
-            <InkStatTile surface="box" label="Revenue" value={formatPrice(next.revenue, next.currency, { freeLabel: null })} sub="ticket sales" />
-            <InkStatTile surface="box" label="Check-ins" value={`${next.checkedIn} / ${next.sold}`} sub="opens on the day" />
-            <InkStatTile surface="box" label="Refunds" value={next.refunds} sub={`${formatPrice(next.refundValue, next.currency, { freeLabel: null })} returned`} />
+            <InkStatTile surface="box" label={tr("Revenue")} value={formatPrice(next.revenue, next.currency, { freeLabel: null })} sub={tr("ticket sales")} />
+            <InkStatTile surface="box" label={tr("Check-ins")} value={`${next.checkedIn} / ${next.sold}`} sub={tr("opens on the day")} />
+            <InkStatTile surface="box" label={tr("Refunds")} value={next.refunds} sub={tr("{n} returned", { n: formatPrice(next.refundValue, next.currency, { freeLabel: null }) })} />
           </div>
 
           {/* ⚠️ "Open event room" and "Message attendees" both pointed at
@@ -394,12 +397,12 @@ function NextUpHero({
               **Do not promote either back to a solid fill.** */}
           <div className="flex gap-2.5 flex-wrap mt-1">
             <Link href={`/event/${next.eventId}`}>
-              <ConsoleButton tone="outline">Open event page</ConsoleButton>
+              <ConsoleButton tone="outline">{tr("Open event page")}</ConsoleButton>
             </Link>
             <Link href="/organizer/attendees">
               {/* `outline`, not `onInk` — the onInk tone is a transparent button
                   with LINEN type, which is invisible on the white panel. */}
-              <ConsoleButton tone="outline">Check-in mode</ConsoleButton>
+              <ConsoleButton tone="outline">{tr("Check-in mode")}</ConsoleButton>
             </Link>
           </div>
         </div>
@@ -416,13 +419,13 @@ function NextUpHero({
           {/* ⚠️ "Notifications", NOT "Needs you today" (Gautham, 2026-09-11).
               The column now carries two groups, and unread chats are not chores
               — the older label described only the first half. */}
-          <MicroLabel color="var(--brand-green)">Notifications</MicroLabel>
+          <MicroLabel color="var(--brand-green)">{tr("Notifications")}</MicroLabel>
           {todos.map((t) => (
             <WaitingCard key={t.title} href={t.href} Icon={t.Icon} title={t.title} sub={t.sub} />
           ))}
           {todos.length === 0 ? (
             <p className="text-meta" style={{ color: "var(--brand-hint)" }}>
-              Nothing is waiting on you.
+              {tr("Nothing is waiting on you.")}
             </p>
           ) : null}
 
@@ -430,19 +433,19 @@ function NextUpHero({
               2026-09-11). A refund and a message are different kinds of work and
               the organiser triages them separately, so they get their own
               heading rather than being interleaved by count. */}
-          <MicroLabel color="var(--brand-green)">Unread chats</MicroLabel>
+          <MicroLabel color="var(--brand-green)">{tr("Unread chats")}</MicroLabel>
           {unreadChats.map((c) => (
             <WaitingCard
               key={c.roomId}
               href={`/chat/${c.roomId}?name=${encodeURIComponent(c.title)}`}
               Icon={ChatIcon}
               title={c.title}
-              sub={`${c.count} new message${c.count === 1 ? "" : "s"}`}
+              sub={tr(c.count === 1 ? "{n} new message" : "{n} new messages", { n: c.count })}
             />
           ))}
           {unreadChats.length === 0 ? (
             <p className="text-meta" style={{ color: "var(--brand-hint)" }}>
-              No unread messages.
+              {tr("No unread messages.")}
             </p>
           ) : null}
         </div>
@@ -457,6 +460,7 @@ function NextUpHero({
  * actually returns — no check-ins, no refunds, because neither has a source yet.
  */
 function RealNextUpHero({ row }: { row: ConsoleRow }) {
+  const tr = useT();
   return (
     // Same band as the dummy-mode hero above — same heading, same white panel on
     // its green border, and no photograph. Only the earnings hero is still `INK`.
@@ -470,12 +474,12 @@ function RealNextUpHero({ row }: { row: ConsoleRow }) {
                 own clock is exactly what TODO.md §19.13 says not to ship. */}
             <HeroHeading title={row.title} />
             <p className="text-small mt-1.5" style={{ color: "var(--brand-hint)" }}>
-              {row.when} · {row.whenSub} · {row.place}
+              {tr(row.when)} · {tr(row.whenSub)} · {tr(row.place)}
             </p>
           </div>
           <div className="flex flex-col gap-2 max-w-[420px]">
             <div className="flex items-baseline justify-between gap-3">
-              <span className="text-small" style={{ color: "var(--brand-hint)" }}>Tickets sold</span>
+              <span className="text-small" style={{ color: "var(--brand-hint)" }}>{tr("Tickets sold")}</span>
               <span className="text-small font-semibold" style={{ color: "var(--brand-green)" }}>{row.sold} · {row.pct}%</span>
             </div>
             <ProgressBar pct={row.pct} hero />
@@ -486,11 +490,11 @@ function RealNextUpHero({ row }: { row: ConsoleRow }) {
               pair — see the note there. */}
           <div className="flex gap-2.5 flex-wrap">
             <Link href={`/event/${row.id}`}>
-              <ConsoleButton tone="outline">Open event page</ConsoleButton>
+              <ConsoleButton tone="outline">{tr("Open event page")}</ConsoleButton>
             </Link>
           </div>
           <p className="text-meta" style={{ color: "var(--brand-hint)" }}>
-            Check-ins and refunds appear here once the organiser backend serves them — TODO.md §19.
+            {tr("Check-ins and refunds appear here once the organiser backend serves them — TODO.md §19.")}
           </p>
         </div>
       </InkPanel>
@@ -528,6 +532,7 @@ function WaitingCard({
   title: string;
   sub: string;
 }) {
+  const tr = useT();
   return (
     <Link
       href={href}
@@ -544,10 +549,10 @@ function WaitingCard({
       </span>
       <span className="flex flex-col gap-1 min-w-0">
         <span className="text-small font-semibold leading-snug transition-colors text-[var(--brand-text)] group-hover:text-[var(--brand-on-green)]">
-          {title}
+          {tr(title)}
         </span>
         <span className="text-meta leading-snug transition-colors text-[var(--brand-hint)] group-hover:text-[var(--brand-on-green)]">
-          {sub}
+          {tr(sub)}
         </span>
       </span>
     </Link>
@@ -572,6 +577,7 @@ interface Todo {
  * back until something can actually count them.**
  */
 function buildTodos(
+  tr: Translate,
   attendees: { status: string; name: string; paid: number; currency?: CurrencyCode }[],
 ): Todo[] {
   const todos: Todo[] = [];
@@ -579,7 +585,7 @@ function buildTodos(
   const refunds = attendees.filter((a) => a.status === "Refund requested");
   if (refunds.length > 0) {
     todos.push({
-      title: `${refunds.length} refund request${refunds.length === 1 ? "" : "s"} pending`,
+      title: tr(refunds.length === 1 ? "{n} refund request pending" : "{n} refund requests pending", { n: refunds.length }),
       sub: `${refunds[0].name} · ${formatPrice(refunds[0].paid, refunds[0].currency, { freeLabel: null })}`,
       href: "/organizer/attendees",
       Icon: EarningsIcon,
@@ -589,8 +595,8 @@ function buildTodos(
   const unpaid = attendees.filter((a) => a.status === "Awaiting payment");
   if (unpaid.length > 0) {
     todos.push({
-      title: `${unpaid.length} booking${unpaid.length === 1 ? "" : "s"} awaiting payment`,
-      sub: "Remind them before the seat is held any longer",
+      title: tr(unpaid.length === 1 ? "{n} booking awaiting payment" : "{n} bookings awaiting payment", { n: unpaid.length }),
+      sub: tr("Remind them before the seat is held any longer"),
       href: "/organizer/attendees",
       Icon: EditIcon,
     });

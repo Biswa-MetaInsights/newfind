@@ -21,6 +21,7 @@
 //  open, and re-seeding a draft mid-edit would throw away the organiser's pick.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { useT } from "@/lib/i18n";
 import { useState } from "react";
 import { ModalShell } from "@/components/ModalShell";
 import { CoverImageField } from "@/components/organizer/CoverImageField";
@@ -44,6 +45,7 @@ export function CoverImageModal({
   /** Why it is disabled; hung on the controls as a tooltip. */
   disabledTitle?: string;
 }) {
+  const tr = useT();
   const [draft, setDraft] = useState(value);
   const [error, setError] = useState<string | undefined>(undefined);
 
@@ -59,7 +61,7 @@ export function CoverImageModal({
   return (
     <ModalShell
       open={open}
-      title="Cover image"
+      title={tr("Cover image")}
       onClose={onClose}
       width="max-w-lg"
       footer={
@@ -71,7 +73,7 @@ export function CoverImageModal({
           className="nf-btn w-full py-3.5 rounded-lg text-small font-bold text-[var(--brand-on-green)] transition-colors disabled:opacity-60"
           style={{ backgroundColor: "var(--brand-green)" }}
         >
-          Save changes
+          {tr("Save changes")}
         </button>
       }
     >
@@ -86,7 +88,7 @@ export function CoverImageModal({
         error={error}
         disabled={disabled}
         disabledTitle={disabledTitle}
-        note="It becomes the photo at the top of the event page and the photo in the event cards."
+        note={tr("It becomes the photo at the top of the event page and the photo in the event cards.")}
       />
     </ModalShell>
   );
