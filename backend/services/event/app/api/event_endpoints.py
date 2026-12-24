@@ -19,6 +19,7 @@ import httpx
 from backend.shared.security import identity, internal
 from app.api.workspace import require_owner, queue_change, service_get, queue_community_event
 from zoneinfo import ZoneInfo
+from backend.shared.source_price import comparison_price, matches_price, price_sort_key
 
 router = APIRouter(prefix="/events", tags=["Event Management"])
 
@@ -79,7 +80,8 @@ def with_inventory(events):
         sold = native and item['capacity'] > 0 and item['tickets_sold'] >= item['capacity']
         if sold: badges.append('sold-out')
         elif native and item['capacity'] > 0 and item['tickets_sold'] / item['capacity'] > .7: badges.append('selling-fast')
-        if native and float(item['price']) == 0: badges.append('free')
+        admission = comparison_price(item)
+        if admission and admission['max'] == 0: badges.append('free')
         zone = ZoneInfo(item.get('timezone') or 'UTC')
         start = datetime.fromisoformat(item['start_date'].replace('Z', '+00:00'))
         if start.tzinfo is None: start = start.replace(tzinfo=timezone.utc)
@@ -252,7 +254,7 @@ def search_events(
     price_max: Optional[float] = Query(None, ge=0), currency: Optional[str] = Query(None, pattern=r'^[A-Z]{3}$'),
     community_id: Optional[UUID] = None, status: Optional[EventStatus] = None,
     lat: Optional[float] = Query(None, ge=-90, le=90), lng: Optional[float] = Query(None, ge=-180, le=180),
-    radius: int = Query(200, ge=1, le=200), organizer_id: Optional[UUID] = None,
+    radius: int = Query(200, ge=1, le=250), organizer_id: Optional[UUID] = None,
     tag: Optional[str] = None, sort: str = Query('date', pattern=r'^(date|distance|price|popularity|name)$'),
     offset: int = Query(0, ge=0, le=100000), limit: int = Query(50, ge=1, le=200),
     authorization: str = Header(''), db: Session = Depends(get_db)
@@ -297,15 +299,11 @@ def search_events(
                 query = query.filter(Event.start_date < end + timedelta(days=1))
         else:
             query = query.filter(Event.start_date <= end)
-    if currency: query = query.filter(Event.currency == currency)
-    if price_min is not None: query = query.filter(Event.price >= price_min)
-    if price_max is not None:
-        query = query.filter(Event.price <= price_max)
-        if price_max == 0: query = query.filter(Event.source == 'native')
-    # Ordinary date/price pages need inventory only for the requested rows.
-    if lat is None and not tag and sort in ('date','price'):
-        ordering=(Event.price,Event.start_date,Event.id) if sort=='price' else (Event.start_date,Event.id)
-        return with_inventory(query.order_by(*ordering).offset(offset).limit(limit).all())
+    price_filter = price_min is not None or price_max is not None
+    # Unfiltered date pages retain their SQL pagination fast path. Price queries
+    # compare published admission metadata before pagination, never legacy zeroes.
+    if lat is None and not tag and sort == 'date' and not price_filter and not currency:
+        return with_inventory(query.order_by(Event.start_date, Event.id).offset(offset).limit(limit).all())
     # Filter coordinates before pagination. Missing/invalid coordinates never match a radius.
     candidates = []
     for event in query.order_by(Event.start_date, Event.id).yield_per(200):
@@ -322,13 +320,19 @@ def search_events(
                 continue
             if distance > radius: continue
         row = EventOut.model_validate(event).model_dump(mode='json')
+        if price_filter and not matches_price(row, price_min, price_max, currency):
+            continue
+        if currency and not price_filter:
+            admission = comparison_price(row)
+            if not admission or (admission['max'] != 0 and admission['currency'] != currency):
+                continue
         row['distance_km'] = round(distance, 2) if distance is not None else None
         candidates.append(row)
     # Geographic filtering still precedes pagination, but avoid inventory calls
     # for thousands of rows when neither sorting nor filtering needs inventory.
     if not tag and sort!='popularity':
         if sort=='distance':candidates.sort(key=lambda row:(row['distance_km'] is None,row['distance_km'] or 0,row['start_date']))
-        elif sort=='price':candidates.sort(key=lambda row:(float(row['price']),row['start_date']))
+        elif sort=='price':candidates.sort(key=price_sort_key)
         elif sort=='name':candidates.sort(key=lambda row:row['title'].casefold())
         return with_inventory(candidates[offset:offset+limit])
     data = []
@@ -336,7 +340,7 @@ def search_events(
         data.extend(with_inventory(candidates[index:index+200]))
     if tag: data = [row for row in data if tag in row['badge_types']]
     if sort == 'distance': data.sort(key=lambda row: (row['distance_km'] is None, row['distance_km'] or 0, row['start_date']))
-    elif sort == 'price': data.sort(key=lambda row: (float(row['price']), row['start_date']))
+    elif sort == 'price': data.sort(key=price_sort_key)
     elif sort == 'popularity': data.sort(key=lambda row: (-row['tickets_sold'], row['start_date']))
     elif sort == 'name': data.sort(key=lambda row: row['title'].casefold())
     return data[offset:offset+limit]

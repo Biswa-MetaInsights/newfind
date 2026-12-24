@@ -21,6 +21,7 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 from uuid import NAMESPACE_URL, uuid5
 from zoneinfo import ZoneInfo
+from backend.shared.source_price import parse_conditions, structured_price
 
 LOG = logging.getLogger(__name__)
 OA_DATASET = 'https://public.opendatasoft.com/api/explore/v2.1/catalog/datasets/evenements-publics-openagenda'
@@ -227,6 +228,9 @@ def normalize_openagenda(raw, *, since=LAUNCH, until=None):
                 'city': text(raw.get('location_city')), 'country': country,
                 'address': text(raw.get('location_address')), 'price_known': False,
                 'source_license': OPEN_LICENCE, 'source_updated_at': raw.get('updatedat')}
+    admission = (structured_price(raw['offersAggregate']) if 'offersAggregate' in raw
+                 else parse_conditions(conditions, country))
+    location.update(source_price=admission, price_known=admission is not None)
     image = raw.get('image')
     if not isinstance(image, str) or not image.startswith('https://img.openagenda.com/'):
         image = None

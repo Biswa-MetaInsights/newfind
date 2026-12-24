@@ -81,6 +81,11 @@ class Event(Base):
     def __repr__(self):
         return f"<Event(title='{self.title}', status='{self.status}')>"
 
+    @property
+    def source_price(self):
+        from backend.shared.source_price import source_price
+        return source_price(self)
+
 
 def content_property(key, default):
     def read(event):

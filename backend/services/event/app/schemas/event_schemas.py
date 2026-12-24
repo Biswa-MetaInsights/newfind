@@ -103,6 +103,7 @@ class EventOut(EventContent):
     capacity: int
     tickets_sold: int
     price: float
+    source_price: Optional[Dict[str, Any]] = None
     currency: str = 'EUR'
     status: EventStatus
     content_generated: Dict[str, Any]

@@ -60,6 +60,9 @@ def main():
         extra={'user':'import PIL, email_validator;','auth':'import bcrypt, email_validator;','event':'import openai;','ticketing':'import qrcode, qrcode.image.svg;'}[service]
         run(COMPOSE+['run','--rm','--no-deps',service,'python','-c',extra+' import main; print("PASS schema/startup preflight")'])
     run(COMPOSE+['up','-d','--no-deps','--wait','--wait-timeout','180',*SERVICES])
+    # Add provider admission evidence after the protected database backup. This
+    # changes imported metadata only; native ticket amounts are never touched.
+    run(COMPOSE+['exec','-T','event','python','-m','backend.shared.source_price','--backfill'])
     for name,start in starts.items():
         if output(['docker','inspect','-f','{{.State.StartedAt}}',name])!=start:
             raise RuntimeError('Existing application container start changed; investigate immediately')
