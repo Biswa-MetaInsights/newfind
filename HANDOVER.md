@@ -319,6 +319,7 @@ checklist: `COMPONENTS.md` and `TODO.md` §12.
 | `lib/pointer.ts` | `hoverCapable()` — guards `onMouseEnter`-driven *state* (menus) so a tap does not open-then-close it |
 | `lib/share-event.ts` | **The** share pipeline, both kinds |
 | `lib/card-adapters.ts` | API shape → card shape; **the** one place status tags are decided, and `cardImageUrl` |
+| `lib/external-events.ts` | Provider labels and validated original listing links |
 | `lib/event-extras.ts` | The five organiser-authored extras and their readers — **no backend column for any of them** |
 | `lib/event-options.ts` | **The** choice lists behind the event form — category, format, language, audience — shared by create and edit. Alphabetical, "Other" last |
 | `lib/image-upload.ts` | The browser-side cover-image upload (downscale → `data:` URL) and `isImageSrc`, the one test both event forms apply |

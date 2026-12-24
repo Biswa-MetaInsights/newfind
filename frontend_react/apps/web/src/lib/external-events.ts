@@ -9,22 +9,29 @@ const PROVIDER_DOMAINS = new Set([
   "ticketmaster.ca", "ticketmaster.com.mx", "ticketmaster.sg",
 ]);
 
+const PROVIDERS: Record<string, { name: string; domains: readonly string[] }> = {
+  ticketmaster: { name: "Ticketmaster", domains: [...PROVIDER_DOMAINS] },
+  openagenda: { name: "OpenAgenda", domains: ["openagenda.com"] },
+  helsinki: { name: "Helsinki Events", domains: ["tapahtumat.hel.fi", "hel.fi", "helsinki.fi", "helmet.fi", "myhelsinki.fi", "lippu.fi", "tiketti.fi", "helsinginkaupunginmuseo.fi"] },
+  "nyc-parks": { name: "NYC Parks", domains: ["nycgovparks.org", "nycparks.gov"] },
+  gridzae: { name: "Gridzae", domains: ["gridzae.com"] },
+  fossunited: { name: "FOSS United", domains: ["fossunited.org"] },
+};
+
 export const isExternalEvent = (event: Pick<Event, "source">): boolean =>
   !!event.source && event.source !== "native";
 
 export const externalProviderName = (event: Pick<Event, "source">): string =>
-  event.source === "openagenda" ? "OpenAgenda" : event.source === "helsinki" ? "Helsinki Events" : event.source === "ticketmaster" ? "Ticketmaster" : "original provider";
+  PROVIDERS[event.source || ""]?.name ?? "original provider";
 
 export function externalTicketUrl(event: Pick<Event, "source" | "event_website">): string | undefined {
-  if (!["ticketmaster", "openagenda", "helsinki"].includes(event.source || "") || !event.event_website) return undefined;
+  const provider = PROVIDERS[event.source || ""];
+  if (!provider || !event.event_website) return undefined;
   try {
     const url = new URL(event.event_website);
     if (url.protocol !== "https:" || url.username || url.password || (url.port && url.port !== "443")) return undefined;
     const host = url.hostname.toLowerCase();
-    const domains = event.source === "openagenda" ? ["openagenda.com"]
-      : event.source === "helsinki" ? ["tapahtumat.hel.fi", "hel.fi", "helsinki.fi", "helmet.fi", "myhelsinki.fi", "lippu.fi", "tiketti.fi", "helsinginkaupunginmuseo.fi"]
-      : [...PROVIDER_DOMAINS];
-    return domains.some(domain => host === domain || host.endsWith(`.${domain}`))
+    return provider.domains.some(domain => host === domain || host.endsWith(`.${domain}`))
       ? url.href : undefined;
   } catch { return undefined; }
 }
