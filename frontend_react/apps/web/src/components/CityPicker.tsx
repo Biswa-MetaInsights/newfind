@@ -12,7 +12,7 @@ import { LocationSelector } from "./LocationSelector";
  *  `value` + `onChange` to drive it from shared page state instead. Explore uses
  *  the same city and handler for its page picker and the navbar picker. */
 export function CityPicker({ variant = "pill", label, value, onChange, outlined = false, showName = false }: {
-  variant?: "pill" | "icon" | "navbar"; label?: string; value?: City; onChange?: (city: City) => void;
+  variant?: "pill" | "icon" | "inline"; label?: string; value?: City; onChange?: (city: City) => void;
   /** Icon variant only: prints the city name (green, underlined) inside the trigger, so the name
    *  opens the picker as well as the caret. Home's "Happening in {city}" heading uses it. */
   showName?: boolean;
@@ -55,7 +55,7 @@ export function CityPicker({ variant = "pill", label, value, onChange, outlined 
     <div className="group relative min-w-0" ref={ref}>
       <button ref={trigger} type="button" onClick={() => setOpen(value => !value)}
         aria-label={(label && tr(label)) || tr("Select city, currently {name}", { name: tr(city.name) })} aria-expanded={open} aria-controls={open ? popupId : undefined}
-        className={`nf-hit flex min-h-11 items-center justify-center rounded-lg py-2 ${variant === "navbar" ? "w-full max-w-[116px] xl:max-w-[180px] text-control font-medium" : "max-w-[180px]"} ${variant === "icon" && showName ? "gap-1.5 px-1 max-w-[70vw]" : variant === "icon" ? "px-1 [@media(pointer:coarse)]:min-w-11 [@media(pointer:coarse)]:px-3 [@media(pointer:coarse)]:-ml-3" : variant === "navbar" ? "min-w-11 gap-1 px-2" : "min-w-11 gap-2 px-3"} ${outlined ? "border-2 border-[var(--brand-control-border)] bg-[var(--brand-bg)] max-sm:w-full max-sm:px-2 max-sm:gap-1.5" : ""} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-text)]`}>
+        className={`nf-hit flex min-h-11 items-center justify-center rounded-lg py-2 ${variant === "inline" ? "w-full max-w-[116px] xl:max-w-[180px] text-control font-medium" : "max-w-[180px]"} ${variant === "icon" && showName ? "gap-1.5 px-1 max-w-[70vw]" : variant === "icon" ? "px-1 [@media(pointer:coarse)]:min-w-11 [@media(pointer:coarse)]:px-3 [@media(pointer:coarse)]:-ml-3" : variant === "inline" ? "min-w-11 gap-1 px-2" : "min-w-11 gap-2 px-3"} ${outlined ? "border-2 border-[var(--brand-control-border)] bg-[var(--brand-bg)] max-sm:w-full max-sm:px-2 max-sm:gap-1.5" : ""} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-text)]`}>
         {/* The icon variant sits beside a city name that is already printed
             (the home heading), so it is the caret alone. */}
         {variant !== "icon" && <LocationPinIcon className="w-4 h-4 shrink-0" />}
@@ -67,10 +67,9 @@ export function CityPicker({ variant = "pill", label, value, onChange, outlined 
             reads as part of the heading it follows. */}
         <CaretIcon className={variant === "icon" ? "w-[1em] h-[1em] shrink-0 [stroke-width:2.8]" : "w-4 h-4 shrink-0"} />
       </button>
-      {/* Old page's tooltip (Gautham 2026-11-17). Navbar trigger only: it opens below, right-aligned,
-          because the trigger sits near the right edge of the screen. Laptop/desktop only (Gautham, 2026-11-17): `lg+` and a
+      {/* Old page's tooltip (Gautham 2026-11-17). Search-bar trigger only: the tooltip opens below the city label. Laptop/desktop only (Gautham, 2026-11-17): `lg+` and a
           hovering pointer, so phones and tablets never see it. */}
-      {variant === "navbar" && !open && (
+      {variant === "inline" && !open && (
         <span role="tooltip" className="hidden lg:group-hover:block [@media(hover:none)]:hidden absolute right-0 top-full mt-1 whitespace-nowrap text-meta font-medium px-3 py-1.5 rounded-lg shadow-lg z-50 pointer-events-none border border-[var(--brand-border)] bg-[var(--brand-surface)] text-[var(--brand-text)]">
           {tr("Click here to change your location")}
         </span>

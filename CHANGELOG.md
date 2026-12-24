@@ -1,4 +1,5 @@
 ## 2026-12-24
+- Restore the location selector inside event search and simplify the GeoNames attribution.
 - Admission price filters and sorting apply before API pagination; discovery can widen to 250 km.
 - Imported listings show the price their organiser published, or "Price not listed", instead of "Check OpenAgenda".
 - City searches cover 100 km by default instead of 200 km, nearest first, with a one-tap wider search; event cards name the city and country.
