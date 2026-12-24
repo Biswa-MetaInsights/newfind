@@ -24,9 +24,7 @@ Home, `/explore` and `/event/[id]` send their listings in the HTML (regenerated 
 
 **Off until configured** (`HANDOVER.md` → *Search engines and marketing*): Search Console and Bing verification, Vercel Web Analytics, the weekly-email link, and NewFind's social profiles (`lib/social.ts`, empty because none is confirmed yet).
 
-**Prices of imported listings** are read in the browser from the organiser's free-text conditions (`lib/source-price.ts`): "Free", an amount, a range or a starting price, otherwise "Price not listed". On 2026-12-24, 297 of 1,125 OpenAgenda listings had a readable price; Fnac Spectacles listings publish none. The "Free" and "Up to" filters use these prices and leave out listings without one.
-
-**Known wrong:** the API still stores 0 for every imported price, so Explore's minimum-price filter, its currency choice and "Price: low to high" do not take imported prices into account.
+**Prices of imported listings** use published admission metadata from the API, with a fallback for older listings' conditions text (`lib/source-price.ts`). Cards and details show free admission, an amount, a range, a starting price, or "Price not listed". Free/price/currency filtering and price ordering run on the backend before pagination. Native ticket amounts remain separate and unchanged. The public OpenAgenda export does not include v2 structured ticket offers; many listings provide no usable price. Searches retain a 100 km default and can widen to 250 km.
 
 ## Verification
 

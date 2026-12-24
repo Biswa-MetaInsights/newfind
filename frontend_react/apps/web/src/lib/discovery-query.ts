@@ -10,7 +10,7 @@ import type { City } from "@eventmind/store";
 export const DISCOVERY_RADIUS_KM = 100;
 
 /** The widest search the API allows, offered when a city has nothing nearby. */
-export const MAX_RADIUS_KM = 200;
+export const MAX_RADIUS_KM = 250;
 
 /** The one-tap "search wider" step, or null when the search is already at its widest. */
 export function widerRadius(radius: number, hasResults: boolean): number | null {

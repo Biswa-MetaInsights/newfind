@@ -9,9 +9,9 @@ export interface EventSearchParams {
   event_type?: string;
   date_from?: string;
   date_to?: string;
-  /** Inclusive price bounds, compared against the RAW `price` number — the
-   *  backend does no currency conversion, so a range is only meaningful within
-   *  one currency. See TODO.md §25. */
+  /** Inclusive bounds on native ticket prices or published provider admission
+   *  ranges. Filtered before pagination, within one currency; no FX conversion.
+   *  Free admission is independent of currency; unknown prices do not match. */
   currency?: CurrencyCode;
   tag?: string;
   sort?: "date" | "distance" | "price" | "popularity" | "name";

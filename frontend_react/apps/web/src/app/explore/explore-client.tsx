@@ -23,7 +23,7 @@ import { inputCls } from "@/components/FormControls";
 import { toCarouselEvent } from "@/lib/card-adapters";
 import { isoDate, addDays } from "@/lib/date-range";
 import { isExternalEvent } from "@/lib/external-events";
-import { isConfirmedFree, sourcePriceWithin } from "@/lib/source-price";
+import { sourcePrice } from "@/lib/source-price";
 import { DISCOVERY_RADIUS_KM, MAX_RADIUS_KM, widerRadius } from "@/lib/discovery-query";
 import { PAGE_MAX_WIDTH } from "@/lib/layout";
 
@@ -42,7 +42,7 @@ const CATEGORIES = [
 // ever narrow the list to hybrid-only — which is not a thing anyone browses for.
 const EVENT_TYPES = ["All", "In-Person", "Online"];
 
-const RADIUS_OPTIONS = [5, 10, 25, 50, 100, 200];
+const RADIUS_OPTIONS = [5, 10, 25, 50, 100, 200, 250];
 const DEFAULT_RADIUS = DISCOVERY_RADIUS_KM;
 
 // ─── Price range ─────────────────────────────────────────────────────────────
@@ -211,7 +211,9 @@ const itemDate = (i: Item) => {
   const d = i.kind === "event" ? i.ev.start_date : i.co.next_event_date;
   return d ? new Date(d).getTime() : Number.POSITIVE_INFINITY; // undated items sort last
 };
-const itemPrice = (i: Item) => Number(i.kind === "event" ? i.ev.price : i.co.price) || 0;
+const itemPrice = (i: Item) => i.kind === "event" && isExternalEvent(i.ev)
+  ? sourcePrice(i.ev)?.min ?? Number.POSITIVE_INFINITY
+  : Number(i.kind === "event" ? i.ev.price : i.co.price) || 0;
 const itemPopularity = (i: Item) =>
   i.kind === "event" ? i.ev.tickets_sold ?? 0 : i.co.member_count ?? 0;
 
@@ -304,7 +306,6 @@ export function ExploreContent() {
   const [priceMax, setPriceMax] = useState<number | null>(() =>
     searchParams.get("free") === "true" ? 0 : parsePrice(searchParams.get("price_max"))
   );
-  const freeOnly = priceMax === 0;
   const [priceCurrency, setPriceCurrency] = useState(searchParams.get('currency') || 'EUR');
   // PARKED 2026-11-17 — the Explore map's toggle; see the import note at the top.
   // const [mapOpen, setMapOpen] = useState(false);
@@ -374,8 +375,8 @@ export function ExploreContent() {
         tag: sellingFast ? "selling-fast" : undefined,
         sort: sort === "relevance" ? "distance" as const : sort === "name" ? "name" as const : sort === "price" ? "price" as const : sort === "popularity" ? "popularity" as const : "date" as const,
         limit: 200,
-        price_min: freeOnly ? undefined : priceMin ?? undefined,
-        price_max: freeOnly ? undefined : priceMax ?? undefined,
+        price_min: priceMin ?? undefined,
+        price_max: priceMax ?? undefined,
         date_from: dateFrom || undefined,
         date_to: end,
       };
@@ -392,12 +393,12 @@ export function ExploreContent() {
         tag: sellingFast ? "selling-fast" : undefined,
         sort: sort === "relevance" ? "distance" as const : sort === "name" ? "name" as const : sort === "price" ? "price" as const : sort === "popularity" ? "popularity" as const : "date" as const,
         limit: 200,
-        price_min: freeOnly ? undefined : priceMin ?? undefined,
-      price_max: freeOnly ? undefined : priceMax ?? undefined,
+        price_min: priceMin ?? undefined,
+      price_max: priceMax ?? undefined,
       date_from: dateFrom || undefined,
       date_to: end,
     };
-  }, [online, q, category, eventType, city, priceMin, priceMax, dateFrom, dateTo, radius, priceCurrency, sellingFast, sort, freeOnly]);
+  }, [online, q, category, eventType, city, priceMin, priceMax, dateFrom, dateTo, radius, priceCurrency, sellingFast, sort]);
 
   /* PARKED 2026-08-14 (MVP) — community query params. Communities have no format
      filter, so "online" is expressed as a category here (the documented exception
@@ -446,12 +447,9 @@ export function ExploreContent() {
     // deliberately untouched, exactly like the price/date/format filters: they
     // have no capacity, and dropping them all from "View Both" the moment this
     // chip is pressed would look like the filter had broken the other half.
-    // The API also cannot filter imported listings by price, because it does not
-    // know them: "Up to €20" returns every one, and "Free" none at all — so Free
-    // is not sent to it, and both are settled here from the listing's own text.
-    const priced = freeOnly ? (events ?? []).filter(isConfirmedFree) : priceMin != null || priceMax != null
-      ? (events ?? []).filter((ev) => !isExternalEvent(ev) || sourcePriceWithin(ev, priceMin, priceMax, priceCurrency))
-      : (events ?? []);
+    // Admission price filtering happens in the API before pagination, so a paid
+    // or free result on a later page is not hidden behind an empty first page.
+    const priced = events ?? [];
     const sourceEvents = sellingFast
       ? priced.filter((ev) => itemSellingFast({ kind: "event", id: String(ev.id), ev }))
       : priced;
@@ -472,7 +470,7 @@ export function ExploreContent() {
     if (sort === "relevance") return soldOutLast(interleave(eventItems, communityItems));
     return soldOutLast(sortItems([...eventItems, ...communityItems], sort));
     // PARKED 2026-08-14 (MVP) — `communities` dropped from the dep list.
-  }, [events, view, sort, sellingFast, priceMin, priceMax, priceCurrency, freeOnly]);
+  }, [events, view, sort, sellingFast]);
 
   // PARKED 2026-08-14 (MVP) — was `(showEvents && eventsLoading) || (showCommunities && communitiesLoading)`.
   const isLoading = showEvents && eventsLoading;

@@ -64,6 +64,12 @@ test('a figure sent by the provider wins over its text', () => {
   assert.equal(P.sourcePriceLabel({ ...event('Gratuit'), price: 45 }), '€45');
 });
 
+test('stored admission evidence wins over stale text and explicit unknown stays unknown', () => {
+  assert.equal(P.sourcePriceLabel({ ...event('Gratuit'), source_price: { min: 5, max: 10, currency: 'EUR', from: false } }), '€5 – €10');
+  assert.equal(P.sourcePriceLabel({ ...event('10€'), source_price: null }), 'Price not listed');
+  assert.equal(label('Gratuit enfants de moins de 12 ans'), 'Price not listed');
+});
+
 test('price filters keep only listings whose own price fits', () => {
   const fits = (conditions, min, max, code = 'EUR') => P.sourcePriceWithin(event(conditions), min, max, code);
   assert.equal(fits('Gratuit', 0, 0), true);

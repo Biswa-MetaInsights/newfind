@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // The price of an imported listing.
 //
-// OpenAgenda has no price field, only a free-text "conditions" line written by
+// The public OpenAgenda export has a free-text "conditions" line written by
 // the organiser ("Tarif plein : CHF 10.- ; Tarif réduit : CHF 5.-"). The
 // importer (backend/shared/free_events.py) stores price 0 and keeps that line as
 // its own paragraph of the description, just before a fixed notice. This reads
@@ -23,7 +23,7 @@ export interface SourcePrice {
   from: boolean;
 }
 
-type Imported = Pick<Event, "description" | "location" | "price" | "currency">;
+type Imported = Pick<Event, "description" | "location" | "price" | "currency" | "source_price">;
 
 const NOTICE = "This listing shows the next published session";
 
@@ -48,6 +48,7 @@ const AMOUNT = new RegExp(
   ")", "giu");
 
 const FREE = /^(?:entrée\s+|accès\s+|inscription\s+)?(?:gratuit(?:e|é totale)?|libre)\b(?!\s+(?:pour|jusqu|aux?|moins|avec)\b(?!\s+tous\b))/iu;
+const QUALIFIED = /\b(?:pour|jusqu|aux?|moins|avec|enfants?|ans)\b/iu;
 /** Amounts that are not the price of attending. */
 const NOT_ENTRY = /(?:annuel(?:le)?|abonnement|location|caution|adhésion|parking)[^;|/\n]{0,30}$/iu;
 const STARTING = /(?:à partir de|partir de|dès)\s*$/iu;
@@ -76,7 +77,8 @@ export function parseConditions(conditions: string, country?: string): SourcePri
   }
 
   if (!amounts.length) {
-    return FREE.test(text) ? { min: 0, max: 0, currency: country === "CH" ? "CHF" : "EUR", from: false } : null;
+    return FREE.test(text) && !QUALIFIED.test(text.replace(/\bpour\s+tous\b/giu, ""))
+      ? { min: 0, max: 0, currency: country === "CH" ? "CHF" : "EUR", from: false } : null;
   }
   if (currencies.size !== 1 || amounts.some((n) => !Number.isFinite(n))) return null;
   const min = Math.min(...amounts), max = Math.max(...amounts);
@@ -85,6 +87,10 @@ export function parseConditions(conditions: string, country?: string): SourcePri
 
 /** What an imported listing says it costs; null when it does not say. */
 export function sourcePrice(event: Imported): SourcePrice | null {
+  // The API and importer own catalogue-wide price filtering and sorting. Text
+  // reading remains a fallback for older responses and saved wishlist entries.
+  if (event.source_price !== undefined) return event.source_price;
+  if (event.location && "source_price" in event.location) return event.location.source_price as SourcePrice | null;
   // A provider that does send a figure (Ticketmaster) needs no reading.
   const listed = Number(event.price);
   if (listed > 0) return { min: listed, max: listed, currency: event.currency ?? "EUR", from: false };
