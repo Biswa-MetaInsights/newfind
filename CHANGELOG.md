@@ -1,3 +1,6 @@
+## 2026-12-24
+- Add separate provider admission metadata, catalogue-wide price filtering/sorting, and 250 km discovery.
+
 # NewFind — Changelog
 
 > **One short line per meaningful change** — a feature landing, a decision, a revert. Newest first.
