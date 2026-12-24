@@ -134,6 +134,7 @@ class CollectorTests(unittest.TestCase):
     def test_dry_run_never_requires_credentials_or_writes(self):
         from backend.shared.free_events import run
         with patch('backend.shared.free_events.collect', return_value=([], [])), \
+             patch('backend.shared.global_events.collect', return_value=([], [])), \
              patch.dict('os.environ', {}, clear=True), \
              patch('backend.shared.free_events.request_json', side_effect=AssertionError('unexpected write')):
             result = run(dry_run=True)

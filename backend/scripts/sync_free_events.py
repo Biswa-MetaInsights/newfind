@@ -1,4 +1,4 @@
-"""Run the free European catalogue refresh in the existing NewFind container.
+"""Run the free catalogue refresh in the existing NewFind container.
 
 The timer runs this twice a day. One provider failing keeps its stored listings
 and does not stop the others; the run is then reported as failed in the journal.
@@ -52,7 +52,7 @@ def main():
         if args.dry_run or not summary['imported']:
             raise SystemExit('No listings were saved; automatic refresh was not enabled')
         install_timer()
-        print('Free European event refresh enabled', flush=True)
+        print('Free event refresh enabled', flush=True)
     if summary['failed'] or summary['errors']:
         raise SystemExit('Some event sources failed; their stored listings were kept')
 

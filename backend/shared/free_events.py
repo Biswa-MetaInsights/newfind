@@ -1,9 +1,10 @@
-"""Free, attributed European listings. No provider keys, AI calls or paid APIs.
+"""Free, attributed event listings. No provider keys, AI calls or paid APIs.
 
 OpenAgenda's public Opendatasoft export carries an Etalab Open Licence; Helsinki
 Linked Events carries CC BY 4.0. Only published provider facts are imported.
 Each recurring OpenAgenda listing represents its next actual session, never the
 span between its first and last session. Existing native events are untouched.
+The runner adds the bounded public feeds in global_events.py after Europe.
 """
 import gzip
 import html
@@ -64,6 +65,9 @@ def discovery_region(country):
 
 
 PROVIDER_DOMAINS = {
+    'nyc-parks': frozenset({'nycgovparks.org', 'nycparks.gov'}),
+    'gridzae': frozenset({'gridzae.com'}),
+    'fossunited': frozenset({'fossunited.org'}),
     'openagenda': frozenset({'openagenda.com'}),
     'helsinki': frozenset({'tapahtumat.hel.fi', 'hel.fi', 'helsinki.fi',
                           'helmet.fi', 'myhelsinki.fi', 'lippu.fi', 'tiketti.fi',
@@ -289,7 +293,7 @@ def normalize_helsinki(raw, *, since=LAUNCH, until=None):
     return result
 
 
-def request_json(url, *, data=None, headers=None, attempts=3, timeout=30):
+def request_json(url, *, data=None, headers=None, attempts=3, timeout=30, as_text=False):
     """Bounded responses/retries; never relay internal credentials in errors."""
     request = Request(url, data=None if data is None else json.dumps(data).encode(), headers={
         'Accept': 'application/json', 'Accept-Encoding': 'gzip',
@@ -304,7 +308,7 @@ def request_json(url, *, data=None, headers=None, attempts=3, timeout=30):
                     body = gzip.decompress(body)
                 if len(body) > 32 * 1024 * 1024:
                     raise ValueError('Provider response too large')
-                return json.loads(body)
+                return body.decode('utf-8-sig') if as_text else json.loads(body)
         except HTTPError as error:
             if error.code not in (429, 500, 502, 503, 504) or attempt + 1 == attempts:
                 raise RuntimeError(f'HTTP {error.code} from event service') from None
@@ -483,7 +487,12 @@ def collect(*, since=None, per_country=300, fetch=None, pages=10,
 
 
 def run(*, dry_run=False, since=None, per_country=300):
+    from backend.shared.global_events import collect as collect_global
+    since = max(since or datetime.now(timezone.utc), datetime.now(timezone.utc))
     events, errors = collect(since=since, per_country=per_country)
+    extra, failures = collect_global(since=since, until=since + timedelta(days=180), quota=per_country)
+    events = deduplicate(events + extra)
+    errors.extend(failures)
     summary = {'providers': dict(Counter(e['source'] for e in events)),
                'countries': dict(Counter(e['location']['country'] for e in events)),
                'cities': dict(Counter(e['location']['country'] + '/' + e['location']['city'] for e in events)),

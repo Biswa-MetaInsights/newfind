@@ -329,6 +329,7 @@ Communities are active in the professional-QA candidate, with persisted membersh
 
 | File | What it is |
 |---|---|
+| `backend/shared/global_events.py` | Free public feeds for New York, UAE tech/startups and Indian FOSS events |
 | `components/SocialSignIn.tsx` | Capability-driven sign-in and Profile connection buttons |
 | `components/SocialCallback.tsx` | Google/Facebook authorization callback completion |
 | `components/EventIcons.tsx` | **The** glyph set — every icon in the app |

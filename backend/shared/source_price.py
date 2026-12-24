@@ -78,10 +78,11 @@ def source_price(event):
     if source == 'native':
         return None
     loc = get('location') or {}
-    if source == 'openagenda':
+    if source in ('openagenda', 'gridzae', 'nyc-parks', 'fossunited'):
         if 'source_price' in loc:
             return loc['source_price']
-        return parse_conditions(conditions_from_description(get('description')), loc.get('country'))
+        if source == 'openagenda':
+            return parse_conditions(conditions_from_description(get('description')), loc.get('country'))
     amount = float(get('price') or 0)
     return _result(amount, amount, get('currency') or 'EUR') if amount > 0 and math.isfinite(amount) else None
 

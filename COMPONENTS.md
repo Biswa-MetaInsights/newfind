@@ -17,6 +17,7 @@
 
 | Component | Integration constraint |
 |---|---|
+| `backend/shared/global_events.py` | Public NYC Parks/Gridzae/FOSS feeds; skip missing times and unresolved venue points; a feed failure retains stored listings. |
 | ParticipantProfile | Real profile mutations; avatar reads require the authenticated blob helper. |
 | LocationSelector | Explicit town search, GeoNames attribution, permission-based rounded GPS centre; no postcode guarantee. |
 | EventMap | Lazy Leaflet map; OSM attribution, no tile prefetch; list remains usable on tile failure. |

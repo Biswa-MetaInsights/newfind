@@ -61,6 +61,8 @@ The professional-QA candidate adds persistent event operations on the existing i
 
 ## External activation and remaining QA
 
+- Free global catalogue candidate: NYC Parks (USA), Gridzae (UAE tech/startups), and FOSS United's published calendar (India) require no provider account, API key or paid subscription. Live read-only validation accepted 300 US and 60 UAE published listings plus two Indian listings; one Indian listing is online. Missing event hours and unresolved venue coordinates are skipped. These are limited source/category footprints, not nationwide comprehensive coverage. Production rollout remains pending.
+
 - Admission pricing release candidate: imported OpenAgenda admission metadata is stored separately from native ticket amounts, with conservative conditions parsing and support for a complete v2 offers aggregate when supplied. Free/range/currency filters and price ordering apply before pagination; searches accept up to 250 km. The guarded release backfills existing imported metadata after backup. The public export currently supplies no structured ticket offers; missing or ambiguous prices remain unknown.
 
 **This candidate is not a claim that all priorities 1–3 are complete.**
