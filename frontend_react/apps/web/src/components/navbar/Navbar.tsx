@@ -554,12 +554,10 @@ export function Navbar({ city, onCityChange }: {
                 spacer after it sees any, and stops at 410 — identical at xl,
                 where 410 already fit.
 
-                2026-12-24: the city left this box for the right-hand end of
-                the row, beside the language selector, so the floor dropped
-                170→120: the box now holds only the input. ⚠️ French and Dutch
-                labels are longer than English; the 1024px check has to be done
-                in all three languages. */}
-            <div onMouseEnter={closeOnHover} className="flex-[1000_1_0%] min-w-[120px] max-w-[410px]">
+                The city selector stays inside the search box. Keep the 170px
+                floor and bounded city label so the row can shrink at lg; the
+                language selector remains at the right of the navigation. */}
+            <div onMouseEnter={closeOnHover} className="flex-[1000_1_0%] min-w-[170px] max-w-[410px]">
               <div
                 className="flex items-center w-full h-10 rounded-lg px-3 gap-2"
                 style={{ backgroundColor: LINEN, border: `1.5px solid ${GREEN}` }}
@@ -589,6 +587,8 @@ export function Navbar({ city, onCityChange }: {
                   className="flex-1 text-control bg-transparent outline-none min-w-0"
                   style={{ color: TEXT }}
                 />
+                <div className="w-px self-stretch shrink-0" style={{ backgroundColor: NAV_BORDER }} />
+                <CityPicker variant="inline" value={city} onChange={onCityChange} />
               </div>
             </div>
 
@@ -645,9 +645,7 @@ export function Navbar({ city, onCityChange }: {
               </>
             )}
 
-            {/* Location then language, at the right of the row (Biswajith, 2026-12-24). */}
             <div className="ml-1 flex items-center" onMouseEnter={closeOnHover}>
-              <CityPicker variant="navbar" value={city} onChange={onCityChange} />
               <LanguageSelect />
             </div>
 
@@ -671,9 +669,8 @@ export function Navbar({ city, onCityChange }: {
             )}
           </div>
 
-          {/* ══════════ Location + language, phone and tablet ══════════ */}
+          {/* ══════════ Language, phone and tablet ══════════ */}
           <div className="lg:hidden ml-auto flex min-w-0 items-center">
-            <CityPicker variant="navbar" value={city} onChange={onCityChange} />
             <LanguageSelect />
           </div>
 
@@ -730,7 +727,7 @@ export function Navbar({ city, onCityChange }: {
             className="lg:hidden px-4 sm:px-6 pb-5 pt-1 flex flex-col gap-4 max-h-[calc(100dvh-56px)] overflow-y-auto"
             style={{ backgroundColor: LINEN, borderTop: `1px solid ${BORDER}` }}
           >
-            {/* The location and language are in the bar itself, above this panel. */}
+            {/* Search and location share one row, matching the desktop search. */}
             <div
               className="flex items-center h-14 max-sm:h-12 rounded-lg px-3 gap-2"
               style={{ backgroundColor: LINEN, border: `1.5px solid ${GREEN}` }}
@@ -760,6 +757,8 @@ export function Navbar({ city, onCityChange }: {
                 className="nf-input flex-1 text-control bg-transparent outline-none min-w-0"
                 style={{ color: TEXT }}
               />
+              <div className="w-px self-stretch shrink-0" style={{ backgroundColor: NAV_BORDER }} />
+              <CityPicker variant="inline" value={city} onChange={onCityChange} />
             </div>
 
             {/* Theme toggle + Help: Help under it on phones, beside it on
