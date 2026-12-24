@@ -24,7 +24,9 @@ Home, `/explore` and `/event/[id]` send their listings in the HTML (regenerated 
 
 **Off until configured** (`HANDOVER.md` → *Search engines and marketing*): Search Console and Bing verification, Vercel Web Analytics, the weekly-email link, and NewFind's social profiles (`lib/social.ts`, empty because none is confirmed yet).
 
-**Known wrong:** Explore's "Free" filter returns imported listings whose price is unknown, because the feeds' missing price is stored as 0. The city pages' "Free" filter excludes them.
+**Prices of imported listings** are read in the browser from the organiser's free-text conditions (`lib/source-price.ts`): "Free", an amount, a range or a starting price, otherwise "Price not listed". On 2026-12-24, 297 of 1,125 OpenAgenda listings had a readable price; Fnac Spectacles listings publish none. The "Free" and "Up to" filters use these prices and leave out listings without one.
+
+**Known wrong:** the API still stores 0 for every imported price, so Explore's minimum-price filter, its currency choice and "Price: low to high" do not take imported prices into account.
 
 ## Verification
 

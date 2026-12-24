@@ -309,6 +309,7 @@ checklist: `COMPONENTS.md` and `TODO.md` §12.
 | `lib/discovery-query.ts` | Home's query keys, shared by its server and client halves |
 | `components/EventContext.tsx` | "At a glance" + same-day events on the event page |
 | `components/PublicPage.tsx` | Shell for server-rendered public list pages |
+| `lib/source-price.ts` | **The** price of an imported listing, read from its text |
 | `lib/i18n/` | **The** website translation — `useT()`, `<T>`, and the French and Dutch sentences |
 | `lib/currency.ts` | **The** price formatter — never hand-write a currency symbol |
 | `lib/csv.ts` | **The** CSV download — never hand-roll `values.join(",")` |

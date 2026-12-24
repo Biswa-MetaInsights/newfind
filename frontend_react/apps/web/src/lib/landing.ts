@@ -5,7 +5,7 @@
 // Pure functions and data only: the fetching is in landing-server.ts and the
 // markup in components/EventLanding.tsx.
 import type { Event } from "@eventmind/types";
-import { isExternalEvent } from "@/lib/external-events";
+import { isConfirmedFree } from "@/lib/source-price";
 
 export interface LandingCity {
   slug: string;
@@ -99,10 +99,6 @@ export function weekendIn(timeZone: string, now: Date): [string, string] {
   const sunday = shiftDay(today, (7 - dow) % 7);
   return [dow === 0 ? today : shiftDay(sunday, -1), sunday];
 }
-
-/** ⚠️ An imported listing's price is 0 because it is UNKNOWN, not because entry
- *  is free. Only NewFind's own events have a price we can vouch for. */
-export const isConfirmedFree = (event: Event) => !isExternalEvent(event) && Number(event.price) === 0;
 
 export function applyFilter(events: Event[], filter: LandingFilter | undefined, city: LandingCity, now: Date): Event[] {
   if (!filter) return events;

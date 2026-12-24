@@ -22,9 +22,14 @@ const discoveryQuery = load('../src/lib/discovery-query.ts', {
   '@eventmind/types': { EVENT_FORMATS: { online: 'Online', inPerson: 'In-Person' } },
 });
 
+const sourcePrice = load('../src/lib/source-price.ts', {
+  '@/lib/currency': { formatPrice: amount => String(amount) },
+  '@/lib/external-events': load('../src/lib/external-events.ts'),
+});
+
 // Render the real page with inert UI components and capture its search request.
 // This exercises URL initialisation and query construction together.
-async function renderExplore(query = '') {
+async function renderExplore(query = '', rows = []) {
   const url = new URLSearchParams(query);
   const brussels = { name: 'Brussels', lat: 50.8503, lng: 4.3517, country: 'BE' };
   let request;
@@ -52,7 +57,7 @@ async function renderExplore(query = '') {
     '@tanstack/react-query': {
       useInfiniteQuery: options => {
         queryOptions = options;
-        return { data: { pages: [[]] }, isPending: false, isError: false };
+        return { data: { pages: [rows] }, isPending: false, isError: false };
       },
     },
     '@/lib/data-source': { eventsSource: { search: async params => {
@@ -69,6 +74,8 @@ async function renderExplore(query = '') {
     '@/lib/currency': { formatPrice: amount => String(amount), currencySymbol: () => '€' },
     '@/components/FormControls': { inputCls: () => '' },
     '@/lib/discovery-query': discoveryQuery,
+    '@/lib/source-price': sourcePrice,
+    '@/lib/card-adapters': { toCarouselEvent: event => event },
     '@/lib/date-range': {
       isoDate: date => date.toISOString().slice(0, 10),
       addDays: (date, days) => new Date(date.getTime() + days * 86400000),
@@ -109,7 +116,7 @@ test('direct Explore and Free links also default to all upcoming dates', async (
     const request = await searchParams(query);
     assert.equal(request.date_from, undefined);
     assert.equal(request.date_to, undefined);
-    if (query === 'free=true') assert.equal(request.price_max, 0);
+    if (query === 'free=true') assert.equal(request.price_max, undefined); // the API's Free drops every imported listing; the page filters
   }
 });
 
@@ -162,6 +169,17 @@ test('the home city row lists the nearest events first', () => {
   const params = discoveryQuery.homeCityParams({ name: 'Brussels', lat: 50.8503, lng: 4.3517 });
   assert.equal(params.radius, 100);
   assert.equal(params.sort, 'distance');
+});
+
+test('the Free filter shows listings whose source says they are free, and no others', async () => {
+  const row = (id, extra) => ({ id, title: id, category: 'Other', price: 0, source: 'openagenda', location: { country: 'BE' }, capacity: 0, tickets_sold: 0,
+    start_date: '2027-01-05T10:00:00Z', ...extra });
+  const says = conditions => ({ description: ['Text', conditions, 'This listing shows the next published session.'].join('\n\n') });
+  const { root } = await renderExplore('free=true', [
+    row('native-free', { source: 'native' }), row('native-paid', { source: 'native', price: 10 }),
+    row('free', says('Entrée libre')), row('paid', says('10 €')), row('unknown', says('Sur réservation')),
+  ]);
+  assert.match(textOf(root), /2 events found/);
 });
 
 test('a shared link keeps its own distance', async () => {

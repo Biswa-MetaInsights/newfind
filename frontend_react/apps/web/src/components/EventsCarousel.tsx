@@ -305,9 +305,11 @@ function cardWhen(tr: Translate, event: CarouselEvent) {
     : event
 }
 
-/** "Check OpenAgenda" is composed per provider, so only the sentence is translated. */
-const priceText = (tr: Translate, price: string) =>
-  price.startsWith('Check ') ? tr('Check {name}', { name: tr(price.slice(6)) }) : tr(price)
+/** The amount inside "From €20" is composed, so only the sentence is translated.
+ *  "Check OpenAgenda" is no longer produced, but wishlists saved earlier hold it. */
+export const priceText = (tr: Translate, price: string) =>
+  price.startsWith('From ') ? tr('From {price}', { price: price.slice(5) })
+    : price.startsWith('Check ') ? tr('Check {name}', { name: tr(price.slice(6)) }) : tr(price)
 
 /**
  * THE event card — home, /explore, the /event/[id] rail AND /dashboard's three

@@ -1,4 +1,5 @@
 ## 2026-12-24
+- Imported listings show the price their organiser published, or "Price not listed", instead of "Check OpenAgenda".
 - City searches cover 100 km by default instead of 200 km, nearest first, with a one-tap wider search; event cards name the city and country.
 - The website can be read in English, French or Dutch; the language and location selectors sit at the top right of every page.
 

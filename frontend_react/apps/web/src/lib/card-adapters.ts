@@ -1,7 +1,7 @@
 import type { Event, Community } from "@eventmind/types";
-import { isExternalEvent, externalProviderName } from "@/lib/external-events";
+import { isExternalEvent } from "@/lib/external-events";
 import { formatPrice } from "@/lib/currency";
-import { eventImageUrl } from "@/lib/event-media";
+import { eventImageUrl, priceLabel } from "@/lib/event-media";
 import type { BadgeType } from "@/components/EventBadges";
 import type { CarouselEvent } from "@/components/EventsCarousel";
 import type { CommunityItem } from "@/components/CommunityCarousel";
@@ -111,7 +111,7 @@ export function toCarouselEvent(event: Event): CarouselEvent {
     time,
     venue,
     place,
-    price: external ? `Check ${externalProviderName(event)}` : isFree ? "Free" : `${formatPrice(price, event.currency)} onwards`,
+    price: external ? priceLabel(event) : isFree ? "Free" : `${formatPrice(price, event.currency)} onwards`,
     imageUrl: eventImageUrl(event, 800, 450),
     badge: badgeTypes[0] ? LABELS[badgeTypes[0]] : undefined,
     badgeTypes: badgeTypes.length ? badgeTypes : undefined,

@@ -65,7 +65,8 @@ import {
 import { ReviewsSection } from "@/components/Reviews";
 import { SimilarEvents } from "@/components/SimilarEvents";
 import { toCarouselEvent } from "@/lib/card-adapters";
-import { eventImageUrl, locationLabel, HERO_SCRIM } from "@/lib/event-media";
+import { eventImageUrl, locationLabel, priceLabel, HERO_SCRIM } from "@/lib/event-media";
+import { priceText } from "@/components/EventsCarousel";
 import { heroTitleSize } from "@/lib/hero-title";
 import { GUTTERS } from "@/lib/layout";
 import { isExternalEvent, externalTicketUrl, externalProviderName } from "@/lib/external-events";
@@ -527,6 +528,7 @@ export function EventDetailPage({ id, context }: { id: string; context?: ReactNo
                 organizer={organizerName}
                 verified={organizerVerified}
                 price={event.price}
+                sourcePrice={external ? priceLabel(event) : undefined}
                 currency={event.currency}
                 offerName={event.offer_name}
                 isFree={isFree}
@@ -583,8 +585,8 @@ export function EventDetailPage({ id, context }: { id: string; context?: ReactNo
         ) : null
       ) : (
         <DetailStickyBar
-          caption={external ? tr("Event details") : tr("Starting from")}
-          amount={external ? tr("Check {name}", { name: providerName }) : tr(formatPrice(event.price, event.currency))}
+          caption={external ? tr("Price on {providerName}", { providerName }) : tr("Starting from")}
+          amount={external ? priceText(tr, priceLabel(event)) : tr(formatPrice(event.price, event.currency))}
           // Same priority as the booking card's CTA below, and for the same
           // reason: cancelled outranks closed outranks full.
           cta={bookingLabel}
@@ -671,6 +673,7 @@ function BookingCard({
   organizer,
   verified = false,
   price,
+  sourcePrice,
   currency,
   offerName,
   isFree,
@@ -697,6 +700,8 @@ function BookingCard({
   unlimited?: boolean;
   verified?: boolean;
   price: number;
+  /** An imported listing's price as its source words it, a range included. */
+  sourcePrice?: string;
   currency?: string;
   /** The organiser's own name for this price — "Early bird". Optional, and
    *  absent on every event the real backend serves (`lib/event-extras.ts`). */
@@ -761,8 +766,8 @@ function BookingCard({
           // The offer takes over the caption when there is one: "Early bird"
           // above the figure says more than "Starting from" and is what the
           // organiser typed it for. A free event never has one.
-          label={external ? tr("Event details") : offerName?.trim() || tr("Starting from")}
-          amount={external ? tr("Check {name}", { name: providerName }) : tr(formatPrice(price, currency))}
+          label={external ? tr("Price on {providerName}", { providerName }) : offerName?.trim() || tr("Starting from")}
+          amount={sourcePrice ? priceText(tr, sourcePrice) : tr(formatPrice(price, currency))}
           suffix={external || isFree ? undefined : "/ ticket"}
         />
 

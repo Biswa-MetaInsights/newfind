@@ -22,6 +22,8 @@ import { inputCls } from "@/components/FormControls";
 // PARKED 2026-08-14 (MVP) — `toCommunityItem` dropped from this import.
 import { toCarouselEvent } from "@/lib/card-adapters";
 import { isoDate, addDays } from "@/lib/date-range";
+import { isExternalEvent } from "@/lib/external-events";
+import { isConfirmedFree, sourcePriceWithin } from "@/lib/source-price";
 import { DISCOVERY_RADIUS_KM, MAX_RADIUS_KM, widerRadius } from "@/lib/discovery-query";
 import { PAGE_MAX_WIDTH } from "@/lib/layout";
 
@@ -302,6 +304,7 @@ export function ExploreContent() {
   const [priceMax, setPriceMax] = useState<number | null>(() =>
     searchParams.get("free") === "true" ? 0 : parsePrice(searchParams.get("price_max"))
   );
+  const freeOnly = priceMax === 0;
   const [priceCurrency, setPriceCurrency] = useState(searchParams.get('currency') || 'EUR');
   // PARKED 2026-11-17 — the Explore map's toggle; see the import note at the top.
   // const [mapOpen, setMapOpen] = useState(false);
@@ -371,8 +374,8 @@ export function ExploreContent() {
         tag: sellingFast ? "selling-fast" : undefined,
         sort: sort === "relevance" ? "distance" as const : sort === "name" ? "name" as const : sort === "price" ? "price" as const : sort === "popularity" ? "popularity" as const : "date" as const,
         limit: 200,
-        price_min: priceMin ?? undefined,
-        price_max: priceMax ?? undefined,
+        price_min: freeOnly ? undefined : priceMin ?? undefined,
+        price_max: freeOnly ? undefined : priceMax ?? undefined,
         date_from: dateFrom || undefined,
         date_to: end,
       };
@@ -389,12 +392,12 @@ export function ExploreContent() {
         tag: sellingFast ? "selling-fast" : undefined,
         sort: sort === "relevance" ? "distance" as const : sort === "name" ? "name" as const : sort === "price" ? "price" as const : sort === "popularity" ? "popularity" as const : "date" as const,
         limit: 200,
-        price_min: priceMin ?? undefined,
-      price_max: priceMax ?? undefined,
+        price_min: freeOnly ? undefined : priceMin ?? undefined,
+      price_max: freeOnly ? undefined : priceMax ?? undefined,
       date_from: dateFrom || undefined,
       date_to: end,
     };
-  }, [online, q, category, eventType, city, priceMin, priceMax, dateFrom, dateTo, radius, priceCurrency, sellingFast, sort]);
+  }, [online, q, category, eventType, city, priceMin, priceMax, dateFrom, dateTo, radius, priceCurrency, sellingFast, sort, freeOnly]);
 
   /* PARKED 2026-08-14 (MVP) — community query params. Communities have no format
      filter, so "online" is expressed as a category here (the documented exception
@@ -443,9 +446,15 @@ export function ExploreContent() {
     // deliberately untouched, exactly like the price/date/format filters: they
     // have no capacity, and dropping them all from "View Both" the moment this
     // chip is pressed would look like the filter had broken the other half.
-    const sourceEvents = sellingFast
-      ? (events ?? []).filter((ev) => itemSellingFast({ kind: "event", id: String(ev.id), ev }))
+    // The API also cannot filter imported listings by price, because it does not
+    // know them: "Up to €20" returns every one, and "Free" none at all — so Free
+    // is not sent to it, and both are settled here from the listing's own text.
+    const priced = freeOnly ? (events ?? []).filter(isConfirmedFree) : priceMin != null || priceMax != null
+      ? (events ?? []).filter((ev) => !isExternalEvent(ev) || sourcePriceWithin(ev, priceMin, priceMax, priceCurrency))
       : (events ?? []);
+    const sourceEvents = sellingFast
+      ? priced.filter((ev) => itemSellingFast({ kind: "event", id: String(ev.id), ev }))
+      : priced;
     const eventItems: Item[] = sourceEvents.map((ev) => ({ kind: "event", id: String(ev.id), ev }));
     // PARKED 2026-08-14 (MVP) — no community is ever constructed, so the "both"
     // and "communities" branches below resolve to an empty list. The Item union
@@ -463,7 +472,7 @@ export function ExploreContent() {
     if (sort === "relevance") return soldOutLast(interleave(eventItems, communityItems));
     return soldOutLast(sortItems([...eventItems, ...communityItems], sort));
     // PARKED 2026-08-14 (MVP) — `communities` dropped from the dep list.
-  }, [events, view, sort, sellingFast]);
+  }, [events, view, sort, sellingFast, priceMin, priceMax, priceCurrency, freeOnly]);
 
   // PARKED 2026-08-14 (MVP) — was `(showEvents && eventsLoading) || (showCommunities && communitiesLoading)`.
   const isLoading = showEvents && eventsLoading;

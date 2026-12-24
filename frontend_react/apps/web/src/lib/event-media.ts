@@ -8,7 +8,8 @@
 
 import type { Event } from "@eventmind/types";
 import { formatPrice } from "@/lib/currency";
-import { externalProviderName, isExternalEvent } from "@/lib/external-events";
+import { isExternalEvent } from "@/lib/external-events";
+import { sourcePriceLabel } from "@/lib/source-price";
 
 /**
  * THE darkening wash that goes over a hero photo so light copy reads on it.
@@ -48,10 +49,10 @@ export function communityImageUrl(community: { id: string }, w: number, h: numbe
 }
 
 /** "Free" or "₹42" — the short price chip, in the event's own currency. An
- *  imported listing's 0 means the price is unknown, so it reads "Check
- *  OpenAgenda", exactly as its card does. */
-export function priceLabel(event: Pick<Event, "price" | "currency" | "source">): string {
-  if (isExternalEvent(event) && Number(event.price) === 0) return `Check ${externalProviderName(event)}`;
+ *  imported listing stores 0 whatever it costs, so its price is read from the
+ *  source's own text and can be a range, or "Price not listed". */
+export function priceLabel(event: Pick<Event, "price" | "currency" | "source" | "description" | "location">): string {
+  if (isExternalEvent(event)) return sourcePriceLabel(event);
   return formatPrice(event.price, event.currency);
 }
 
