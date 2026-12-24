@@ -1,4 +1,5 @@
 ## 2026-12-24
+- Add free NYC Parks, UAE Gridzae and Indian FOSS United event feeds with source attribution and venue-local times.
 - Add separate provider admission metadata, catalogue-wide price filtering/sorting, and 250 km discovery.
 
 # NewFind — Changelog

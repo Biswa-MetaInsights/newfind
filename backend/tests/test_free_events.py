@@ -191,7 +191,8 @@ def test_organiser_events_are_never_hidden_as_duplicates(core):
 
 
 def test_import_compares_the_stored_catalogue_and_survives_that_failing(monkeypatch):
-    from backend.shared import free_events
+    from backend.shared import free_events, global_events
+    monkeypatch.setattr(global_events, 'collect', lambda **_: ([], []))
     event = normalize_openagenda(oa(), since=SINCE)
     event['location']['discovery_region'] = 'Europe'
     monkeypatch.setenv('INTERNAL_API_KEY', 'test-only')
@@ -215,3 +216,25 @@ def test_import_compares_the_stored_catalogue_and_survives_that_failing(monkeypa
     calls.clear()
     free_events.run(dry_run=True)
     assert calls == []
+
+
+def test_new_global_sources_round_trip_through_ingestion_and_public_api(core):
+    from backend.shared.global_events import normalize_nyc, normalize_gridzae, normalize_foss
+    from backend.tests.test_global_events import nyc, grid, foss, UNTIL
+    client, _ = core
+    headers = {'X-Internal-Key': client.internal_api_key}
+    for normalize, raw, expected_source in [(normalize_nyc, nyc(), 'nyc-parks'),
+                                            (normalize_gridzae, {**grid(), 'price': {'type': 'free'}}, 'gridzae'),
+                                            (normalize_foss, foss(), 'fossunited')]:
+        event = normalize(raw, since=SINCE, until=UNTIL)
+        event['title'] += ' global-feed-qa'
+        response = httpx.post(client.event_internal_url + '/events/ingest', json=event, headers=headers, trust_env=False)
+        assert response.status_code == 200, response.text
+        row = response.json()
+        assert row['source'] == expected_source and row['timezone'] == event['timezone']
+        assert row['source_price'] == event['location']['source_price']
+        again = httpx.post(client.event_internal_url + '/events/ingest', json=event, headers=headers, trust_env=False)
+        assert again.status_code == 200 and again.json()['id'] == row['id']
+    response = client.get('/event/search', params={'q': 'global-feed-qa'})
+    assert response.status_code == 200
+    assert {row['source'] for row in response.json()} == {'nyc-parks', 'gridzae', 'fossunited'}
