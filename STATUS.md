@@ -10,7 +10,7 @@ Session-recovery release 0c66a7af993adad6c4c2f6054847226043d903cd is live on www
 
 Cancelling an event puts it in the organiser console’s Archived tab. Public discovery and share previews omit it. An attendee following an existing link sees a cancellation notice. Existing ticket and cancellation history is retained.
 
-Explore and “Browse all” default to all upcoming dates for the selected city. Date chips and explicit shared date ranges remain available; opening the page does not apply “This week”. The header and Explore city pickers share the displayed city and selection handler; explicit selections are saved for the homepage. A city search covers 25 km by default (`DISCOVERY_RADIUS_KM`), with a one-tap wider search on Explore and on an empty home city row; a link that carries its own `radius` keeps it. Cards show the city and country beside the venue.
+Explore and “Browse all” default to all upcoming dates for the selected city. Date chips and explicit shared date ranges remain available; opening the page does not apply “This week”. The header and Explore city pickers share the displayed city and selection handler; explicit selections are saved for the homepage. A city search covers 100 km by default (`DISCOVERY_RADIUS_KM`), nearest first, with a one-tap wider search on Explore and on an empty home city row; a link that carries its own `radius` keeps it. Cards show the city and country beside the venue.
 
 ## Security hardening and admin console (web) — 2026-12-21
 

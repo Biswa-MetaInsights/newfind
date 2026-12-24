@@ -97,7 +97,7 @@ for (const [city, lat, lng] of [
     const request = await searchParams(new URLSearchParams({ city, lat, lng }).toString());
     assert.equal(request.lat, lat);
     assert.equal(request.lng, lng);
-    assert.equal(request.radius, 25);
+    assert.equal(request.radius, 100);
     assert.equal(request.date_from, undefined);
     assert.equal(request.date_to, undefined);
   });
@@ -150,11 +150,17 @@ test('empty results name the search area, or say that online events have none', 
   assert.match(near, /Nothing matches your search/);
   assert.match(near, /No listings within 50 km of Helsinki\. Try clearing some filters\./);
   const plain = textOf((await renderExplore()).root);
-  assert.match(plain, /No listings within 25 km of Brussels\. Try another location\./);
+  assert.match(plain, /No listings within 100 km of Brussels\. Try another location\./);
   const online = textOf((await renderExplore('event_type=Online')).root);
   assert.match(online, /No online events match your search/);
   assert.match(online, /shown across all locations\. Try clearing some filters\./);
   assert.doesNotMatch(online, / km of /);
+});
+
+test('the home city row lists the nearest events first', () => {
+  const params = discoveryQuery.homeCityParams({ name: 'Brussels', lat: 50.8503, lng: 4.3517 });
+  assert.equal(params.radius, 100);
+  assert.equal(params.sort, 'distance');
 });
 
 test('a shared link keeps its own distance', async () => {
