@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { EVENT_FORMATS, type Event } from "@eventmind/types";
 import { useLocationStore } from "@eventmind/store";
@@ -30,6 +31,7 @@ function eventCoords(event: Event): { lat: number; lng: number } | null {
 }
 
 export function SimilarEvents({ event }: { event: Event }) {
+  const tr = useT();
   const selectedCity = useLocationStore((s) => s.selectedCity);
   const category = event.category;
 
@@ -76,7 +78,7 @@ export function SimilarEvents({ event }: { event: Event }) {
   if (!isLoading && events.length === 0) return null;
 
   return (
-    <Rail title="Similar events" itemCount={events.length}>
+    <Rail title={tr("Similar events")} itemCount={events.length}>
       {isLoading
         ? Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className={RAIL_CARD_BASIS}>

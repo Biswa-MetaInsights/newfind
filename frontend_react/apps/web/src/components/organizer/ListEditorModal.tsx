@@ -26,6 +26,7 @@
 //  validation rule THERE, never here.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { useT } from "@/lib/i18n";
 import { useState } from "react";
 import { ModalShell } from "@/components/ModalShell";
 import {
@@ -69,6 +70,7 @@ export function ListEditorModal({
    */
   showAdd?: boolean;
 }) {
+  const tr = useT();
   const [rows, setRows] = useState<Row[]>(initialRows);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -103,7 +105,7 @@ export function ListEditorModal({
           className="nf-btn w-full py-3 rounded-lg text-small font-bold text-[var(--brand-on-green)] transition-colors disabled:opacity-60"
           style={{ backgroundColor: "var(--brand-green)" }}
         >
-          {saving ? "Saving…" : "Save changes"}
+          {saving ? tr("Saving…") : tr("Save changes")}
         </button>
       }
     >
@@ -111,7 +113,7 @@ export function ListEditorModal({
         <ListEditor kind={kind} rows={rows} onChange={setRows} errors={errors} showAdd={showAdd} />
 
         {error && (
-          <p className="text-meta px-4 py-3 rounded-lg bg-red-50 text-red-600 border border-red-200">{error}</p>
+          <p className="text-meta px-4 py-3 rounded-lg bg-red-50 text-red-600 border border-red-200">{tr(error)}</p>
         )}
       </div>
     </ModalShell>

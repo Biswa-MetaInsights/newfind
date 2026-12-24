@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { use, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -21,6 +22,7 @@ export default function CheckoutPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const tr = useT();
   const { id } = use(params);
   const router = useRouter();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -52,9 +54,9 @@ export default function CheckoutPage({
 
   if (isError) {
     return <div className="min-h-screen bg-[var(--brand-bg)] text-[var(--brand-text)]"><Navbar />
-      <main className={`py-8 lg:py-12 ${GUTTERS}`}><h1 className="text-heading font-bold">Event could not be loaded</h1>
-        <p role="alert" className="mt-4 text-body">The event may be unavailable, or the connection was interrupted.</p>
-        <button onClick={() => void refetch()} className="nf-btn mt-6 px-5 py-3 rounded-lg bg-[var(--brand-green)] text-[var(--brand-on-green)]">Try again</button>
+      <main className={`py-8 lg:py-12 ${GUTTERS}`}><h1 className="text-heading font-bold">{tr("Event could not be loaded")}</h1>
+        <p role="alert" className="mt-4 text-body">{tr("The event may be unavailable, or the connection was interrupted.")}</p>
+        <button onClick={() => void refetch()} className="nf-btn mt-6 px-5 py-3 rounded-lg bg-[var(--brand-green)] text-[var(--brand-on-green)]">{tr("Try again")}</button>
       </main></div>;
   }
 
@@ -69,17 +71,17 @@ export default function CheckoutPage({
 
   if (!registration.available) {
     return <div className="min-h-screen bg-[var(--brand-bg)] text-[var(--brand-text)]"><Navbar />
-      <main className={`py-8 lg:py-12 ${GUTTERS}`}><h1 className="text-heading font-bold">{registration.label}</h1>
-        <p className="mt-4 text-body">This event is not accepting new bookings.</p>
-        <button onClick={() => router.push(`/event/${id}`)} className="nf-btn mt-6 px-5 py-3 rounded-lg bg-[var(--brand-green)] text-[var(--brand-on-green)]">View event details</button>
+      <main className={`py-8 lg:py-12 ${GUTTERS}`}><h1 className="text-heading font-bold">{tr(registration.label)}</h1>
+        <p className="mt-4 text-body">{tr("This event is not accepting new bookings.")}</p>
+        <button onClick={() => router.push(`/event/${id}`)} className="nf-btn mt-6 px-5 py-3 rounded-lg bg-[var(--brand-green)] text-[var(--brand-on-green)]">{tr("View event details")}</button>
       </main></div>;
   }
 
   if (isExternalEvent(event)) {
     return <div className="min-h-screen bg-[var(--brand-bg)]"><Navbar /><main className={`py-8 lg:py-12 ${GUTTERS}`}>
-      <h1 className="text-heading font-bold">Book with the original ticket provider</h1>
-      <p className="mt-4 text-body">NewFind does not issue tickets for this external listing.</p>
-      <button className="nf-btn mt-6 px-5 py-3 rounded-lg bg-[var(--brand-green)] text-[var(--brand-on-green)]" onClick={() => router.push(`/event/${id}`)}>View event details</button>
+      <h1 className="text-heading font-bold">{tr("Book with the original ticket provider")}</h1>
+      <p className="mt-4 text-body">{tr("NewFind does not issue tickets for this external listing.")}</p>
+      <button className="nf-btn mt-6 px-5 py-3 rounded-lg bg-[var(--brand-green)] text-[var(--brand-on-green)]" onClick={() => router.push(`/event/${id}`)}>{tr("View event details")}</button>
     </main></div>;
   }
 
@@ -95,7 +97,7 @@ export default function CheckoutPage({
   const money = (amount: number) => formatPrice(amount, event.currency, { decimals: true, freeLabel: null });
 
   async function handlePay() {
-    if (!registrationState(event!, Date.now()).available) { setError("Registration is no longer open for this event."); return; }
+    if (!registrationState(event!, Date.now()).available) { setError(tr("Registration is no longer open for this event.")); return; }
     setError(null);
     setIsProcessing(true);
     try {
@@ -108,9 +110,9 @@ export default function CheckoutPage({
     } catch (cause) {
       const detail = (cause as { response?: { data?: { detail?: unknown } } } | null)?.response?.data?.detail;
       if (detail === "You cannot book your own event") {
-        setError("Organisers cannot book their own event. Use a separate participant account to test ticket booking.");
+        setError(tr("Organisers cannot book their own event. Use a separate participant account to test ticket booking."));
       } else {
-        setError(isFree ? "Booking failed. Please retry; your request will not create duplicate tickets." : "Paid bookings are currently unavailable. Please choose a free event.");
+        setError(isFree ? tr("Booking failed. Please retry; your request will not create duplicate tickets.") : tr("Paid bookings are currently unavailable. Please choose a free event."));
       }
     } finally {
       setIsProcessing(false);
@@ -122,7 +124,7 @@ export default function CheckoutPage({
       <Navbar />
 
       <div className={`py-6 lg:py-10 ${GUTTERS}`}>
-        <h1 className="text-heading font-bold text-[var(--brand-text)] mb-5 lg:mb-8">Checkout</h1>
+        <h1 className="text-heading font-bold text-[var(--brand-text)] mb-5 lg:mb-8">{tr("Checkout")}</h1>
 
         {/* Two columns on lg+, stacked below. Order summary stays first when stacked
             — you confirm what you are buying before you pay for it. */}
@@ -130,7 +132,7 @@ export default function CheckoutPage({
 
           {/* ── Left: Order summary ── */}
           <div>
-            <h2 className="text-subhead font-bold text-[var(--brand-text)] mb-6">Your Order</h2>
+            <h2 className="text-subhead font-bold text-[var(--brand-text)] mb-6">{tr("Your Order")}</h2>
 
             <div className="bg-[var(--brand-bg)] rounded-lg p-4 lg:p-8" style={{ border: "1px solid var(--brand-border)" }}>
               {/* Event row */}
@@ -144,16 +146,16 @@ export default function CheckoutPage({
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-title font-bold text-[var(--brand-text)] truncate">{event.title}</p>
-                  <p className="text-meta text-[var(--brand-hint)] mt-1">General Admission</p>
+                  <p className="text-meta text-[var(--brand-hint)] mt-1">{tr("General Admission")}</p>
                 </div>
                 <p className="text-title font-bold text-[var(--brand-text)] shrink-0">
-                  {isFree ? "Free" : money(subtotal)}
+                  {isFree ? tr("Free") : money(subtotal)}
                 </p>
               </div>
 
               {/* Ticket count */}
               <div className="flex items-center justify-between py-5" style={{ borderBottom: "1px solid var(--brand-border)" }}>
-                <span className="text-small text-[var(--brand-text)]">Tickets</span>
+                <span className="text-small text-[var(--brand-text)]">{tr("Tickets")}</span>
                 <div className="flex items-center gap-4">
                   <button
                     onClick={() => setTicketCount((c) => Math.max(1, c - 1))}
@@ -171,12 +173,12 @@ export default function CheckoutPage({
 
               {/* Price breakdown */}
               <div className="pt-5 space-y-3">
-                <SummaryRow label="Subtotal" value={isFree ? "Free" : money(subtotal)} />
-                {!isFree && <SummaryRow label="Service Fee" value={money(SERVICE_FEE)} />}
+                <SummaryRow label={tr("Subtotal")} value={isFree ? tr("Free") : money(subtotal)} />
+                {!isFree && <SummaryRow label={tr("Service Fee")} value={money(SERVICE_FEE)} />}
                 <div className="pt-3" style={{ borderTop: "1px solid var(--brand-border)" }}>
                   <SummaryRow
-                    label="Total"
-                    value={isFree ? "Free" : money(total)}
+                    label={tr("Total")}
+                    value={isFree ? tr("Free") : money(total)}
                     bold
                     color={GREEN}
                   />
@@ -188,7 +190,7 @@ export default function CheckoutPage({
           {/* ── Right: Free confirmation OR Payment card ── */}
           <div>
             <h2 className="text-subhead font-bold text-[var(--brand-text)] mb-6">
-              {isFree ? "Confirm Registration" : "Payment Method"}
+              {isFree ? tr("Confirm Registration") : tr("Payment Method")}
             </h2>
 
             <div className="bg-[var(--brand-bg)] rounded-lg p-4 lg:p-8"
@@ -202,21 +204,21 @@ export default function CheckoutPage({
                       <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
                     </svg>
                     <div>
-                      <p className="text-meta text-[var(--brand-hint)]">Booking account</p>
+                      <p className="text-meta text-[var(--brand-hint)]">{tr("Booking account")}</p>
                       <p className="text-meta font-semibold text-[var(--brand-text)]">{userEmail}</p>
                     </div>
                   </div>
                   <p className="text-meta text-[var(--brand-hint)] leading-relaxed">
-                    This is a free event. Click &quot;Claim Free Ticket&quot; below to reserve your spot.
+                    {tr("This is a free event. Click \"Claim Free Ticket\" below to reserve your spot.")}
                   </p>
                 </div>
               ) : (
                 <p className="text-meta text-[var(--brand-hint)]">
-                  Paid bookings are currently unavailable. Free events can be booked now.
+                  {tr("Paid bookings are currently unavailable. Free events can be booked now.")}
                 </p>
               )}
 
-              {error && <p className="mt-4 text-meta text-red-500">{error}</p>}
+              {error && <p className="mt-4 text-meta text-red-500">{tr(error)}</p>}
 
               <button
                 onClick={handlePay}
@@ -229,16 +231,16 @@ export default function CheckoutPage({
                 {isProcessing ? (
                   <span className="flex items-center justify-center gap-2">
                     <span className="w-5 h-5 rounded-full border-2 border-t-transparent animate-spin border-[var(--brand-on-green)]" />
-                    {isFree ? "Claiming…" : "Processing…"}
+                    {isFree ? tr("Claiming…") : tr("Processing…")}
                   </span>
                 ) : (
-                  isFree ? "Claim Free Ticket" : "Paid bookings unavailable"
+                  isFree ? tr("Claim Free Ticket") : tr("Paid bookings unavailable")
                 )}
               </button>
 
               {!isFree && (
                 <p className="text-center text-meta text-[var(--brand-hint)] mt-4">
-                  Payments are disabled during initial testing
+                  {tr("Payments are disabled during initial testing")}
                 </p>
               )}
             </div>
@@ -260,19 +262,19 @@ export default function CheckoutPage({
               </svg>
             </div>
             <h2 className="text-subhead font-bold text-[var(--brand-text)] mb-3">
-              {isFree ? "You're registered!" : "Order Confirmed!"}
+              {isFree ? tr("You're registered!") : tr("Order Confirmed!")}
             </h2>
             <p className="text-[var(--brand-hint)] mb-5 lg:mb-8 leading-relaxed">
               {isFree
-                ? "Your booking is saved. View your tickets in My Dashboard."
-                : "Paid bookings are currently unavailable."}
+                ? tr("Your booking is saved. View your tickets in My Dashboard.")
+                : tr("Paid bookings are currently unavailable.")}
             </p>
             <button
               onClick={() => router.push("/dashboard")}
               className="nf-btn w-full py-4 rounded-lg text-[var(--brand-on-green)] text-small font-bold"
               style={{ backgroundColor: GREEN }}
             >
-              Go to My Tickets
+              {tr("Go to My Tickets")}
             </button>
           </div>
         </div>
@@ -286,9 +288,10 @@ export default function CheckoutPage({
 function SummaryRow({ label, value, bold = false, color = "var(--brand-text)" }: {
   label: string; value: string; bold?: boolean; color?: string;
 }) {
+  const tr = useT();
   return (
     <div className="flex items-center justify-between">
-      <span className={bold ? "text-title" : "text-small"} style={{ fontWeight: bold ? 700 : 400, color: "var(--brand-hint)" }}>{label}</span>
+      <span className={bold ? "text-title" : "text-small"} style={{ fontWeight: bold ? 700 : 400, color: "var(--brand-hint)" }}>{tr(label)}</span>
       <span className={bold ? "text-subhead" : "text-small"} style={{ fontWeight: bold ? 700 : 400, color }}>{value}</span>
     </div>
   );

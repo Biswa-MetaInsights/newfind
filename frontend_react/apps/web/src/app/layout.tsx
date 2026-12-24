@@ -13,6 +13,7 @@ import { ThemeProvider } from "@/providers/theme-provider";
 import { ChatPresence } from "@/components/ChatPresence";
 // PARKED 2026-11-17 (Gautham): the dev banner is no longer shown. DevBanner.tsx stays (frontend_testing is never deleted).
 // import { DevBanner } from "@/frontend_testing/DevBanner";
+import { LanguageSync } from "@/lib/i18n";
 import { AnnouncementBanner } from "@/components/AnnouncementBanner";
 import { SkipLink } from "@/components/SkipLink";
 import { NO_FLASH_SCRIPT } from "@/lib/theme";
@@ -112,6 +113,7 @@ export default function RootLayout({
             {/* PARKED 2026-11-17 (Gautham): DEV ONLY banner (data mode + dev flags), removed from the page.
                 Re-enable: uncomment the import above and `{process.env.NODE_ENV === "development" && <DevBanner />}`. */}
             {/* Admin-set (/admin/content); renders nothing until turned on. */}
+            <LanguageSync />
             <AnnouncementBanner />
             {children}
             {/* Invisible: lights the navbar chat button on new messages. */}

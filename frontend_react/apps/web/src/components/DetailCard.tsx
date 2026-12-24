@@ -11,6 +11,7 @@
 //  ⚠️ Do not fork this file for a third surface. Add a prop.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { useT } from "@/lib/i18n";
 import Link from "next/link";
 import { TAG_SHAPE } from "./EventBadges";
 import { ShieldCheckIcon } from "./EventIcons";
@@ -74,10 +75,11 @@ export function DetailCardHeader({
   subline?: string;
   verified?: boolean;
 }) {
+  const tr = useT();
   return (
     <div className={`${PAD_X} pt-7 pb-5 lg:pb-8`} style={{ backgroundColor: GREEN }}>
       <p className="text-meta font-bold tracking-[0.08em] mb-3" style={{ color: ON_GREEN_MUTED }}>
-        {eyebrow}
+        {tr(eyebrow)}
       </p>
       <div className="flex items-center gap-4">
         <div
@@ -104,7 +106,7 @@ export function DetailCardHeader({
                 <ShieldCheckIcon color={ON_GREEN_MUTED} className="w-[15px] h-[15px] shrink-0" />
               )}
               <span className="text-meta truncate" style={{ color: ON_GREEN_MUTED }}>
-                {subline}
+                {tr(subline)}
               </span>
             </div>
           )}
@@ -118,10 +120,11 @@ export function DetailCardHeader({
 
 /** One icon + label row (date, time, location). */
 export function DetailLine({ icon, text, suffix }: { icon: React.ReactNode; text: string; suffix?: string }) {
+  const tr = useT();
   return (
     <div className="flex items-center gap-3 min-w-0">
       <span className="shrink-0">{icon}</span>
-      <span className="text-small font-semibold text-[var(--brand-text)] truncate">{text}</span>
+      <span className="text-small font-semibold text-[var(--brand-text)] truncate">{tr(text)}</span>
       {/* Optional small muted tail — the event page puts the time zone here, beside the time. */}
       {suffix && <span className="shrink-0 text-meta text-[var(--brand-muted)]">{suffix}</span>}
     </div>
@@ -135,6 +138,7 @@ export function DetailLine({ icon, text, suffix }: { icon: React.ReactNode; text
  * tuned for the hero's photo scrim and read as heavy blocks on this body.
  */
 export function DetailPeopleChip({ count, label }: { count: number | string; label: string }) {
+  const tr = useT();
   return (
     <div
       className={`${TAG_SHAPE} gap-3 px-4 py-3`}
@@ -154,7 +158,7 @@ export function DetailPeopleChip({ count, label }: { count: number | string; lab
         ))}
       </div>
       <span className="text-meta whitespace-nowrap text-[var(--brand-hint)]">
-        <b className="text-[var(--brand-text)]">{count}</b> {label}
+        <b className="text-[var(--brand-text)]">{count}</b> {tr(label)}
       </span>
     </div>
   );
@@ -162,12 +166,13 @@ export function DetailPeopleChip({ count, label }: { count: number | string; lab
 
 /** The terracotta-tinted scarcity/status chip that sits opposite the people chip. */
 export function DetailAccentChip({ text }: { text: string }) {
+  const tr = useT();
   return (
     <span
       className={`${TAG_SHAPE} px-3.5 py-2 text-meta font-bold`}
       style={{ backgroundColor: "color-mix(in srgb, #C1603F 12%, transparent)", color: "#B4542F" }}
     >
-      {text}
+      {tr(text)}
     </span>
   );
 }
@@ -190,14 +195,15 @@ export function DetailPriceRow({
   /** "/ ticket", "/ month" — omitted when the item is free. */
   suffix?: string;
 }) {
+  const tr = useT();
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <p className="text-meta font-bold tracking-[0.08em] text-[var(--brand-hint)]">{label}</p>
+      <p className="text-meta font-bold tracking-[0.08em] text-[var(--brand-hint)]">{tr(label)}</p>
       <div className="flex items-baseline gap-1.5 min-w-0">
         <span className="text-display leading-none font-extrabold" style={{ color: GREEN }}>
           {amount}
         </span>
-        {suffix && <span className="text-small font-medium text-[var(--brand-hint)]">{suffix}</span>}
+        {suffix && <span className="text-small font-medium text-[var(--brand-hint)]">{tr(suffix)}</span>}
       </div>
     </div>
   );
@@ -241,6 +247,7 @@ export function DetailCTA({
   disabled?: boolean;
   variant?: "solid" | "outline";
 }) {
+  const tr = useT();
   const solid = variant === "solid";
   // ⚠️ `py-[10px]` on the outline, not `py-3`. Its 2px border is inside the box,
   // so 10 + 2 lands on exactly the solid button's 12px — the two are the same
@@ -280,7 +287,7 @@ export function DetailCTA({
         onMouseEnter={(e) => enter(e.currentTarget)}
         onMouseLeave={(e) => leave(e.currentTarget)}
       >
-        {label}
+        {tr(label)}
       </Link>
     );
   }
@@ -294,7 +301,7 @@ export function DetailCTA({
       onMouseEnter={(e) => !disabled && enter(e.currentTarget)}
       onMouseLeave={(e) => leave(e.currentTarget)}
     >
-      {label}
+      {tr(label)}
     </button>
   );
 }
@@ -482,12 +489,13 @@ export function DetailStickyBar({
   /** The page's GUTTERS class — passed in so this file needs no layout import. */
   gutters: string;
 }) {
+  const tr = useT();
   return (
     <DetailStickyShell gutters={gutters}>
       {/* shrink-0 on the amount, so on a narrow bar the button loses its generous
           padding rather than the figure being squeezed out. */}
       <div className="shrink-0" style={{ textAlign: "left" }}>
-        <p className="text-meta text-[var(--brand-hint)]">{caption}</p>
+        <p className="text-meta text-[var(--brand-hint)]">{tr(caption)}</p>
         <p className="text-subhead sm:text-heading font-bold text-[var(--brand-text)]">{amount}</p>
       </div>
       <DetailStickyCTA label={cta} onClick={onClick} href={href} disabled={disabled} />

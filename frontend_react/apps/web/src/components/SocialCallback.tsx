@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -9,6 +10,7 @@ import { useAuthStore } from "@eventmind/store";
 import type { AuthTokens } from "@eventmind/types";
 
 export function SocialCallback({ provider }: { provider: "google" | "facebook" }) {
+  const tr = useT();
   const router = useRouter();
   const cache = useQueryClient();
   const started = useRef(false);
@@ -42,9 +44,9 @@ export function SocialCallback({ provider }: { provider: "google" | "facebook" }
 
   return <main className="min-h-[100dvh] flex items-center justify-center px-5 py-8 lg:py-12 bg-[var(--brand-bg)] text-[var(--brand-text)]">
     <section className="w-full max-w-lg space-y-5">
-      <h1 className="text-heading font-extrabold tracking-[-0.5px]">{error ? "Sign-in needs attention" : "Completing secure sign-in…"}</h1>
-      <p role={error ? "alert" : "status"} className="text-body leading-relaxed">{error || "Please keep this page open while we verify your account."}</p>
-      {error && <Link href="/auth" className="nf-hit inline-block py-3 underline">Return to sign in</Link>}
+      <h1 className="text-heading font-extrabold tracking-[-0.5px]">{error ? tr("Sign-in needs attention") : tr("Completing secure sign-in…")}</h1>
+      <p role={error ? "alert" : "status"} className="text-body leading-relaxed">{tr(error) || tr("Please keep this page open while we verify your account.")}</p>
+      {error && <Link href="/auth" className="nf-hit inline-block py-3 underline">{tr("Return to sign in")}</Link>}
     </section>
   </main>;
 }

@@ -9,6 +9,7 @@
 //  a relevance signal the community service offers.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { useT } from "@/lib/i18n";
 import { useQuery } from "@tanstack/react-query";
 import type { Community } from "@eventmind/types";
 import { communitiesSource } from "@/lib/data-source";
@@ -27,6 +28,7 @@ function cityOf(community: Community): string | undefined {
 }
 
 export function SimilarCommunities({ community }: { community: Community }) {
+  const tr = useT();
   const category = community.category;
   const city = cityOf(community);
 
@@ -61,7 +63,7 @@ export function SimilarCommunities({ community }: { community: Community }) {
   if (!isLoading && items.length === 0) return null;
 
   return (
-    <Rail title="Similar communities" itemCount={items.length}>
+    <Rail title={tr("Similar communities")} itemCount={items.length}>
       {isLoading
         ? Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className={RAIL_CARD_BASIS}>

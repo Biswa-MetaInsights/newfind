@@ -19,6 +19,8 @@ export interface StoredTicket {
   /** The event's venue name, so the ticket card can show it beside date and time. Optional:
    *  tickets persisted before this field existed have none. */
   venue?: string;
+  /** "City, Country" beside the venue. */
+  place?: string;
   // PARKED 2026-12-01: display-only placeholder ("General Admission"), no ticket-type data behind it.
   // seat_info: string;
   qr_hash: string;

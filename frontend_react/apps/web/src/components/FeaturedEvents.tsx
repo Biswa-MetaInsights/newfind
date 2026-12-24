@@ -11,6 +11,7 @@
 //  instead of leaking. Renders nothing when off or when no pick survives.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { useT } from "@/lib/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@eventmind/api";
 import type { Event } from "@eventmind/types";
@@ -22,6 +23,7 @@ import { Rail, RAIL_ITEM } from "./Rail";
 const LIVE = new Set(["published", "registration_closed"]);
 
 export function FeaturedEvents() {
+  const tr = useT();
   const featured = useSiteContent().featured_events;
   const ids = featured?.enabled ? featured.event_ids : [];
   const { data: events = [] } = useQuery({
@@ -38,7 +40,7 @@ export function FeaturedEvents() {
   const cards = events.map(toCarouselEvent);
 
   return (
-    <Rail title={featured.title || "Featured events"} itemCount={cards.length}>
+    <Rail title={featured.title || tr("Featured events")} itemCount={cards.length}>
       {cards.map((e) => (
         <div key={e.id} className={RAIL_ITEM}>
           <EventCardItem event={e} />

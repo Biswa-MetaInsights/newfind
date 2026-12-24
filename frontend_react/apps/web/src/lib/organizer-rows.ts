@@ -104,7 +104,7 @@ function placeOf(event: Event): string {
   return city || name || "—";
 }
 
-export function toConsoleRow(event: Event, now = Date.now()): ConsoleRow {
+export function toConsoleRow(event: Event, now = Date.now(), locale = "en-GB"): ConsoleRow {
   const bucket = bucketOf(event, now);
   const start = new Date(event.start_date);
   const capacity = event.capacity || 0;
@@ -129,12 +129,12 @@ export function toConsoleRow(event: Event, now = Date.now()): ConsoleRow {
     // never reintroduce a hardcoded one.
     when: isDraft && !event.start_date
       ? "No date set"
-      : start.toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short", timeZone: event.timezone || undefined }),
+      : start.toLocaleDateString(locale, { weekday: "short", day: "2-digit", month: "short", timeZone: event.timezone || undefined }),
     whenSub: isDraft
       ? "draft"
       : bucket === "past"
         ? "closed"
-        : start.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: event.timezone || undefined }),
+        : start.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", timeZone: event.timezone || undefined }),
     place: placeOf(event),
     price: formatPrice(event.price, event.currency),
     free,
@@ -166,9 +166,9 @@ export function toConsoleRow(event: Event, now = Date.now()): ConsoleRow {
  * the `react-hooks/purity` rule allows it — the same reason
  * lib/community-events.ts exists.
  */
-export function toConsoleRows(events: Event[]): ConsoleRow[] {
+export function toConsoleRows(events: Event[], locale?: string): ConsoleRow[] {
   const now = Date.now();
-  return events.map((e) => toConsoleRow(e, now));
+  return events.map((e) => toConsoleRow(e, now, locale));
 }
 
 // ── The Events page's filter and sort ────────────────────────────────────────

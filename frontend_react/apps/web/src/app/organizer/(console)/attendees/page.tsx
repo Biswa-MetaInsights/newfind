@@ -33,6 +33,7 @@
 
 "use client";
 
+import { useT, type Translate } from "@/lib/i18n";
 import { Suspense, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -91,6 +92,7 @@ export default function ConsoleAttendeesPage() {
 }
 
 function AttendeesInner() {
+  const tr = useT();
   const router = useRouter();
   const params = useSearchParams();
   const picked = params.get("event") ?? ALL;
@@ -129,10 +131,10 @@ function AttendeesInner() {
     const ids = Array.from(new Set(attendees.map((a) => a.eventId)));
     if (picked !== ALL && !ids.includes(picked)) ids.push(picked);
     return [
-      { value: ALL, label: "All events" },
+      { value: ALL, label: tr("All events") },
       ...ids.map((id) => ({ value: id, label: titleOf(id) })),
     ];
-  }, [attendees, picked, titleOf]);
+  }, [attendees, picked, titleOf, tr]);
 
   const ofEvent = useMemo(
     () => (picked === ALL ? attendees : attendees.filter((a) => a.eventId === picked)),
@@ -145,10 +147,10 @@ function AttendeesInner() {
     const names = Array.from(new Set(ofEvent.map((a) => a.ticket)));
     if (ticket !== ALL && !names.includes(ticket)) names.push(ticket);
     return [
-      { value: ALL, label: "All ticket types" },
+      { value: ALL, label: tr("All ticket types") },
       ...names.map((t) => ({ value: t, label: t })),
     ];
-  }, [ofEvent, ticket]);
+  }, [ofEvent, ticket, tr]);
 
   const rows = useMemo(() => {
     const list = ofEvent.filter((a) => {
@@ -217,7 +219,7 @@ function AttendeesInner() {
   // page — one is fixed by clearing the filter, the other by building an
   // endpoint.
   if (!isLoading && attendees.length === 0) {
-    return isError ? <div role="alert">Attendees could not be loaded. <button className="nf-hit underline" onClick={()=>void refetch()}>Retry</button></div> : <EmptyState title="No attendees yet" body="Confirmed bookings will appear here." />;
+    return isError ? <div role="alert">{tr("Attendees could not be loaded.")} <button className="nf-hit underline" onClick={()=>void refetch()}>{tr("Retry")}</button></div> : <EmptyState title={tr("No attendees yet")} body={tr("Confirmed bookings will appear here.")} />;
   }
 
   const narrowed = ticket !== ALL || status !== "any";
@@ -230,7 +232,7 @@ function AttendeesInner() {
               rule in ConsoleUI's FilterSelect note. `align="start"`: these lead
               their row, so the menu grows rightward, under the trigger. */}
           <FilterSelect
-            label="Event"
+            label={tr("Event")}
             value={picked}
             options={eventOptions}
             onChange={(v) => setParam("event", v, ALL)}
@@ -238,7 +240,7 @@ function AttendeesInner() {
             align="start"
           />
           <FilterSelect
-            label="Ticket type"
+            label={tr("Ticket type")}
             value={ticket}
             options={ticketOptions}
             onChange={(v) => setParam("ticket", v, ALL)}
@@ -246,7 +248,7 @@ function AttendeesInner() {
             align="start"
           />
           <FilterSelect
-            label="Status"
+            label={tr("Status")}
             value={status}
             options={STATUS_OPTIONS}
             onChange={(v) => setParam("status", v, "any")}
@@ -264,11 +266,11 @@ function AttendeesInner() {
             onClick={() => setDoor((d) => !d)}
             title={
               door
-                ? "Back to the ordinary list"
-                : "Sort by name and make Check in the one action on every row"
+                ? tr("Back to the ordinary list")
+                : tr("Sort by name and make Check in the one action on every row")
             }
           >
-            <TicketIcon className="w-5 h-5" /> {door ? "End check-in mode" : "Start check-in mode"}
+            <TicketIcon className="w-5 h-5" /> {door ? tr("End check-in mode") : tr("Start check-in mode")}
           </ConsoleButton>
           <ConsoleButton
             tone="outline"
@@ -276,11 +278,11 @@ function AttendeesInner() {
             disabled={rows.length === 0}
             title={
               rows.length === 0
-                ? "Nothing to export with this filter"
-                : `Download ${rows.length} row${rows.length === 1 ? "" : "s"} as a spreadsheet`
+                ? tr("Nothing to export with this filter")
+                : tr(rows.length === 1 ? "Download {n} row as a spreadsheet" : "Download {n} rows as a spreadsheet", { n: rows.length })
             }
           >
-            <DownloadIcon className="w-5 h-5" /> Export CSV
+            <DownloadIcon className="w-5 h-5" /> {tr("Export CSV")}
           </ConsoleButton>
         </div>
       </div>
@@ -288,33 +290,33 @@ function AttendeesInner() {
       {rows.length === 0 ? (
         narrowed ? (
           <EmptyState
-            title="Nobody matches these filters"
-            body="Clear the ticket type or status filter to see the rest of the list."
+            title={tr("Nobody matches these filters")}
+            body={tr("Clear the ticket type or status filter to see the rest of the list.")}
           />
         ) : (
           <EmptyState
-            title={`Nobody has booked ${titleOf(picked)} yet`}
-            body="When someone buys a ticket they appear here, with what they paid and how to reach them."
+            title={tr("Nobody has booked {picked} yet", { picked: titleOf(picked) })}
+            body={tr("When someone buys a ticket they appear here, with what they paid and how to reach them.")}
           />
         )
       ) : (
         <>
           <div className="grid gap-2.5 sm:gap-3.5 grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
-            <StatTile label="Confirmed" value={stats.confirmed} sub={`of ${rows.length} booked`} />
+            <StatTile label={tr("Confirmed")} value={stats.confirmed} sub={tr("of {n} booked", { n: rows.length })} />
             {/* A number, not the em dash the Events page draws: this page DOES
                 record arrivals — on this device, via lib/checkin-store.ts — so
                 "0" here honestly means nobody has been checked in from it. */}
             <StatTile
-              label="Checked in"
+              label={tr("Checked in")}
               value={stats.checkedIn}
-              sub={`of ${stats.confirmed} confirmed · this device`}
+              sub={tr("of {confirmed} confirmed · this device", { confirmed: stats.confirmed })}
               tone={stats.checkedIn > 0 ? "good" : "neutral"}
             />
-            <StatTile label="Repeat attendees" value={stats.repeat} sub={`${stats.repeatPct}% came before`} tone="good" />
+            <StatTile label={tr("Repeat attendees")} value={stats.repeat} sub={tr("{repeatPct}% came before", { repeatPct: stats.repeatPct })} tone="good" />
             <StatTile
-              label="Needs action"
+              label={tr("Needs action")}
               value={stats.needsAction.length}
-              sub={`${stats.refunds} refund · ${stats.unpaid} unpaid`}
+              sub={tr("{refunds} refund · {unpaid} unpaid", { refunds: stats.refunds, unpaid: stats.unpaid })}
               tone={stats.needsAction.length > 0 ? "warn" : "good"}
             />
           </div>
@@ -332,8 +334,8 @@ function AttendeesInner() {
             <TableFooter
               note={
                 door
-                  ? `Check-in mode · ${stats.checkedIn} of ${stats.confirmed} confirmed checked in`
-                  : `${rows.length} attendee${rows.length === 1 ? "" : "s"} · ${stats.refunds} refund request${stats.refunds === 1 ? "" : "s"}`
+                  ? tr("Check-in mode · {checkedIn} of {confirmed} confirmed checked in", { checkedIn: stats.checkedIn, confirmed: stats.confirmed })
+                  : `${tr(rows.length === 1 ? "{n} attendee" : "{n} attendees", { n: rows.length })} · ${tr(stats.refunds === 1 ? "{n} refund request" : "{n} refund requests", { n: stats.refunds })}`
               }
             />
           </Card>
@@ -343,8 +345,8 @@ function AttendeesInner() {
   );
 }
 
-const timeOf = (iso: string) =>
-  new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const timeOf = (tr: Translate, iso: string) =>
+  new Date(iso).toLocaleTimeString(tr.locale("en-GB") === "en-GB" ? [] : tr.locale("en-GB"), { hour: "numeric", minute: "2-digit" });
 
 function AttendeeRow({
   attendee: a, checkedInAt, door, zone,
@@ -356,6 +358,7 @@ function AttendeeRow({
   checkedInAt?: string;
   door: boolean;
 }) {
+  const tr = useT();
   const queryClient = useQueryClient();
   const check = useMutation({mutationFn: (on: boolean) => on ? apiClient.post(`/ticket/check-in/${a.eventId}/${a.id}`) : apiClient.delete(`/ticket/check-in/${a.eventId}/${a.id}`), onSuccess: () => {void queryClient.invalidateQueries({queryKey: ['organizer-attendees']});void queryClient.invalidateQueries({queryKey: ['organizer-overview']});}});
   const setCheck = (on: boolean) => isDummyMode ? setCheckedIn(a.id,on) : check.mutate(on);
@@ -366,12 +369,12 @@ function AttendeeRow({
   const menu: RowMenuItem[] = [
     ...(confirmed
       ? [{
-          label: arrived ? "Undo check-in" : "Check in",
+          label: arrived ? tr("Undo check-in") : tr("Check in"),
           onSelect: () => setCheck(!arrived),
         }]
       : []),
-    { label: "Copy email address", onSelect: () => { void navigator.clipboard?.writeText(a.email); } },
-    { label: `Email ${firstName}`, href: `mailto:${a.email}` },
+    { label: tr("Copy email address"), onSelect: () => { void navigator.clipboard?.writeText(a.email); } },
+    { label: tr("Email {firstName}", { firstName }), href: `mailto:${a.email}` },
   ];
 
   return (
@@ -384,7 +387,7 @@ function AttendeeRow({
           {a.initials}
         </span>
         <span className="flex flex-col min-w-0">
-          <span className="text-small font-semibold truncate" style={{ color: "var(--brand-text)" }}>{a.name}</span>{check.isError&&<span role="alert" className="text-meta">Check-in could not be saved. Retry.</span>}
+          <span className="text-small font-semibold truncate" style={{ color: "var(--brand-text)" }}>{a.name}</span>{check.isError&&<span role="alert" className="text-meta">{tr("Check-in could not be saved. Retry.")}</span>}
           {a.repeat && (
             <span className="text-meta" style={{ color: "var(--brand-green)" }}>{a.repeat}</span>
           )}
@@ -402,41 +405,41 @@ function AttendeeRow({
       <div className="text-small font-semibold" style={{ color: "var(--brand-text)" }}>
         {formatPrice(a.paid, a.currency, { freeLabel: null })}
       </div>
-      <div className="text-small" style={{ color: "var(--brand-hint)" }}>{formatEventMoment(a.booked, zone)}</div>
+      <div className="text-small" style={{ color: "var(--brand-hint)" }}>{formatEventMoment(a.booked, zone, tr.locale("en-GB"))}</div>
       <div className="flex flex-col items-start gap-1">
         {arrived ? (
           <>
-            <Pill tone="good">Checked in</Pill>
-            <span className="text-meta" style={{ color: "var(--brand-hint)" }}>at {timeOf(checkedInAt)}</span>
+            <Pill tone="good">{tr("Checked in")}</Pill>
+            <span className="text-meta" style={{ color: "var(--brand-hint)" }}>{tr("at {checkedInAt}", { checkedInAt: timeOf(tr, checkedInAt) })}</span>
           </>
         ) : (
-          <Pill tone={confirmed ? "good" : "warn"}>{a.status}</Pill>
+          <Pill tone={confirmed ? "good" : "warn"}>{tr(a.status)}</Pill>
         )}
       </div>
 
       <div className="flex justify-end items-center gap-1.5">
         {a.status === "Refund requested" && (
-          <RowAction disabled title="Refund review arrives with the payments backend">Review</RowAction>
+          <RowAction disabled title={tr("Refund review arrives with the payments backend")}>{tr("Review")}</RowAction>
         )}
         {a.status === "Awaiting payment" && (
-          <RowAction disabled title="Payment reminders arrive with the payments backend">Remind</RowAction>
+          <RowAction disabled title={tr("Payment reminders arrive with the payments backend")}>{tr("Remind")}</RowAction>
         )}
         {confirmed && !arrived && (
           <RowAction
             disabled={check.isPending}
             tone={door ? "green" : "outline"}
             onClick={() => setCheck(true)}
-            title={`Mark ${firstName} as arrived`}
+            title={tr("Mark {firstName} as arrived", { firstName })}
           >
-            Check in
+            {tr("Check in")}
           </RowAction>
         )}
         {arrived && (
-          <RowAction onClick={() => setCheck(false)} title="Take the check-in back">
-            Undo
+          <RowAction onClick={() => setCheck(false)} title={tr("Take the check-in back")}>
+            {tr("Undo")}
           </RowAction>
         )}
-        <RowMenu items={menu} label={`More actions for ${a.name}`} />
+        <RowMenu items={menu} label={tr("More actions for {name}", { name: a.name })} />
       </div>
     </TableRow>
   );

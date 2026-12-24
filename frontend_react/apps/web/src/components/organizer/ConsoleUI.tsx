@@ -45,6 +45,7 @@
 
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { Children, useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -416,9 +417,10 @@ export function StatTile({
   sub?: ReactNode;
   tone?: Tone;
 }) {
+  const tr = useT();
   return (
     <Card className="max-sm:p-3">
-      <MicroLabel>{label}</MicroLabel>
+      <MicroLabel>{tr(label)}</MicroLabel>
       <div
         className="text-title sm:text-figure font-extrabold leading-none mt-2.5 tracking-[-0.5px]"
         style={{ color: "var(--brand-text)" }}
@@ -450,6 +452,7 @@ export function InkStatTile({
   sub?: ReactNode;
   surface?: "ink" | "box";
 }) {
+  const tr = useT();
   const box = surface === "box";
   return (
     <div
@@ -460,7 +463,7 @@ export function InkStatTile({
           : { backgroundColor: INK_FILL, border: `1px solid ${INK_LINE}` }
       }
     >
-      <MicroLabel color={box ? ON_BOX_SOFT : ON_INK_SOFT}>{label}</MicroLabel>
+      <MicroLabel color={box ? ON_BOX_SOFT : ON_INK_SOFT}>{tr(label)}</MicroLabel>
       <div
         className="text-title sm:text-heading font-extrabold leading-tight mt-1.5 tracking-[-0.5px]"
         style={{ color: box ? ON_BOX : ON_INK }}
@@ -570,19 +573,20 @@ export function Tabs({
   onSelect: (key: string) => void;
   size?: "sm" | "md";
 }) {
+  const tr = useT();
   return (
     <>
       {/* Phones: one native select instead of a wrapping pill row. */}
       <div className="relative w-full sm:hidden">
         <select
-          aria-label="Filter events"
+          aria-label={tr("Filter events")}
           value={active}
           onChange={(e) => onSelect(e.target.value)}
           className="nf-input appearance-none w-full pl-3 pr-8 py-2 rounded-lg border-2 border-[var(--brand-control-border)] bg-[var(--brand-bg)] text-[var(--brand-text)] text-meta font-semibold"
         >
           {items.map((t) => (
             <option key={t.key} value={t.key}>
-              {typeof t.count === "number" ? `${t.label.replace(/s$/, "")} Events (${t.count})` : `${t.label.replace(/s$/, "")} Events`}
+              {tr(`${t.label.replace(/s$/, "")} Events`)}{typeof t.count === "number" && ` (${t.count})`}
             </option>
           ))}
         </select>
@@ -608,7 +612,7 @@ export function Tabs({
                 : "bg-transparent text-[var(--brand-text)] border-[var(--brand-control-border)] hover:bg-[var(--brand-green)] hover:text-[var(--brand-on-green)] hover:border-[var(--brand-green)]"
             }`}
           >
-            {t.label}
+            {tr(t.label)}
             {typeof t.count === "number" && <CountBadge active={on}>{t.count}</CountBadge>}
           </button>
         );
@@ -634,11 +638,12 @@ export function Tabs({
  * section that could honestly do the work.
  */
 export function FilterButton({ children }: { children: ReactNode }) {
+  const tr = useT();
   return (
     <button
       type="button"
       disabled
-      title="Filtering arrives with the organiser backend"
+      title={tr("Filtering arrives with the organiser backend")}
       className="nf-btn-sm inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-control font-semibold cursor-not-allowed"
       style={{
         border: "2px solid var(--brand-control-border)",
@@ -714,6 +719,7 @@ export function FilterSelect<T extends string>({
   /** Which edge of the trigger the menu grows from. See the note above. */
   align?: "start" | "end";
 }) {
+  const tr = useT();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
@@ -740,7 +746,7 @@ export function FilterSelect<T extends string>({
     <div className="relative" ref={root}>
       <button
         type="button"
-        aria-label={label}
+        aria-label={tr(label)}
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
@@ -753,7 +759,7 @@ export function FilterSelect<T extends string>({
           color: applied ? "var(--brand-green)" : "var(--brand-hint)",
         }}
       >
-        {current?.label}
+        {tr(current?.label)}
         {/* Wrapped, not styled directly: IconProps takes className and colour only. */}
         <span className={`inline-flex transition-transform ${open ? "rotate-180" : ""}`}>
           <CaretIcon className="w-4 h-4 shrink-0" />
@@ -763,7 +769,7 @@ export function FilterSelect<T extends string>({
       {open && (
         <div
           role="listbox"
-          aria-label={label}
+          aria-label={tr(label)}
           /* Options are event titles, so the menu is capped at the viewport
              (minus the page gutters) and long labels truncate — uncapped +
              nowrap it ran past a 375px screen. Same recipe as EventStatus. */
@@ -781,7 +787,7 @@ export function FilterSelect<T extends string>({
                 onClick={() => { onChange(o.value); setOpen(false); }}
                 className={`${MENU_ITEM} ${on ? "text-[var(--brand-green)]" : "text-[var(--brand-text)]"}`}
               >
-                <span className="truncate">{o.label}</span>
+                <span className="truncate">{tr(o.label)}</span>
                 {/* Holds its space when unselected so the labels cannot shift. */}
                 <CheckIcon className={`w-4 h-4 shrink-0 ${on ? "" : "invisible"}`} />
               </button>
@@ -887,6 +893,7 @@ export function ConsoleButton({
   type?: "button" | "submit";
   className?: string;
 }) {
+  const tr = useT();
   // The one value that cannot be a class: INK_LINE is a `color-mix()` string.
   // Safe to leave inline — nothing hovers it.
   const style: CSSProperties | undefined =
@@ -896,7 +903,7 @@ export function ConsoleButton({
     <button
       type={type}
       onClick={onClick}
-      title={title}
+      title={title && tr(title)}
       disabled={disabled}
       className={`${BUTTON_BASE} ${BUTTON_TONE[tone]} ${
         disabled ? "opacity-60 cursor-not-allowed" : BUTTON_HOVER[tone]
@@ -938,6 +945,7 @@ export function RowAction({
   title?: string;
   tone?: "outline" | "green";
 }) {
+  const tr = useT();
   // Colours are classes for the reason BUTTON_TONE records: an inline colour
   // beats `hover:`, which is what left every row control in the console inert.
   const shape =
@@ -948,7 +956,7 @@ export function RowAction({
       <button
         type="button"
         disabled
-        title={title}
+        title={title && tr(title)}
         className={`${shape} border-[var(--brand-control-border)] cursor-not-allowed text-[var(--brand-hint)] opacity-75`}
       >
         {children}
@@ -970,7 +978,7 @@ export function RowAction({
   }
 
   return (
-    <button type="button" onClick={onClick} title={title} className={`${shape} ${live}`}>
+    <button type="button" onClick={onClick} title={title && tr(title)} className={`${shape} ${live}`}>
       {children}
     </button>
   );
@@ -1006,6 +1014,7 @@ export function RowMenu({
   title?: string;
   label?: string;
 }) {
+  const tr = useT();
   const [at, setAt] = useState<{ top: number; right: number } | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -1052,8 +1061,8 @@ export function RowMenu({
       <button
         type="button"
         disabled
-        aria-label={label}
-        title={title}
+        aria-label={tr(label)}
+        title={title && tr(title)}
         className="nf-hit p-1.5 rounded-lg cursor-not-allowed text-[var(--brand-hint)] opacity-60"
       >
         <MoreIcon className="w-5 h-5" />
@@ -1072,7 +1081,7 @@ export function RowMenu({
       <button
         ref={trigger}
         type="button"
-        aria-label={label}
+        aria-label={tr(label)}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={toggle}
@@ -1084,7 +1093,7 @@ export function RowMenu({
         <div
           ref={menu}
           role="menu"
-          aria-label={label}
+          aria-label={tr(label)}
           className="fixed py-1.5 rounded-lg shadow-xl min-w-[200px] w-max max-w-[min(320px,calc(100vw-2rem))] z-[60]"
           style={{ top: at.top, right: at.right, backgroundColor: "var(--brand-surface)", border: "1px solid var(--brand-nav-border)" }}
         >
@@ -1094,20 +1103,20 @@ export function RowMenu({
             if (it.href && /^(mailto:|https?:)/.test(it.href)) {
               return (
                 <a key={it.label} role="menuitem" href={it.href} onClick={pick} className={cls}>
-                  <span className="truncate">{it.label}</span>
+                  <span className="truncate">{tr(it.label)}</span>
                 </a>
               );
             }
             if (it.href) {
               return (
                 <Link key={it.label} role="menuitem" href={it.href} onClick={pick} className={cls}>
-                  <span className="truncate">{it.label}</span>
+                  <span className="truncate">{tr(it.label)}</span>
                 </Link>
               );
             }
             return (
               <button key={it.label} type="button" role="menuitem" onClick={pick} className={cls}>
-                <span className="truncate">{it.label}</span>
+                <span className="truncate">{tr(it.label)}</span>
               </button>
             );
           })}
@@ -1134,13 +1143,14 @@ export function TableScroller({ minWidth, children }: { minWidth: number; childr
 }
 
 export function TableHead({ columns, template }: { columns: ReactNode[]; template: string }) {
+  const tr = useT();
   return (
     <div
       className="grid gap-3.5 px-4 lg:px-5 py-3.5 max-lg:hidden"
       style={{ gridTemplateColumns: template, borderBottom: "1px solid var(--brand-border)" }}
     >
       {columns.map((c, i) => (
-        <MicroLabel key={i}>{c}</MicroLabel>
+        <MicroLabel key={i}>{typeof c === "string" ? tr(c) : c}</MicroLabel>
       ))}
     </div>
   );
@@ -1185,6 +1195,7 @@ export function TableRow({
 export function RowCells({
   children, labels, actions = true,
 }: { children: ReactNode; labels?: ReactNode[]; actions?: boolean }) {
+  const tr = useT();
   if (!labels) return <>{children}</>;
   const cells = Children.toArray(children);
   return (
@@ -1194,7 +1205,7 @@ export function RowCells({
         const skip = i === 0 || (actions && i === cells.length - 1) || label == null || label === "" || label === false;
         return (
           <div key={i} className="lg:contents max-lg:flex max-lg:flex-col max-lg:gap-1 min-w-0">
-            {!skip && <div className="lg:hidden text-meta font-semibold" style={{ color: "var(--brand-hint)" }}>{label}</div>}
+            {!skip && <div className="lg:hidden text-meta font-semibold" style={{ color: "var(--brand-hint)" }}>{typeof label === "string" ? tr(label) : label}</div>}
             {c}
           </div>
         );
@@ -1221,11 +1232,12 @@ export function TableFooter({ children, note }: { children?: ReactNode; note: Re
 
 /** Paging is inert until a paged endpoint exists — disabled, not fake. */
 function PagerButton({ dir }: { dir: "left" | "right" }) {
+  const tr = useT();
   return (
     <button
       type="button"
       disabled
-      aria-label={dir === "left" ? "Previous page" : "Next page"}
+      aria-label={dir === "left" ? tr("Previous page") : tr("Next page")}
       className="nf-hit inline-flex items-center justify-center rounded-lg w-9 h-9 cursor-not-allowed"
       style={{ border: "2px solid var(--brand-control-border)", color: "var(--brand-hint)", opacity: 0.7 }}
     >
@@ -1276,25 +1288,24 @@ export function ProgressBar({ pct, muted = false, hero = false }: { pct: number;
  * points at the TODO entry the work is tracked under.
  */
 export function NotBuiltYet({ what, todo }: { what: string; todo: string }) {
+  const tr = useT();
   return (
     <Card className="text-center" >
       <div className="py-8 lg:py-12 px-4 flex flex-col items-center gap-3">
         <p className="text-title font-bold" style={{ color: "var(--brand-text)" }}>
-          {what} needs the organiser backend
+          {tr("{what} needs the organiser backend", { what: tr(what) })}
         </p>
         <p className="text-small max-w-[520px]" style={{ color: "var(--brand-hint)" }}>
-          There is no endpoint serving this yet, so nothing is shown rather than a
-          figure that would not be true. Set{" "}
+          {tr("There is no endpoint serving this yet, so nothing is shown rather than a figure that would not be true. Set")}{" "}
           <code
             className="rounded-lg px-1.5 py-0.5"
             style={{ backgroundColor: "color-mix(in srgb, var(--brand-nav-border) 35%, transparent)" }}
           >
-            NEXT_PUBLIC_DATA_MODE=dummy
-          </code>{" "}
-          in <code>apps/web/.env.local</code> to see the full design against sample data.
+            {tr("NEXT_PUBLIC_DATA_MODE=dummy")}
+          </code>{" "}{tr("in")} <code>{tr("apps/web/.env.local")}</code> {tr("to see the full design against sample data.")}
         </p>
         <p className="text-meta" style={{ color: "var(--brand-hint)", opacity: 0.8 }}>
-          Tracked as {todo}
+          {tr("Tracked as {todo}", { todo })}
         </p>
       </div>
     </Card>
@@ -1303,11 +1314,12 @@ export function NotBuiltYet({ what, todo }: { what: string; todo: string }) {
 
 /** A section that has a working query but genuinely no rows. */
 export function EmptyState({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
+  const tr = useT();
   return (
     <Card>
       <div className="py-8 lg:py-12 px-4 flex flex-col items-center gap-3 text-center">
-        <p className="text-title font-bold" style={{ color: "var(--brand-text)" }}>{title}</p>
-        <p className="text-small max-w-[460px]" style={{ color: "var(--brand-hint)" }}>{body}</p>
+        <p className="text-title font-bold" style={{ color: "var(--brand-text)" }}>{tr(title)}</p>
+        <p className="text-small max-w-[460px]" style={{ color: "var(--brand-hint)" }}>{tr(body)}</p>
         {action}
       </div>
     </Card>

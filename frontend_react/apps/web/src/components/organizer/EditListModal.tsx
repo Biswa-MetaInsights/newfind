@@ -29,6 +29,7 @@
 //  `EXTRAS_HINT`. **Do not add a call site that skips that check.**
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { useT } from "@/lib/i18n";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Event } from "@eventmind/types";
@@ -65,6 +66,7 @@ export function EditListModal({
   open: boolean;
   onClose: () => void;
 }) {
+  const tr = useT();
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
 
@@ -84,7 +86,7 @@ export function EditListModal({
       queryClient.invalidateQueries({ queryKey: ["organizer-events"] });
       onClose();
     },
-    onError: () => setError("Could not save. Please try again."),
+    onError: () => setError(tr("Could not save. Please try again.")),
   });
 
   return (

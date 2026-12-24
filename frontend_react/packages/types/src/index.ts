@@ -97,6 +97,9 @@ export interface Event {
   timezone?: string;
   visibility?: "public" | "unlisted" | "private";
   price: number;
+  /** Published admission range for an imported listing; null means unknown.
+   *  Separate from the native ticket amount used at checkout. */
+  source_price?: { min: number; max: number; currency: string; from: boolean; type?: string } | null;
   /** ISO 4217 code the organiser priced in. Absent on rows written before the
    *  column existed — treat a missing value as DEFAULT_CURRENCY, never as USD. */
   currency?: CurrencyCode;

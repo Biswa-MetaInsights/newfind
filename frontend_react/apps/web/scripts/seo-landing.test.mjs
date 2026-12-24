@@ -21,6 +21,7 @@ const stubs = {
 const L = load('landing', stubs);
 const seo = load('seo', stubs);
 const media = load('event-media', stubs);
+const sourcePrice = load('source-price', stubs);
 const brussels = L.cityBySlug('brussels');
 const imported = {
   id: '1', title: 'Expo </script>', source: 'openagenda', price: 0, currency: 'EUR', category: 'Creative', event_type: 'In-Person', status: 'published',
@@ -46,9 +47,9 @@ test('weekend page keeps running events, after the one-off ones, and drops the r
 });
 
 test('an imported listing with an unknown price is never presented as free', () => {
-  assert.equal(L.isConfirmedFree(imported), false);
-  assert.equal(L.isConfirmedFree(native), true);
-  assert.equal(media.priceLabel(imported), 'Check OpenAgenda');
+  assert.equal(sourcePrice.isConfirmedFree(imported), false);
+  assert.equal(sourcePrice.isConfirmedFree(native), true);
+  assert.equal(media.priceLabel(imported), 'Price not listed');
   assert.equal(media.priceLabel(native), 'Free');
   assert.equal(seo.eventJsonLd(imported, 'u').offers, undefined);
   assert.equal(seo.eventJsonLd(native, 'u').offers.price, 0);

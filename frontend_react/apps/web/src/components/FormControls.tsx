@@ -14,6 +14,7 @@
 //  read from here.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { useT } from "@/lib/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarIcon, ClockIcon } from "./EventIcons";
 import { hoverCapable } from "@/lib/pointer";
@@ -261,13 +262,14 @@ export function FormField({
   narrowLabel?: boolean;
   children: React.ReactNode;
 }) {
+  const tr = useT();
   /* "(required)" / "(optional)" leads, then the hint — the one thing that
      decides whether the organiser must stop here comes before the aside about
      how to fill it in. `required` wins if a caller passes both, because a field
      cannot be neither and a stray `optional` must not soften a blocking one. */
   const notes = [
-    required ? "required" : optional ? "optional" : null,
-    hint ?? null,
+    required ? tr("required") : optional ? tr("optional") : null,
+    hint ? tr(hint) : null,
   ].filter(Boolean) as string[];
 
   /* An annotated field puts its annotation on its own line — see the placement
@@ -300,7 +302,7 @@ export function FormField({
       } ${sc ? sc.heading : ""}`}
     >
       <label className="text-meta font-semibold" style={{ color: "var(--brand-text)" }}>
-        {label}
+        {tr(label)}
       </label>
       {notes.length > 0 && (
         <span className={`flex flex-wrap gap-x-2 text-meta ${sc ? sc.note : ""}`} style={{ color: "var(--brand-terracotta)" }}>
@@ -312,7 +314,7 @@ export function FormField({
     </div>
   );
 
-  const message = error && <p className="text-meta" style={{ color: "#EF4444" }}>{error}</p>;
+  const message = error && <p className="text-meta" style={{ color: "#EF4444" }}>{tr(error)}</p>;
   const capped = width ? WIDTH[width] : "";
 
   /* `always`: a label-left grid at every width. It ignores `inline` — the lg
@@ -413,15 +415,16 @@ export function FormSection({
   optional?: boolean;
   children: React.ReactNode;
 }) {
+  const tr = useT();
   return (
     <div
       className="rounded-lg p-4 lg:p-6 space-y-5"
       style={{ backgroundColor: "var(--brand-bg)", border: "2px solid var(--brand-control-border)" }}
     >
       <h2 className="text-body font-bold" style={{ color: "var(--brand-text)" }}>
-        {title}
+        {tr(title)}
         {optional && (
-          <span className="ml-2 font-medium" style={{ color: "var(--brand-terracotta)" }}>(Optional)</span>
+          <span className="ml-2 font-medium" style={{ color: "var(--brand-terracotta)" }}>{tr("(Optional)")}</span>
         )}
       </h2>
       {children}
@@ -703,6 +706,7 @@ export function ClockFace({
   /** The minute has been chosen, or the organiser has clicked away. */
   onClose: () => void;
 }) {
+  const tr = useT();
   const [mode, setMode] = useState<"hour" | "minute">("hour");
   const dial = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
@@ -811,7 +815,7 @@ export function ClockFace({
       on ? "text-[var(--brand-green)]" : "text-[var(--brand-text)]"
     }`;
   const caption = (text: string) => (
-    <span className="text-meta font-medium" style={{ color: "var(--brand-hint)" }}>{text}</span>
+    <span className="text-meta font-medium" style={{ color: "var(--brand-hint)" }}>{tr(text)}</span>
   );
   const meridiem = (on: boolean) =>
     `px-2.5 py-1 rounded-lg text-meta font-bold border-2 transition-colors ${
@@ -823,7 +827,7 @@ export function ClockFace({
   return (
     <div
       role="dialog"
-      aria-label={units ? "Pick a duration" : "Pick a time"}
+      aria-label={units ? tr("Pick a duration") : tr("Pick a time")}
       className="absolute top-full left-0 mt-1.5 p-4 rounded-lg shadow-xl w-max z-40 select-none"
       style={{ backgroundColor: "var(--brand-surface)", border: "1px solid var(--brand-nav-border)" }}
     >
@@ -831,14 +835,14 @@ export function ClockFace({
       <div className="flex items-center justify-center gap-3 mb-4">
         <div className="flex items-start">
           <div className="flex flex-col items-center gap-1">
-            <button type="button" onClick={() => setMode("hour")} className={segment(mode === "hour")} aria-label="Set the hours">
+            <button type="button" onClick={() => setMode("hour")} className={segment(mode === "hour")} aria-label={tr("Set the hours")}>
               {hourKnown ? (units ? String(h) : pad2(twelveHour ? h % 12 || 12 : h)) : "--"}
             </button>
             {units && caption("hours")}
           </div>
           <span className="text-figure font-extrabold leading-none" style={{ color: "var(--brand-hint)" }}>:</span>
           <div className="flex flex-col items-center gap-1">
-            <button type="button" onClick={() => setMode("minute")} className={segment(mode === "minute")} aria-label="Set the minutes">
+            <button type="button" onClick={() => setMode("minute")} className={segment(mode === "minute")} aria-label={tr("Set the minutes")}>
               {minuteKnown ? pad2(m) : "--"}
             </button>
             {units && caption("minutes")}
@@ -846,8 +850,8 @@ export function ClockFace({
         </div>
         {twelveHour && (
           <div className="flex flex-col gap-1">
-            <button type="button" onClick={() => hourKnown && pm && commit(h - 12, m ?? 0)} className={meridiem(hourKnown && !pm)}>AM</button>
-            <button type="button" onClick={() => hourKnown && !pm && commit(h + 12, m ?? 0)} className={meridiem(pm)}>PM</button>
+            <button type="button" onClick={() => hourKnown && pm && commit(h - 12, m ?? 0)} className={meridiem(hourKnown && !pm)}>{tr("AM")}</button>
+            <button type="button" onClick={() => hourKnown && !pm && commit(h + 12, m ?? 0)} className={meridiem(pm)}>{tr("PM")}</button>
           </div>
         )}
       </div>
@@ -905,7 +909,7 @@ export function ClockFace({
               top: DIAL / 2 - mk.ring * Math.cos((mk.deg * Math.PI) / 180) - TIP / 2,
             }}
           >
-            {mk.label}
+            {tr(mk.label)}
           </span>
         ))}
       </div>

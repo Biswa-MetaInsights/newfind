@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ShareFallback } from "@/lib/share-event";
@@ -23,6 +24,7 @@ interface Props {
  * overlay inside the card and clip it away instead of covering the viewport.
  */
 export function ShareModal({ fallback, onClose }: Props) {
+  const tr = useT();
   const [copied, setCopied] = useState(false);
   const [mounted, setMounted] = useState(false);
 
@@ -65,12 +67,12 @@ export function ShareModal({ fallback, onClose }: Props) {
       >
         <div className="flex items-center justify-between px-4 lg:px-6 pt-5 pb-4">
           <h2 className="text-body font-bold text-[var(--brand-text)]">
-            Share this {fallback.kind}
+            {tr(`Share this ${fallback.kind}`)}
           </h2>
           <button
             onClick={onClose}
             className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-[color-mix(in_srgb,var(--brand-green)_8%,transparent)] transition-colors"
-            aria-label="Close"
+            aria-label={tr("Close")}
           >
             <svg className="w-5 h-5 text-[var(--brand-hint)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
@@ -86,7 +88,7 @@ export function ShareModal({ fallback, onClose }: Props) {
             style={{ aspectRatio: "9 / 16", border: "1px solid var(--brand-border)" }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={fallback.storyUrl} alt="Story preview" className="w-full h-full object-cover" />
+            <img src={fallback.storyUrl} alt={tr("Story preview")} className="w-full h-full object-cover" />
           </div>
         </div>
 
@@ -98,14 +100,14 @@ export function ShareModal({ fallback, onClose }: Props) {
             className="nf-btn w-full py-3 rounded-lg text-small font-bold text-center text-[var(--brand-on-green)] transition-colors"
             style={{ backgroundColor: GREEN }}
           >
-            Download image
+            {tr("Download image")}
           </a>
           <button
             onClick={copyLink}
             className="nf-btn-sm w-full py-3 rounded-lg text-small font-bold transition-colors"
             style={{ border: "2px solid var(--brand-control-border)", color: "var(--brand-text)" }}
           >
-            {copied ? "Link copied ✓" : "Copy link"}
+            {copied ? tr("Link copied ✓") : tr("Copy link")}
           </button>
         </div>
       </div>

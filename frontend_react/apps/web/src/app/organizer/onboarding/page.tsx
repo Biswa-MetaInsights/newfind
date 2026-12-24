@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { organizerApi, isAxiosError } from "@eventmind/api";
@@ -72,6 +73,7 @@ function subFromToken(token: string | null): string {
 }
 
 export default function OrganizerOnboardingPage() {
+  const tr = useT();
   const router = useRouter();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const hasHydrated = useAuthStore((s) => s._hasHydrated);
@@ -121,7 +123,7 @@ export default function OrganizerOnboardingPage() {
     if (companyWebsite && !companyWebsite.match(/^https?:\/\/.+/))
       errors.companyWebsite = "Website must start with http:// or https://";
     if (!country) errors.country = "Please select a country.";
-    if (registrationNumber.trim().length < 3) errors.registrationNumber = `${selectedCountry.regLabel} is required.`;
+    if (registrationNumber.trim().length < 3) errors.registrationNumber = tr("{label} is required.", { label: tr(selectedCountry.regLabel) });
     if (bankName.trim() && bankName.trim().length < 2) errors.bankName = "Bank name is required.";
     /* 6–34 is the world's range: 34 is the IBAN maximum, and no domestic account
        number anywhere is shorter than six. Anything outside it is a typo rather
@@ -155,7 +157,7 @@ export default function OrganizerOnboardingPage() {
       setTimeout(() => router.push("/organizer/create"), 1500);
     } catch (cause) {
       const detail = isAxiosError(cause) ? cause.response?.data?.detail : undefined;
-      setError(typeof detail === "string" ? detail : "Unable to save your organiser details. Please try again. Bank details are optional.");
+      setError(typeof detail === "string" ? detail : tr("Unable to save your organiser details. Please try again. Bank details are optional."));
     } finally {
       setIsSubmitting(false);
     }
@@ -175,7 +177,7 @@ export default function OrganizerOnboardingPage() {
       >
         {/* DEV ONLY — the forward half of the create ⇄ onboarding round trip.
             Renders nothing unless the dev bypass is on; see frontend_testing/. */}
-        <BypassStrip href="/organizer/create" label="Skip to Create Event →" />
+        <BypassStrip href="/organizer/create" label={tr("Skip to Create Event →")} />
 
         {/* Header — the create page's back arrow and title block. Plain history
             here in both modes: under the bypass the dev strip above is already
@@ -195,10 +197,9 @@ export default function OrganizerOnboardingPage() {
             </svg>
           </button> */}
           <div className="min-w-0">
-            <h1 className="text-heading font-bold" style={{ color: "var(--brand-text)" }}>Set up your organisation</h1>
+            <h1 className="text-heading font-bold" style={{ color: "var(--brand-text)" }}>{tr("Set up your organisation")}</h1>
             <p className="text-body" style={{ color: "var(--brand-hint)" }}>
-              Add your organisation details to publish events. Your organisation name appears publicly.
-              Contact details, company address and bank details stay private.
+              {tr("Add your organisation details to publish events. Your organisation name appears publicly. Contact details, company address and bank details stay private.")}
             </p>
           </div>
         </div>
@@ -206,22 +207,22 @@ export default function OrganizerOnboardingPage() {
         <form onSubmit={handleSubmit} className="space-y-6">
 
           {/* ── Contact Person ── */}
-          <Section title="Contact Person">
+          <Section title={tr("Contact Person")}>
             <div className={row()}>
               {/* `smd`, the step the create page's Organisation Name set for a
                   name people type in full — `sm` reads tight and `md` is a
                   title's width. */}
-              <FormField label="Full Name" required inline narrowLabel width="smd" error={fieldErrors.fullName}>
+              <FormField label={tr("Full Name")} required inline narrowLabel width="smd" error={fieldErrors.fullName}>
                 <input
                   type="text"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="e.g., Jane Smith"
+                  placeholder={tr("e.g., Jane Smith")}
                   className={inputCls(!!fieldErrors.fullName)}
                 />
               </FormField>
 
-              <FormField label="Email" required inline narrowLabel width="smd" error={fieldErrors.contactEmail}>
+              <FormField label={tr("Email")} required inline narrowLabel width="smd" error={fieldErrors.contactEmail}>
                 <input
                   type="email"
                   value={contactEmail}
@@ -234,7 +235,7 @@ export default function OrganizerOnboardingPage() {
           </Section>
 
           {/* ── Company Details ── */}
-          <Section title="Company Details">
+          <Section title={tr("Company Details")}>
             <div className={row()}>
               {/* ⚠️ COMPANY NAME AND ADDRESS OWN A WHOLE LINE — the same nested
                   `row()` the create page gives City and Venue Address, for the
@@ -244,22 +245,22 @@ export default function OrganizerOnboardingPage() {
                   and website and be left holding "42 Innovation Street,
                   Brussels 1000" through ~300px. */}
               <div className={`sm:col-span-2 lg:w-full ${row()}`}>
-                <FormField label="Name" required inline narrowLabel width="smd" error={fieldErrors.companyName}>
+                <FormField label={tr("Name")} required inline narrowLabel width="smd" error={fieldErrors.companyName}>
                   <input
                     type="text"
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
-                    placeholder="e.g., Acme Events Ltd."
+                    placeholder={tr("e.g., Acme Events Ltd.")}
                     className={inputCls(!!fieldErrors.companyName)}
                   />
                 </FormField>
 
-                <FormField label="Address" required inline stack error={fieldErrors.companyAddress}>
+                <FormField label={tr("Address")} required inline stack error={fieldErrors.companyAddress}>
                   <input
                     type="text"
                     value={companyAddress}
                     onChange={(e) => setCompanyAddress(e.target.value)}
-                    placeholder="e.g., 42 Innovation Street, Brussels 1000"
+                    placeholder={tr("e.g., 42 Innovation Street, Brussels 1000")}
                     className={inputCls(!!fieldErrors.companyAddress)}
                   />
                 </FormField>
@@ -268,7 +269,7 @@ export default function OrganizerOnboardingPage() {
               {/* `smd` rather than the URL step: a company email is typed in
                   full and "firstname.lastname@company.com" is ~210px in Roboto
                   15, which is the whole of `sm`'s interior. */}
-              <FormField label="Email" required inline narrowLabel width="smd" error={fieldErrors.companyEmail}>
+              <FormField label={tr("Email")} required inline narrowLabel width="smd" error={fieldErrors.companyEmail}>
                 <input
                   type="email"
                   value={companyEmail}
@@ -279,7 +280,7 @@ export default function OrganizerOnboardingPage() {
               </FormField>
 
               {/* `sm`, the create page's Event Website step. */}
-              <FormField label="Website" optional inline narrowLabel width="sm" error={fieldErrors.companyWebsite}>
+              <FormField label={tr("Website")} optional inline narrowLabel width="sm" error={fieldErrors.companyWebsite}>
                 <input
                   type="url"
                   value={companyWebsite}
@@ -293,14 +294,14 @@ export default function OrganizerOnboardingPage() {
                   the create page's rule for a menu: it opens on Belgium and
                   cannot be submitted blank, so the mark is enforced by the
                   control. `sm` clears "United Kingdom", the longest name here. */}
-              <FormField label="Country of Registration" required inline narrowLabel width="sm" error={fieldErrors.country}>
+              <FormField label={tr("Country of Registration")} required inline narrowLabel width="sm" error={fieldErrors.country}>
                 <select
                   value={country}
                   onChange={(e) => { setCountry(e.target.value); setRegistrationNumber(""); }}
                   className={inputCls(!!fieldErrors.country)}
                 >
                   {COUNTRIES.map((c) => (
-                    <option key={c.code} value={c.code}>{c.name}</option>
+                    <option key={c.code} value={c.code}>{tr(c.name)}</option>
                   ))}
                 </select>
               </FormField>
@@ -320,12 +321,12 @@ export default function OrganizerOnboardingPage() {
               </FormField>
 
               {/* Payout details are optional during organiser registration. */}
-              <FormField label="Bank Name" optional inline narrowLabel width="sm" error={fieldErrors.bankName}>
+              <FormField label={tr("Bank Name")} optional inline narrowLabel width="sm" error={fieldErrors.bankName}>
                 <input
                   type="text"
                   value={bankName}
                   onChange={(e) => setBankName(e.target.value)}
-                  placeholder="e.g., KBC Bank"
+                  placeholder={tr("e.g., KBC Bank")}
                   autoComplete="off"
                   spellCheck={false}
                   className={inputCls(!!fieldErrors.bankName)}
@@ -335,7 +336,7 @@ export default function OrganizerOnboardingPage() {
               {/* Not `inputMode="numeric"`: an IBAN opens with two letters, so a
                   numeric keypad would lock half the world out of its own
                   account number. */}
-              <FormField label="Account Number" optional inline stack width="sm" error={fieldErrors.bankAccountNumber}>
+              <FormField label={tr("Account Number")} optional inline stack width="sm" error={fieldErrors.bankAccountNumber}>
                 <input
                   type="text"
                   value={bankAccountNumber}
@@ -350,14 +351,13 @@ export default function OrganizerOnboardingPage() {
           </Section>
 
           <p className="text-meta leading-relaxed" style={{ color: "var(--brand-hint)" }}>
-            By submitting, you confirm that the information provided is accurate and belongs to a legally
-            registered entity. NewFind reserves the right to suspend accounts where false information is provided.
+            {tr("By submitting, you confirm that the information provided is accurate and belongs to a legally registered entity. NewFind reserves the right to suspend accounts where false information is provided.")}
           </p>
 
           {/* Whatever the submit had to say, last in the sequence — the same
               two messages, in the same two skins, as the create page. */}
           {error && (
-            <p className="text-meta px-4 py-3 rounded-lg bg-red-50 text-red-600 border border-red-200">{error}</p>
+            <p className="text-meta px-4 py-3 rounded-lg bg-red-50 text-red-600 border border-red-200">{tr(error)}</p>
           )}
 
           {success && (
@@ -365,7 +365,7 @@ export default function OrganizerOnboardingPage() {
               <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
               </svg>
-              Organisation details saved! Taking you to create your event…
+              {tr("Organisation details saved! Taking you to create your event…")}
             </div>
           )}
 
@@ -385,9 +385,9 @@ export default function OrganizerOnboardingPage() {
                   isSubmitting ? (
                     <span className="flex items-center justify-center gap-2">
                       <span className="w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin" />
-                      Saving…
+                      {tr("Saving…")}
                     </span>
-                  ) : "Save & Continue"
+                  ) : tr("Save & Continue")
                 }
               />
             </div>

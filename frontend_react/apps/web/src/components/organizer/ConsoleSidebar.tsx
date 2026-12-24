@@ -37,6 +37,7 @@
 
 "use client";
 
+import { useT } from "@/lib/i18n";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { IconProps } from "@/components/EventIcons";
@@ -146,6 +147,7 @@ function Badge({ children, active }: { children: number; active: boolean }) {
 }
 
 function RailItem({ section, active, badge }: { section: ConsoleSection; active: boolean; badge?: number }) {
+  const tr = useT();
   const { href, label, Icon } = section;
   return (
     <Link
@@ -160,7 +162,7 @@ function RailItem({ section, active, badge }: { section: ConsoleSection; active:
     >
       <span className="flex items-center gap-2.5 min-w-0">
         <Icon className="w-5 h-5 shrink-0" />
-        <span className="truncate">{label}</span>
+        <span className="truncate">{tr(label)}</span>
       </span>
       {typeof badge === "number" && badge > 0 && <Badge active={active}>{badge}</Badge>}
     </Link>
@@ -168,6 +170,7 @@ function RailItem({ section, active, badge }: { section: ConsoleSection; active:
 }
 
 function StripItem({ section, active, badge }: { section: ConsoleSection; active: boolean; badge?: number }) {
+  const tr = useT();
   const { href, label, Icon } = section;
   return (
     <Link
@@ -181,7 +184,7 @@ function StripItem({ section, active, badge }: { section: ConsoleSection; active
       }}
     >
       <Icon className="w-4 h-4 shrink-0" />
-      <span className="truncate">{label}</span>
+      <span className="truncate">{tr(label)}</span>
       {typeof badge === "number" && badge > 0 && <Badge active={active}>{badge}</Badge>}
     </Link>
   );

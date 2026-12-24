@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { eventsApi } from "@eventmind/api";
 import type { ChatMessage } from "@eventmind/api";
@@ -35,6 +36,7 @@ interface Props {
 const BAR_BOTTOM = { always: "bottom-[112px]", belowLg: "bottom-[112px] lg:bottom-6", none: "bottom-6" } as const;
 
 export function EventChatWidget({ event, bar = "always" }: Props) {
+  const tr = useT();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const tokens = useAuthStore((s) => s.tokens);
   const tickets = useTicketsStore((s) => s.tickets);
@@ -74,8 +76,8 @@ export function EventChatWidget({ event, bar = "always" }: Props) {
     if (open && messages.length === 0 && (access === "organizer" || access === "attendee")) {
       const greeting =
         access === "organizer"
-          ? `Hi! I'm your event assistant for "${event.title}". As the organiser, you can ask me anything about your event — schedule, venue, attendee FAQs, or how to present key details.`
-          : `Hi! I'm your event assistant for "${event.title}". Ask me anything — what to bring, where to go, what to expect, and more.`;
+          ? tr(`Hi! I'm your event assistant for "{title}". As the organiser, you can ask me anything about your event — schedule, venue, attendee FAQs, or how to present key details.`, { title: event.title })
+          : tr(`Hi! I'm your event assistant for "{title}". Ask me anything — what to bring, where to go, what to expect, and more.`, { title: event.title });
       // eslint-disable-next-line react-hooks/set-state-in-effect -- Initialise a fresh conversation only when the panel opens.
       setMessages([{ role: "assistant", content: greeting }]);
     }
@@ -100,12 +102,12 @@ export function EventChatWidget({ event, bar = "always" }: Props) {
       });
       setMessages([...updatedHistory, { role: "assistant", content: res.data.reply }]);
     } catch {
-      setError("Could not get a response. Please try again.");
+      setError(tr("Could not get a response. Please try again."));
       // Keep the user message visible but mark error
     } finally {
       setLoading(false);
     }
-  }, [input, loading, messages, event.id, userId]);
+  }, [input, loading, messages, event.id, userId, tr]);
 
   function handleKeyDown(e: React.KeyboardEvent) {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -114,7 +116,7 @@ export function EventChatWidget({ event, bar = "always" }: Props) {
     }
   }
 
-  const badgeLabel = access === "organizer" ? "Organiser" : "Attendee";
+  const badgeLabel = access === "organizer" ? tr("Organiser") : tr("Attendee");
   const canChat = access === "organizer" || access === "attendee";
 
   return (
@@ -149,7 +151,7 @@ export function EventChatWidget({ event, bar = "always" }: Props) {
                 </svg>
               </div>
               <div>
-                <p className="text-meta font-bold text-[var(--brand-on-green)] leading-none">Event Assistant</p>
+                <p className="text-meta font-bold text-[var(--brand-on-green)] leading-none">{tr("Event Assistant")}</p>
                 <p className="text-meta text-[var(--brand-on-green)]/70 truncate mt-0.5" style={{ maxWidth: 180 }}>
                   {event.title}
                 </p>
@@ -157,7 +159,7 @@ export function EventChatWidget({ event, bar = "always" }: Props) {
             </div>
             <button
               onClick={() => setOpen(false)}
-              aria-label="Close"
+              aria-label={tr("Close")}
               /* 28px under a mouse; 40px under a finger, with the growth given
                  back by the negative margin so the header row's height holds. */
               className="w-7 h-7 [@media(pointer:coarse)]:w-10 [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:-m-1.5 rounded-lg flex items-center justify-center bg-[var(--brand-on-green)]/15 hover:bg-[var(--brand-on-green)]/25 transition-colors"
@@ -180,9 +182,9 @@ export function EventChatWidget({ event, bar = "always" }: Props) {
                   </svg>
                 </div>
                 <div>
-                  <p className="font-bold text-meta" style={{ color: "var(--brand-text)" }}>Sign in to chat</p>
+                  <p className="font-bold text-meta" style={{ color: "var(--brand-text)" }}>{tr("Sign in to chat")}</p>
                   <p className="text-meta mt-1 leading-relaxed" style={{ color: "var(--brand-hint)" }}>
-                    The event assistant is available to registered attendees and the event organiser.
+                    {tr("The event assistant is available to registered attendees and the event organiser.")}
                   </p>
                 </div>
               </div>
@@ -197,9 +199,9 @@ export function EventChatWidget({ event, bar = "always" }: Props) {
                   </svg>
                 </div>
                 <div>
-                  <p className="font-bold text-meta" style={{ color: "var(--brand-text)" }}>Attendees only</p>
+                  <p className="font-bold text-meta" style={{ color: "var(--brand-text)" }}>{tr("Attendees only")}</p>
                   <p className="text-meta mt-1 leading-relaxed" style={{ color: "var(--brand-hint)" }}>
-                    Register for this event to unlock the AI event assistant.
+                    {tr("Register for this event to unlock the AI event assistant.")}
                   </p>
                 </div>
               </div>
@@ -211,7 +213,7 @@ export function EventChatWidget({ event, bar = "always" }: Props) {
                 {/* Access badge */}
                 <div className="flex justify-center pt-3 pb-1 shrink-0">
                   <span className="text-meta font-bold px-2.5 py-1 rounded-lg" style={{ backgroundColor: `color-mix(in srgb, var(--brand-green) 8%, transparent)`, color: GREEN }}>
-                    {badgeLabel} · Event Assistant
+                    {tr("{badgeLabel} · Event Assistant", { badgeLabel })}
                   </span>
                 </div>
 
@@ -225,7 +227,7 @@ export function EventChatWidget({ event, bar = "always" }: Props) {
 
                   {error && (
                     <p className="text-meta text-center px-2 py-1 rounded-lg text-red-500 bg-red-50">
-                      {error}
+                      {tr(error)}
                     </p>
                   )}
 
@@ -241,7 +243,7 @@ export function EventChatWidget({ event, bar = "always" }: Props) {
                       value={input}
                       onChange={(e) => setInput(e.target.value)}
                       onKeyDown={handleKeyDown}
-                      placeholder="Ask about this event…"
+                      placeholder={tr("Ask about this event…")}
                       className="flex-1 text-meta bg-transparent outline-none"
                       style={{ color: "var(--brand-text)" }}
                       disabled={loading}
@@ -249,7 +251,7 @@ export function EventChatWidget({ event, bar = "always" }: Props) {
                     <button
                       onClick={send}
                       disabled={!input.trim() || loading}
-                      aria-label="Send"
+                      aria-label={tr("Send")}
                       /* Same coarse-pointer bump as the close button above. */
                       className="w-7 h-7 [@media(pointer:coarse)]:w-10 [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:-m-1.5 shrink-0 rounded-lg flex items-center justify-center transition-colors disabled:opacity-40"
                       style={{ backgroundColor: GREEN }}
@@ -260,7 +262,7 @@ export function EventChatWidget({ event, bar = "always" }: Props) {
                     </button>
                   </div>
                   <p className="text-meta text-center mt-1.5" style={{ color: "var(--brand-hint)" }}>
-                    AI-powered · Responses may not reflect live updates
+                    {tr("AI-powered · Responses may not reflect live updates")}
                   </p>
                 </div>
               </>
@@ -276,7 +278,7 @@ export function EventChatWidget({ event, bar = "always" }: Props) {
         // 48px from lg, 36px on tablets, 30px on phones; nf-hit keeps a 44px touch area.
         className={`nf-hit nf-round w-12 h-12 rounded-full ${open ? "max-sm:hidden" : ""} flex items-center justify-center shadow-lg transition-transform hover:scale-105 active:scale-95 relative`}
         style={{ backgroundColor: TERRACOTTA, color: ON_TERRACOTTA }}
-        title="Event Assistant"
+        title={tr("Event Assistant")}
       >
         {open ? (
           <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

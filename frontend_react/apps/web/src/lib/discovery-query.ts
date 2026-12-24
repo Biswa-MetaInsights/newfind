@@ -6,8 +6,17 @@ import type { EventSearchParams } from "@eventmind/api";
 import { EVENT_FORMATS } from "@eventmind/types";
 import type { City } from "@eventmind/store";
 
-/** International discovery includes events across borders within 200 km. */
-export const DISCOVERY_RADIUS_KM = 200;
+/** How far home and Explore look around the selected city by default. */
+export const DISCOVERY_RADIUS_KM = 100;
+
+/** The widest search the API allows, offered when a city has nothing nearby. */
+export const MAX_RADIUS_KM = 250;
+
+/** The one-tap "search wider" step, or null when the search is already at its widest. */
+export function widerRadius(radius: number, hasResults: boolean): number | null {
+  if (radius >= MAX_RADIUS_KM) return null;
+  return hasResults && radius < 100 ? 100 : MAX_RADIUS_KM;
+}
 
 type Place = Pick<City, "name" | "lat" | "lng">;
 
@@ -16,8 +25,10 @@ export const homeCityKey = (city: Place) => ["events", city.name, city.lat, city
 // + Hybrid). The geo radius alone is not enough: online events sit at lat/lng
 // 0,0 in real mode, but dummy mode ignores geo entirely, so without this the
 // online events would leak into the city row there.
+// Nearest first: 100 km reaches into neighbouring cities, and the row shows only
+// the first few, so without the sort it can open on a town in another country.
 export const homeCityParams = (city: Place): EventSearchParams => ({
-  event_type: EVENT_FORMATS.inPerson, lat: city.lat, lng: city.lng, radius: DISCOVERY_RADIUS_KM,
+  event_type: EVENT_FORMATS.inPerson, lat: city.lat, lng: city.lng, radius: DISCOVERY_RADIUS_KM, sort: "distance",
 });
 
 export const HOME_ONLINE_KEY = ["events", "online"] as const;

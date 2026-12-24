@@ -17,6 +17,7 @@
 //  hold the URL. **Do not turn it into a hard block without asking.**
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { useT } from "@/lib/i18n";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "@eventmind/api";
@@ -34,6 +35,7 @@ export function PublishEventModal({
   open: boolean;
   onClose: () => void;
 }) {
+  const tr = useT();
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const noCapacity = (event.capacity ?? 0) <= 0;
@@ -50,14 +52,14 @@ export function PublishEventModal({
     // The API's message says so and what to do instead, so show it as-is.
     onError: (cause) => {
       const detail = isAxiosError(cause) && cause.response?.status === 403 ? cause.response.data?.detail : undefined;
-      setError(typeof detail === "string" ? detail : "Could not publish the event. Please try again.");
+      setError(typeof detail === "string" ? detail : tr("Could not publish the event. Please try again."));
     },
   });
 
   return (
     <ModalShell
       open={open}
-      title="Publish this event?"
+      title={tr("Publish this event?")}
       onClose={onClose}
       footer={
         <div className="flex gap-3">
@@ -67,7 +69,7 @@ export function PublishEventModal({
             className="nf-btn-sm flex-1 py-3 rounded-lg text-small font-bold transition-colors"
             style={{ border: "2px solid var(--brand-control-border)", color: "var(--brand-text)" }}
           >
-            Not yet
+            {tr("Not yet")}
           </button>
           <button
             type="button"
@@ -76,22 +78,21 @@ export function PublishEventModal({
             className="nf-btn flex-[2] py-3 rounded-lg text-small font-bold text-[var(--brand-on-green)] transition-colors disabled:opacity-60"
             style={{ backgroundColor: "var(--brand-green)" }}
           >
-            {publish.isPending ? "Publishing…" : "Yes, publish it"}
+            {publish.isPending ? tr("Publishing…") : tr("Yes, publish it")}
           </button>
         </div>
       }
     >
       <div className="space-y-4">
         <p className="text-small leading-relaxed text-[var(--brand-text)]">
-          <b>{event.title}</b> appears in search and on the home page, and anyone can book it at{" "}
-          <b>{formatPrice(event.price, event.currency)}</b>.
+          <b>{event.title}</b> {tr("appears in search and on the home page, and anyone can book it at")}{" "}
+          <b>{tr(formatPrice(event.price, event.currency))}</b>.
         </p>
 
         {noCapacity && (
           <div className="rounded-lg px-4 py-3" style={{ border: "1px solid var(--brand-border)" }}>
             <p className="text-meta leading-relaxed text-[var(--brand-text)]">
-              <b>The allowed number of participants is 0.</b> The page will show <i>Sold Out</i> and
-              nobody can book. Set a capacity in <i>Edit details</i> first.
+              <b>{tr("The allowed number of participants is 0.")}</b> {tr("The page will show")} <i>{tr("Sold Out")}</i> {tr("and nobody can book. Set a capacity in")} <i>{tr("Edit details")}</i> {tr("first.")}
             </p>
           </div>
         )}
@@ -101,15 +102,15 @@ export function PublishEventModal({
           className="rounded-lg px-4 py-3 space-y-2"
           style={{ border: "1px solid var(--brand-border)" }}
         >
-          <p className="text-meta font-bold text-[var(--brand-text)]">What this does not do</p>
+          <p className="text-meta font-bold text-[var(--brand-text)]">{tr("What this does not do")}</p>
           <ul className="text-meta leading-relaxed list-disc pl-5 text-[var(--brand-text)]">
-            <li>Nobody is notified — there is no announcement on publish.</li>
-            <li>You can still edit or cancel afterwards.</li>
+            <li>{tr("Nobody is notified — there is no announcement on publish.")}</li>
+            <li>{tr("You can still edit or cancel afterwards.")}</li>
           </ul>
         </div>
 
         {error && (
-          <p className="text-meta px-4 py-3 rounded-lg bg-red-50 text-red-600 border border-red-200">{error}</p>
+          <p className="text-meta px-4 py-3 rounded-lg bg-red-50 text-red-600 border border-red-200">{tr(error)}</p>
         )}
       </div>
     </ModalShell>

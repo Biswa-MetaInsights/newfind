@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n"
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  THE "Target Audience" chip. Two call sites — `/organizer/create` and the
@@ -29,6 +30,7 @@ export function AudienceChip({
   selected: boolean;
   onToggle: () => void;
 }) {
+  const tr = useT();
   return (
     <span className="group relative inline-flex">
       <button
@@ -41,7 +43,7 @@ export function AudienceChip({
             : "bg-[var(--brand-surface)] border-[var(--brand-control-border)] text-[var(--brand-text)]"
         }`}
       >
-        {label}
+        {tr(label)}
       </button>
 
       {/* ⚠️ `hidden` → `group-hover:block`, NOT an opacity fade. A chip row wraps
@@ -59,7 +61,7 @@ export function AudienceChip({
           never pins this open; the second guard is the house belt-and-braces
           every hover tooltip in the app carries. */}
       <span className="hidden group-hover:block [@media(hover:none)]:hidden absolute bottom-full left-1/2 -translate-x-1/2 mb-2 whitespace-nowrap text-meta font-medium px-3 py-1.5 rounded-lg shadow-lg z-50 pointer-events-none bg-[var(--brand-surface)] text-[var(--brand-green)] border border-[var(--brand-border)]">
-        {selected ? "Click to deselect" : "Click to select"}
+        {selected ? tr("Click to deselect") : tr("Click to select")}
       </span>
     </span>
   );

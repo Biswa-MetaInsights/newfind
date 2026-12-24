@@ -17,6 +17,7 @@
 
 "use client";
 
+import { useT } from "@/lib/i18n";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Navbar } from "@/components/navbar/Navbar";
@@ -51,6 +52,7 @@ const SECTIONS: Record<string, { title: string; sub: string | null }> = {
 };
 
 export default function ConsoleLayout({ children }: { children: React.ReactNode }) {
+  const tr = useT();
   const pathname = usePathname();
   const { organiserId, name, ready, isOrganiser, organiserKnown } = useOrganiser();
   const { data: events = [] } = useOrganiserEvents(organiserId);
@@ -60,7 +62,7 @@ export default function ConsoleLayout({ children }: { children: React.ReactNode 
 
   const section = SECTIONS[pathname] ?? SECTIONS[HOME];
   const title =
-    section.title || `${today?.greeting ?? "Welcome"}, ${name.split(" ")[0]}`;
+    section.title || `${tr(today?.greeting ?? "Welcome")}, ${name.split(" ")[0]}`;
 
   // Nothing until zustand has rehydrated AND we know whether this person is an
   // organiser — see useOrganiser. Rendering the shell first would flash a
@@ -85,11 +87,11 @@ export default function ConsoleLayout({ children }: { children: React.ReactNode 
         <main className={`${GUTTERS} py-8 lg:py-12`}>
           <div className="mx-auto" style={{ maxWidth: 720 }}>
             <EmptyState
-              title="The organiser console is for organisers"
-              body="This is where you'd manage the events you run — tickets sold, questions from attendees, who walked in, and what you earned. Set yourself up as an organiser and it opens, showing only your own events."
+              title={tr("The organiser console is for organisers")}
+              body={tr("This is where you'd manage the events you run — tickets sold, questions from attendees, who walked in, and what you earned. Set yourself up as an organiser and it opens, showing only your own events.")}
               action={
                 <Link href="/organizer/onboarding">
-                  <ConsoleButton tone="green">Become an organiser</ConsoleButton>
+                  <ConsoleButton tone="green">{tr("Become an organiser")}</ConsoleButton>
                 </Link>
               }
             />
@@ -135,14 +137,14 @@ export default function ConsoleLayout({ children }: { children: React.ReactNode 
                   className="text-page font-extrabold tracking-[-0.5px]"
                   style={{ color: "var(--brand-text)" }}
                 >
-                  {title}
+                  {tr(title)}
                 </h1>
                 {section.sub && (
                   <p
                     className="text-small mt-1.5 max-w-[680px]"
                     style={{ color: "var(--brand-hint)", textWrap: "pretty" }}
                   >
-                    {section.sub}
+                    {tr(section.sub)}
                   </p>
                 )}
               </div>
@@ -166,10 +168,10 @@ export default function ConsoleLayout({ children }: { children: React.ReactNode 
                     color: "var(--brand-muted)",
                     opacity: 0.85,
                   }}
-                  title="Console search arrives with the organiser backend"
+                  title={tr("Console search arrives with the organiser backend")}
                 >
                   <SearchIcon className="w-[18px] h-[18px] shrink-0" />
-                  <span className="text-small">Search events, attendees…</span>
+                  <span className="text-small">{tr("Search events, attendees…")}</span>
                 </div>
 
                 {/* ⚠️ No "N need you" pill here — removed 2026-09-02 (Gautham).
@@ -186,7 +188,7 @@ export default function ConsoleLayout({ children }: { children: React.ReactNode 
 
             {isDummyMode && (
               <p className="text-meta" style={{ color: "var(--brand-hint)", opacity: 0.75 }}>
-                Sample data — <code>NEXT_PUBLIC_DATA_MODE=dummy</code>. Figures here are made up.
+                {tr("Sample data —")} <code>{tr("NEXT_PUBLIC_DATA_MODE=dummy")}</code>{tr(". Figures here are made up.")}
               </p>
             )}
           </div>

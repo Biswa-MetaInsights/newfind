@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, type Translate } from "@/lib/i18n";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useRegistrationState } from "@/lib/use-registration-state";
@@ -64,7 +65,8 @@ import {
 import { ReviewsSection } from "@/components/Reviews";
 import { SimilarEvents } from "@/components/SimilarEvents";
 import { toCarouselEvent } from "@/lib/card-adapters";
-import { eventImageUrl, locationLabel, HERO_SCRIM } from "@/lib/event-media";
+import { eventImageUrl, locationLabel, priceLabel, HERO_SCRIM } from "@/lib/event-media";
+import { priceText } from "@/components/EventsCarousel";
 import { heroTitleSize } from "@/lib/hero-title";
 import { GUTTERS } from "@/lib/layout";
 import { isExternalEvent, externalTicketUrl, externalProviderName } from "@/lib/external-events";
@@ -73,14 +75,14 @@ import { zoneAbbreviation } from "@/lib/event-time";
 
 const GREEN = "var(--brand-green)";
 
-function fmt(iso: string, opts: Intl.DateTimeFormatOptions) {
-  return new Date(iso).toLocaleDateString("en-US", opts);
+function fmt(tr: Translate, iso: string, opts: Intl.DateTimeFormatOptions) {
+  return new Date(iso).toLocaleDateString(tr.locale("en-US"), opts);
 }
 
 /** Clock time and zone label as two strings — the zone renders small and muted beside the time. */
-function fmtTime(iso: string, timeZone: string) {
+function fmtTime(tr: Translate, iso: string, timeZone: string) {
   const date = new Date(iso);
-  const parts = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone }).formatToParts(date);
+  const parts = new Intl.DateTimeFormat(tr.locale("en-US"), { hour: "numeric", minute: "2-digit", timeZone }).formatToParts(date);
   return {
     // Node and browsers disagree on the space before AM/PM (narrow vs ordinary),
     // which would be a hydration mismatch on every event page.
@@ -91,6 +93,7 @@ function fmtTime(iso: string, timeZone: string) {
 
 /** `context` is the server-rendered block under the description (EventContext). */
 export function EventDetailPage({ id, context }: { id: string; context?: ReactNode }) {
+  const tr = useT();
   const router = useRouter();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
@@ -110,7 +113,7 @@ export function EventDetailPage({ id, context }: { id: string; context?: ReactNo
     retry: false,
     staleTime: 5 * 60 * 1000,
   });
-  const organizerName = event && isExternalEvent(event) ? event.organization_name?.trim() || `${externalProviderName(event)} listing` : organizer?.name || event?.organization_name?.trim() || "Organizer details unavailable";
+  const organizerName = event && isExternalEvent(event) ? event.organization_name?.trim() || tr("{providerName} listing", { providerName: externalProviderName(event) }) : organizer?.name || event?.organization_name?.trim() || tr("Organizer details unavailable");
   const organizerVerified = organizer?.verification_status === "verified";
 
   const { data: reviews = [] } = useQuery<Review[]>({
@@ -167,7 +170,7 @@ export function EventDetailPage({ id, context }: { id: string; context?: ReactNo
       <div className="min-h-screen flex flex-col" style={{ backgroundColor: "var(--brand-bg)" }}>
         <Navbar />
         <div className="flex-1 flex items-center justify-center">
-          <p className="text-body font-medium text-[var(--brand-hint)]">Event not found.</p>
+          <p className="text-body font-medium text-[var(--brand-hint)]">{tr("Event not found.")}</p>
         </div>
       </div>
     );
@@ -220,7 +223,7 @@ export function EventDetailPage({ id, context }: { id: string; context?: ReactNo
   const providerName = externalProviderName(event);
   const providerUrl = externalTicketUrl(event);
   const bookable = registration.available && (!external || !!providerUrl);
-  const bookingLabel = registration.available && external ? `View on ${providerName}` : registration.label;
+  const bookingLabel = registration.available && external ? tr("View on {providerName}", { providerName }) : tr(registration.label);
   const DIMMED = cancelled ? "grayscale opacity-60" : "";
   // The shared card controls speak CarouselEvent, so a wishlist save from here is
   // byte-identical to one from a card and renders the same in /dashboard.
@@ -423,17 +426,17 @@ export function EventDetailPage({ id, context }: { id: string; context?: ReactNo
                 own margin and would drift from the three authored sections'
                 heading spacing underneath. */}
             <h2 className="text-subhead font-bold text-[var(--brand-text)] mb-4 flex items-center gap-1">
-              About this event
+              {tr("About this event")}
               {organiserView && (
                 <EditPencil
-                  tooltip="Click here to edit the event details"
-                  label="Edit the event details"
+                  tooltip={tr("Click here to edit the event details")}
+                  label={tr("Edit the event details")}
                   onClick={() => setEditing("description")}
                 />
               )}
             </h2>
             <p className="text-body leading-relaxed whitespace-pre-line text-[var(--brand-hint)]">
-              {event.description ?? "No description provided."}
+              {event.description ?? tr("No description provided.")}
             </p>
             {!organiserView && context}
 
@@ -518,13 +521,14 @@ export function EventDetailPage({ id, context }: { id: string; context?: ReactNo
                 unlimited={event.capacity === 0}
                 cancelled={cancelled}
                 registrationClosed={registrationClosed}
-                dateLabel={fmt(event.start_date, { weekday: "long", month: "short", day: "numeric", year: "numeric", timeZone: event.timezone || "UTC" })}
-                timeLabel={fmtTime(event.start_date,event.timezone || "UTC").time}
-                timeZoneLabel={fmtTime(event.start_date,event.timezone || "UTC").zone}
+                dateLabel={fmt(tr, event.start_date, { weekday: "long", month: "short", day: "numeric", year: "numeric", timeZone: event.timezone || "UTC" })}
+                timeLabel={fmtTime(tr, event.start_date,event.timezone || "UTC").time}
+                timeZoneLabel={fmtTime(tr, event.start_date,event.timezone || "UTC").zone}
                 location={location}
                 organizer={organizerName}
                 verified={organizerVerified}
                 price={event.price}
+                sourcePrice={external ? priceLabel(event) : undefined}
                 currency={event.currency}
                 offerName={event.offer_name}
                 isFree={isFree}
@@ -576,13 +580,13 @@ export function EventDetailPage({ id, context }: { id: string; context?: ReactNo
         lifecycle === "draft" ? (
           <DetailStickyShell gutters={GUTTERS}>
             <span />
-            <DetailStickyCTA label="Publish event" onClick={() => setPublishing(true)} />
+            <DetailStickyCTA label={tr("Publish event")} onClick={() => setPublishing(true)} />
           </DetailStickyShell>
         ) : null
       ) : (
         <DetailStickyBar
-          caption={external ? "Event details" : "Starting from"}
-          amount={external ? `Check ${providerName}` : formatPrice(event.price, event.currency)}
+          caption={external ? tr("Price on {providerName}", { providerName }) : tr("Starting from")}
+          amount={external ? priceText(tr, priceLabel(event)) : tr(formatPrice(event.price, event.currency))}
           // Same priority as the booking card's CTA below, and for the same
           // reason: cancelled outranks closed outranks full.
           cta={bookingLabel}
@@ -633,6 +637,7 @@ export function EventDetailPage({ id, context }: { id: string; context?: ReactNo
  * next step today; do not upgrade it to a promise.
  */
 function CancelledBanner() {
+  const tr = useT();
   return (
     <div
       className="w-full"
@@ -643,10 +648,10 @@ function CancelledBanner() {
     >
       <div className={`py-3 ${GUTTERS}`}>
         <p className="text-small font-bold text-[var(--brand-text)]">
-          This event has been cancelled.
+          {tr("This event has been cancelled.")}
         </p>
         <p className="text-small text-[var(--brand-hint)]">
-          It can no longer be booked. If you were holding a ticket, contact the organiser.
+          {tr("It can no longer be booked. If you were holding a ticket, contact the organiser.")}
         </p>
       </div>
     </div>
@@ -668,6 +673,7 @@ function BookingCard({
   organizer,
   verified = false,
   price,
+  sourcePrice,
   currency,
   offerName,
   isFree,
@@ -694,6 +700,8 @@ function BookingCard({
   unlimited?: boolean;
   verified?: boolean;
   price: number;
+  /** An imported listing's price as its source words it, a range included. */
+  sourcePrice?: string;
   currency?: string;
   /** The organiser's own name for this price — "Early bird". Optional, and
    *  absent on every event the real backend serves (`lib/event-extras.ts`). */
@@ -710,6 +718,7 @@ function BookingCard({
   registrationClosed?: boolean;
   onBook: () => void;
 }) {
+  const tr = useT();
   const soldOut = !external && !unlimited && left <= 0;
   return (
     <DetailCardShell>
@@ -741,24 +750,24 @@ function BookingCard({
             the shell is overflow-hidden, so without it the second chip was
             silently clipped. */}
         {!external && <div className="flex flex-wrap items-center justify-between gap-3 mt-7">
-          <DetailPeopleChip count={going} label="going" />
+          <DetailPeopleChip count={going} label={tr("going")} />
           {/* ⚠️ Hidden once registration is closed. The card is NOT dimmed in
               that state (unlike a cancelled one), so "12 spots left" would sit
               directly above a disabled "Registration closed" button and read as
               a bug — scarcity copy only makes sense while the seats are
               claimable. */}
-          {!soldOut && !registrationClosed && !bookingDisabled && <DetailAccentChip text={unlimited ? "Open registration" : `${left} spots left`} />}
+          {!soldOut && !registrationClosed && !bookingDisabled && <DetailAccentChip text={unlimited ? tr("Open registration") : tr("{left} spots left", { left })} />}
         </div>}
 
-        {external && <p className="mt-6 text-small">Check {providerName} for admission details and availability. NewFind does not issue tickets for this listing.</p>}
+        {external && <p className="mt-6 text-small">{tr("Check {providerName} for admission details and availability. NewFind does not issue tickets for this listing.", { providerName })}</p>}
         <DetailDivider />
 
         <DetailPriceRow
           // The offer takes over the caption when there is one: "Early bird"
           // above the figure says more than "Starting from" and is what the
           // organiser typed it for. A free event never has one.
-          label={external ? "Event details" : offerName?.trim() || "Starting from"}
-          amount={external ? `Check ${providerName}` : formatPrice(price, currency)}
+          label={external ? tr("Price on {providerName}", { providerName }) : offerName?.trim() || tr("Starting from")}
+          amount={sourcePrice ? priceText(tr, sourcePrice) : tr(formatPrice(price, currency))}
           suffix={external || isFree ? undefined : "/ ticket"}
         />
 

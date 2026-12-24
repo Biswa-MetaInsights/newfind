@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, type Translate } from "@/lib/i18n";
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -21,6 +22,9 @@ import { inputCls } from "@/components/FormControls";
 // PARKED 2026-08-14 (MVP) — `toCommunityItem` dropped from this import.
 import { toCarouselEvent } from "@/lib/card-adapters";
 import { isoDate, addDays } from "@/lib/date-range";
+import { isExternalEvent } from "@/lib/external-events";
+import { sourcePrice } from "@/lib/source-price";
+import { DISCOVERY_RADIUS_KM, MAX_RADIUS_KM, widerRadius } from "@/lib/discovery-query";
 import { PAGE_MAX_WIDTH } from "@/lib/layout";
 
 const GREEN = "var(--brand-green)";
@@ -38,9 +42,8 @@ const CATEGORIES = [
 // ever narrow the list to hybrid-only — which is not a thing anyone browses for.
 const EVENT_TYPES = ["All", "In-Person", "Online"];
 
-// International discovery includes events across borders within 200 km.
-const RADIUS_OPTIONS = [5, 10, 25, 50, 100, 200];
-const DEFAULT_RADIUS = 200;
+const RADIUS_OPTIONS = [5, 10, 25, 50, 100, 200, 250];
+const DEFAULT_RADIUS = DISCOVERY_RADIUS_KM;
 
 // ─── Price range ─────────────────────────────────────────────────────────────
 // ⚠️ The amounts here are compared as BARE NUMBERS against `Event.price`,
@@ -88,16 +91,16 @@ function parsePrice(raw: string | null): number | null {
  *  ⚠️ It must handle the both-null case, even though the chip only renders when
  *  a range is set: it is computed on every render, and the first version reached
  *  for `money(max!)` with nothing set and took the page down with it. */
-function priceRangeLabel(min: number | null, max: number | null, currency: string = PRICE_CURRENCY): string {
-  if (min === 0 && max === 0) return "Free";
+function priceRangeLabel(tr: Translate, min: number | null, max: number | null, currency: string = PRICE_CURRENCY): string {
+  if (min === 0 && max === 0) return tr("Free");
   // A floor of zero constrains nothing, so it is not worth saying — "₹0 →
   // ₹4,000" is "Up to ₹4,000" with extra words. It arises for real: pick Free,
   // then drag the upper handle out.
   if (min === 0) min = null;
   if (min !== null && max !== null) return `${money(min, currency)} → ${money(max, currency)}`;
   if (min !== null) return `${money(min, currency)}+`;
-  if (max !== null) return `Up to ${money(max, currency)}`;
-  return "Any price"; // unreachable via the chip, which renders only for a set range
+  if (max !== null) return tr("Up to {price}", { price: money(max, currency) });
+  return tr("Any price"); // unreachable via the chip, which renders only for a set range
 }
 
 // Same rule as matchingPreset() for dates: a chip lights up only while the range
@@ -208,7 +211,9 @@ const itemDate = (i: Item) => {
   const d = i.kind === "event" ? i.ev.start_date : i.co.next_event_date;
   return d ? new Date(d).getTime() : Number.POSITIVE_INFINITY; // undated items sort last
 };
-const itemPrice = (i: Item) => Number(i.kind === "event" ? i.ev.price : i.co.price) || 0;
+const itemPrice = (i: Item) => i.kind === "event" && isExternalEvent(i.ev)
+  ? sourcePrice(i.ev)?.min ?? Number.POSITIVE_INFINITY
+  : Number(i.kind === "event" ? i.ev.price : i.co.price) || 0;
 const itemPopularity = (i: Item) =>
   i.kind === "event" ? i.ev.tickets_sold ?? 0 : i.co.member_count ?? 0;
 
@@ -258,6 +263,7 @@ function interleave(a: Item[], b: Item[]): Item[] {
 
 /** Mounted inside a Suspense boundary by page.tsx, because it reads the URL. */
 export function ExploreContent() {
+  const tr = useT();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -304,7 +310,7 @@ export function ExploreContent() {
   // PARKED 2026-11-17 — the Explore map's toggle; see the import note at the top.
   // const [mapOpen, setMapOpen] = useState(false);
   const [sellingFast, setSellingFast] = useState(searchParams.get("selling_fast") === "true");
-  const [radius, setRadius] = useState(Math.min(200,Math.max(1,Number(searchParams.get("radius")) || DEFAULT_RADIUS)));
+  const [radius, setRadius] = useState(Math.min(MAX_RADIUS_KM,Math.max(1,Number(searchParams.get("radius")) || DEFAULT_RADIUS)));
   // Browse all uses the API's upcoming-events default with no date cutoff.
   // Only an explicit URL range or a chosen date chip narrows the dates.
   const [dateFrom, setDateFrom] = useState(() => searchParams.get("date_from") ?? "");
@@ -441,9 +447,12 @@ export function ExploreContent() {
     // deliberately untouched, exactly like the price/date/format filters: they
     // have no capacity, and dropping them all from "View Both" the moment this
     // chip is pressed would look like the filter had broken the other half.
+    // Admission price filtering happens in the API before pagination, so a paid
+    // or free result on a later page is not hidden behind an empty first page.
+    const priced = events ?? [];
     const sourceEvents = sellingFast
-      ? (events ?? []).filter((ev) => itemSellingFast({ kind: "event", id: String(ev.id), ev }))
-      : (events ?? []);
+      ? priced.filter((ev) => itemSellingFast({ kind: "event", id: String(ev.id), ev }))
+      : priced;
     const eventItems: Item[] = sourceEvents.map((ev) => ({ kind: "event", id: String(ev.id), ev }));
     // PARKED 2026-08-14 (MVP) — no community is ever constructed, so the "both"
     // and "communities" branches below resolve to an empty list. The Item union
@@ -487,6 +496,7 @@ export function ExploreContent() {
   // lat/lng 0,0 and are queried by FORMAT, not by a geographic search — so the
   // control hides rather than sitting there doing nothing.
   const showRadius = showEventFilters && !online;
+  const wider = showRadius && !isLoading && !eventsError ? widerRadius(radius, items.length > 0) : null;
 
   // 3-up, not the 4-up used elsewhere in the app: the always-present sidebar
   // takes 300px + a 24px gap out of the row, which is almost exactly one card's
@@ -548,21 +558,21 @@ export function ExploreContent() {
   }
 
   const dateChipLabel = datePreset
-    ? DATE_PRESETS.find((p) => p.value === datePreset)!.label
+    ? tr(DATE_PRESETS.find((p) => p.value === datePreset)!.label)
     : dateFrom && dateTo
       ? `${shortDate(dateFrom)} → ${shortDate(dateTo)}`
       : dateFrom
-        ? `From ${shortDate(dateFrom)}`
-        : `Until ${shortDate(dateTo)}`;
+        ? tr("From {dateFrom}", { dateFrom: shortDate(dateFrom) })
+        : tr("Until {dateTo}", { dateTo: shortDate(dateTo) });
 
   // A price range is ONE filter, not two, for the same reason a date range is.
-  const priceChipLabel = priceRangeLabel(priceMin, priceMax, priceCurrency);
+  const priceChipLabel = priceRangeLabel(tr, priceMin, priceMax, priceCurrency);
 
-  const noun = view === "events" ? "event" : view === "communities" ? "community" : "result";
-  const countLabel = (n: number) =>
-    n === 1
-      ? `1 ${noun === "community" ? "community" : noun}`
-      : `${n} ${noun === "community" ? "communities" : noun + "s"}`;
+  // PARKED with Communities: "communities" and "both" also counted here.
+  const foundLabel = (n: number) =>
+    showRadius
+      ? tr(n === 1 ? "{n} event found within {radius} km of {city}" : "{n} events found within {radius} km of {city}", { n, radius, city: tr(city.name) })
+      : tr(n === 1 ? "{n} event found" : "{n} events found", { n });
 
   return (
     <div className="min-h-screen" style={{ backgroundColor: "var(--brand-bg)" }}>
@@ -572,11 +582,11 @@ export function ExploreContent() {
         {/* Page title + search */}
         <div className="flex flex-col gap-2 mb-6">
           <h1 className="text-figure font-extrabold tracking-tight" style={{ color: "var(--brand-text)" }}>
-            Explore
+            {tr("Explore")}
           </h1>
           <p className="text-body" style={{ color: "var(--brand-hint)" }}>
             {/* PARKED 2026-08-14 (MVP) — was "Discover events and communities near you or across the world" */}
-            Discover events near you or across the world
+            {tr("Discover events near you or across the world")}
           </p>
         </div>
 
@@ -605,7 +615,7 @@ export function ExploreContent() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               // PARKED 2026-08-14 (MVP) — was "Search events or communities…"
-              placeholder="Search events…"
+              placeholder={tr("Search events…")}
               className="nf-input w-full pl-10 pr-4 py-3 rounded-lg text-meta focus:outline-none focus:ring-2"
               style={{
                 border: "2px solid var(--brand-control-border)",
@@ -632,7 +642,7 @@ export function ExploreContent() {
           {/* Sort by */}
           <label className="flex items-center gap-2 px-3 py-2.5 rounded-lg text-meta shrink-0 max-sm:px-2 max-sm:gap-1.5 max-sm:flex-1 max-sm:justify-center"
             style={{ border: "2px solid var(--brand-control-border)", backgroundColor: "var(--brand-bg)", color: "var(--brand-text)" }}>
-            <span className="font-medium whitespace-nowrap" style={{ color: "var(--brand-hint)" }}>Sort by</span>
+            <span className="font-medium whitespace-nowrap" style={{ color: "var(--brand-hint)" }}>{tr("Sort by")}</span>
             <select
               value={sort}
               onChange={(e) => selectSort(e.target.value as Sort)}
@@ -640,7 +650,7 @@ export function ExploreContent() {
               style={{ color: "var(--brand-text)" }}
             >
               {SORT_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>{o.label}</option>
+                <option key={o.value} value={o.value}>{tr(o.label)}</option>
               ))}
             </select>
           </label>
@@ -663,7 +673,7 @@ export function ExploreContent() {
             <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M6.75 12h10.5m-7.5 5.25h4.5" />
             </svg>
-            Filters
+            {tr("Filters")}
             {activeFiltersCount > 0 && (
               <span className="inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full text-meta font-bold bg-[var(--brand-green)] text-[var(--brand-on-green)] group-hover:bg-[var(--brand-on-green)] group-hover:text-[var(--brand-green)] group-aria-expanded:bg-[var(--brand-on-green)] group-aria-expanded:text-[var(--brand-green)]">
                 {activeFiltersCount}
@@ -714,7 +724,7 @@ export function ExploreContent() {
 
           */}
 
-          <CreateButton label="Create Event" onClick={() => router.push("/organizer/create")} />
+          <CreateButton label={tr("Create Event")} onClick={() => router.push("/organizer/create")} />
         </div>
 
       </div>
@@ -747,7 +757,7 @@ export function ExploreContent() {
                     <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M6.75 12h10.5m-7.5 5.25h4.5" />
                   </svg>
                   <span className="text-meta font-bold uppercase tracking-[0.12em]" style={{ color: "var(--brand-text)" }}>
-                    Filters
+                    {tr("Filters")}
                   </span>
                   {activeFiltersCount > 0 && (
                     <span
@@ -790,18 +800,18 @@ export function ExploreContent() {
                     }}
                   >
                     <CloseGlyph />
-                    Clear all
+                    {tr("Clear all")}
                   </button>
                 )}
               </div>
 
               {/* Sections */}
               <div>
-              <FilterSection label="Category" first>
+              <FilterSection label={tr("Category")} first>
                 <div className="flex flex-wrap gap-2">
                   {CATEGORIES.map((c) => (
                     <Chip key={c} active={category === c} onClick={() => setCategory(c)}>
-                      {c}
+                      {tr(c)}
                     </Chip>
                   ))}
                 </div>
@@ -819,12 +829,12 @@ export function ExploreContent() {
                   {/* Tablet: Format and Availability share ONE row (wrapper is flex only at sm–lg);
                       phone and laptop: a plain block, two stacked sections as before. */}
                   <div className="sm:max-lg:flex sm:max-lg:[&>*:last-child]:grow">
-                  <FilterSection label="Format" row>
+                  <FilterSection label={tr("Format")} row>
                     <SegmentedControl
                       options={EVENT_TYPES}
                       value={eventType}
                       onChange={setEventType}
-                      ariaLabel="Format"
+                      ariaLabel={tr("Format")}
                     />
                   </FilterSection>
 
@@ -836,13 +846,13 @@ export function ExploreContent() {
                       It is NOT a Category chip — an event is Music *and* selling
                       fast, and Category is single-select, so filing it there
                       would make the two mutually exclusive. */}
-                  <FilterSection label="Availability" row>
+                  <FilterSection label={tr("Availability")} row>
                     <div className="flex flex-wrap gap-2">
                       <Chip active={!sellingFast} onClick={() => setSellingFast(false)}>
-                        All
+                        {tr("All")}
                       </Chip>
                       <Chip active={sellingFast} onClick={() => setSellingFast(true)}>
-                        Selling Fast
+                        {tr("Selling Fast")}
                       </Chip>
                     </div>
                   </FilterSection>
@@ -852,33 +862,33 @@ export function ExploreContent() {
                     <FilterSection
                       label={
                         <>
-                          Within <span style={{ color: GREEN }}>{radius} km</span> of {city.name}
+                          {tr("Within")} <span style={{ color: GREEN }}>{tr("{radius} km", { radius })}</span> {tr("of {name}", { name: tr(city.name) })}
                         </>
                       }
                     >
                       <div className="flex flex-wrap gap-2">
                         {RADIUS_OPTIONS.map((r) => (
                           <Chip key={r} active={radius === r} onClick={() => setRadius(r)}>
-                            {r} km
+                            {tr("{r} km", { r })}
                           </Chip>
                         ))}
                       </div>
                     </FilterSection>
                   )}
 
-                  <FilterSection label="Date Range">
+                  <FilterSection label={tr("Date Range")}>
                     <div className="flex items-center gap-2">
-                      <DateField value={dateFrom} onChange={setDateFrom} placeholder="Start" />
+                      <DateField value={dateFrom} onChange={setDateFrom} placeholder={tr("Start")} />
                       <span className="text-meta shrink-0" style={{ color: "var(--brand-hint)" }}>→</span>
-                      <DateField value={dateTo} min={dateFrom} onChange={setDateTo} placeholder="End" />
+                      <DateField value={dateTo} min={dateFrom} onChange={setDateTo} placeholder={tr("End")} />
                     </div>
                     <div className="flex flex-wrap gap-2 mt-3">
                       {/* "All events" is the absence of a date filter, not a range
                           of its own, so it clears rather than setting anything. */}
-                      <Chip active={!hasDateFilter} onClick={clearDates}>All events</Chip>
+                      <Chip active={!hasDateFilter} onClick={clearDates}>{tr("All events")}</Chip>
                       {DATE_PRESETS.map((p) => (
                         <Chip key={p.value} active={datePreset === p.value} onClick={() => selectDatePreset(p.value)}>
-                          {p.label}
+                          {tr(p.label)}
                         </Chip>
                       ))}
                     </div>
@@ -897,21 +907,21 @@ export function ExploreContent() {
                       the fields are for an exact figure the slider's 100-step
                       cannot hit. There is no "Any price" chip — the range starts
                       cleared, and the Active chip's × or Clear all removes it. */}
-                  <FilterSection label="Price">
-<label className="flex items-center gap-3 mb-3">Compare prices in<span className="w-28 shrink-0"><select aria-label="Price currency" value={priceCurrency} onChange={e=>setPriceCurrency(e.target.value)} className={inputCls(false)}>{['EUR','GBP','USD','INR','CHF','CAD','AUD','JPY','AED','SGD'].map(code=><option key={code}>{code}</option>)}</select></span></label>
+                  <FilterSection label={tr("Price")}>
+<label className="flex items-center gap-3 mb-3">{tr("Compare prices in")}<span className="w-28 shrink-0"><select aria-label={tr("Price currency")} value={priceCurrency} onChange={e=>setPriceCurrency(e.target.value)} className={inputCls(false)}>{['EUR','GBP','USD','INR','CHF','CAD','AUD','JPY','AED','SGD'].map(code=><option key={code}>{code}</option>)}</select></span></label>
                     <PriceSlider currency={priceCurrency} min={priceMin} max={priceMax} onChange={setPriceRange} />
 
                     <div className="flex items-center gap-2 mt-4">
                       <PriceField currency={priceCurrency}
                         value={priceMin}
                         onChange={(v) => setPriceRange(v, priceMax)}
-                        placeholder="Min"
+                        placeholder={tr("Min")}
                       />
                       <span className="text-meta shrink-0" style={{ color: "var(--brand-hint)" }}>→</span>
                       <PriceField currency={priceCurrency}
                         value={priceMax}
                         onChange={(v) => setPriceRange(priceMin, v)}
-                        placeholder="Max"
+                        placeholder={tr("Max")}
                       />
                     </div>
 
@@ -922,7 +932,7 @@ export function ExploreContent() {
                           active={pricePreset === p.label}
                           onClick={() => selectPricePreset(p)}
                         >
-                          {priceRangeLabel(p.min, p.max, priceCurrency)}
+                          {priceRangeLabel(tr, p.min, p.max, priceCurrency)}
                         </Chip>
                       ))}
                     </div>
@@ -934,20 +944,20 @@ export function ExploreContent() {
               {activeFiltersCount > 0 && (
                 <div className="px-4 lg:px-5 py-4 border-t" style={{ borderColor: "var(--brand-border)" }}>
                   <span className="block text-meta font-bold uppercase tracking-[0.12em] mb-2.5" style={{ color: "var(--brand-hint)" }}>
-                    Active
+                    {tr("Active")}
                   </span>
                   <div className="flex flex-wrap gap-2">
                     {category !== "All" && (
-                      <ActiveChip label={`Category · ${category}`} onRemove={() => setCategory("All")} />
+                      <ActiveChip label={tr("Category · {category}", { category: tr(category) })} onRemove={() => setCategory("All")} />
                     )}
                     {showEventFilters && eventType !== "All" && (
-                      <ActiveChip label={`Format · ${eventType}`} onRemove={() => setEventType("All")} />
+                      <ActiveChip label={tr("Format · {eventType}", { eventType: tr(eventType) })} onRemove={() => setEventType("All")} />
                     )}
                     {showEventFilters && sellingFast && (
-                      <ActiveChip label="Selling Fast" onRemove={() => setSellingFast(false)} />
+                      <ActiveChip label={tr("Selling Fast")} onRemove={() => setSellingFast(false)} />
                     )}
                     {showRadius && radius !== DEFAULT_RADIUS && (
-                      <ActiveChip label={`Within ${radius} km`} onRemove={() => setRadius(DEFAULT_RADIUS)} />
+                      <ActiveChip label={tr("Within {radius} km", { radius })} onRemove={() => setRadius(DEFAULT_RADIUS)} />
                     )}
                     {showEventFilters && hasDateFilter && (
                       <ActiveChip label={dateChipLabel} onRemove={clearDates} />
@@ -964,22 +974,24 @@ export function ExploreContent() {
 
         {/* Results — a single unified grid (events + communities mixed in "both" view) */}
         <div className="flex-1 min-w-0 w-full">
-        <div className="flex items-center gap-2 mb-6">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-6">
           <span className="text-meta font-semibold" style={{ color: "var(--brand-hint)" }}>
             {/* PARKED 2026-11-17 — the Explore map and its Show/Hide toggle (keeps city picking
                 simple). See the import note at the top for the restore.
             <div className="mb-5 space-y-4">{!online&&<button type="button" className="px-4 py-3 rounded-lg border-2 border-[var(--brand-control-border)] font-semibold" onClick={()=>setMapOpen(v=>!v)}>{mapOpen?'Hide map':'Show map'}</button>}{mapOpen&&!online&&<EventMap events={events??[]} center={city} radius={radius} onPick={setCity}/>}</div>
             */}
-                {isLoading ? "Searching…" : `${countLabel(items.length)} found`}
+                {isLoading ? tr("Searching…") : foundLabel(items.length)}
           </span>
           {q && (
             <span className="text-meta" style={{ color: "var(--brand-hint)" }}>
-              for &ldquo;{q}&rdquo;
+              {tr("for “{q}”", { q })}
             </span>
           )}
+          {/* With no results the same button sits in the empty state instead. */}
+          {wider !== null && items.length > 0 && <Chip active={false} onClick={() => setRadius(wider)}>{tr("Search within {wider} km", { wider })}</Chip>}
         </div>
 
-        {eventsError ? <p role="alert">Events could not be loaded. Check your filters and try again.</p> : isLoading ? (
+        {eventsError ? <p role="alert">{tr("Events could not be loaded. Check your filters and try again.")}</p> : isLoading ? (
           <div className="flex justify-center py-10 lg:py-16">
             <div className="w-10 h-10 rounded-full border-4 border-t-transparent animate-spin"
               style={{ borderColor: `${GREEN} transparent transparent transparent` }} />
@@ -989,28 +1001,29 @@ export function ExploreContent() {
             <svg className="w-10 h-10" style={{ color: "var(--brand-hint)" }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M15.182 16.318A4.486 4.486 0 0 0 12.016 15a4.486 4.486 0 0 0-3.198 1.318M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM9.75 9.75c0 .414-.168.75-.375.75S9 10.164 9 9.75 9.168 9 9.375 9s.375.336.375.75Zm-.375 0h.008v.015h-.008V9.75Zm5.625 0c0 .414-.168.75-.375.75s-.375-.336-.375-.75.168-.75.375-.75.375.336.375.75Zm-.375 0h.008v.015h-.008V9.75Z" />
             </svg>
-            <p className="text-body font-semibold" style={{ color: "var(--brand-hint)" }}>{online ? "No online events match your search" : "Nothing matches your search"}</p>
+            <p className="text-body font-semibold" style={{ color: "var(--brand-hint)" }}>{online ? tr("No online events match your search") : tr("Nothing matches your search")}</p>
             <p className="text-small text-center" style={{ color: "var(--brand-hint)" }}>
               {online
-                ? "Online events are shown across all locations. "
-                : `No listings within ${radius} km of ${city.name}. `}
+                ? tr("Online events are shown across all locations. ")
+                : tr("No listings within {radius} km of {name}. ", { radius, name: tr(city.name) })}
               {activeFiltersCount > 0
-                ? "Try clearing some filters."
-                : online ? "Check back for new listings." : "Try another location."}
+                ? tr("Try clearing some filters.")
+                : online ? tr("Check back for new listings.") : tr("Try another location.")}
             </p>
+            {wider !== null && <Chip active={false} onClick={() => setRadius(wider)}>{tr("Search within {wider} km", { wider })}</Chip>}
             {activeFiltersCount > 0 && (
               <button
                 onClick={clearFilters}
                 className="nf-btn mt-2 text-meta font-bold px-4 py-2 rounded-lg transition-all duration-150 active:scale-[0.98]"
                 style={{ backgroundColor: GREEN, color: "var(--brand-on-green)" }}
               >
-                Clear filters
+                {tr("Clear filters")}
               </button>
             )}
           </div>
         ) : (
           <div className={resultGridCls}>
-            {eventQuery.hasNextPage&&<button disabled={eventQuery.isFetchingNextPage} onClick={()=>void eventQuery.fetchNextPage()} className="nf-btn-sm col-span-full px-5 py-3 rounded-lg border-2 border-[var(--brand-border)]">{eventQuery.isFetchingNextPage?'Loading…':'Load more events'}</button>}
+            {eventQuery.hasNextPage&&<button disabled={eventQuery.isFetchingNextPage} onClick={()=>void eventQuery.fetchNextPage()} className="nf-btn-sm col-span-full px-5 py-3 rounded-lg border-2 border-[var(--brand-border)]">{eventQuery.isFetchingNextPage?tr("Loading…"):tr("Load more events")}</button>}
             {items.map((item) =>
               item.kind === "event" ? (
                 <EventCardItem
@@ -1045,6 +1058,7 @@ export function ExploreContent() {
  *  bold on 6px of vertical padding. The old 15px-on-10px inverted that ratio — small text
  *  floating in a roomy box, which is what made it read as tentative. */
 function CreateButton({ label, onClick }: { label: string; onClick: () => void }) {
+  const tr = useT();
   return (
     <button
       onClick={onClick}
@@ -1054,7 +1068,7 @@ function CreateButton({ label, onClick }: { label: string; onClick: () => void }
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
       </svg>
-      {label}
+      {tr(label)}
     </button>
   );
 }
@@ -1099,18 +1113,19 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
  *  tinted "removable" variant would have read as a different kind of control.
  *  The × is the only thing that distinguishes it. */
 function ActiveChip({ label, onRemove }: { label: string; onRemove: () => void }) {
+  const tr = useT();
   return (
     <span
       className="inline-flex items-center gap-1.5 pl-3.5 pr-2 py-1.5 rounded-lg text-meta font-bold"
       style={{ backgroundColor: GREEN, color: "var(--brand-on-green)", border: `2px solid ${GREEN}` }}
     >
-      {label}
+      {tr(label)}
       {/* The glyph is 14px; the padding (given back by the negative margin, so
           the chip's geometry is unchanged) makes the hit area 26px under a mouse
           and 38px under a finger. Without it the × was a 14px tap target. */}
       <button
         onClick={onRemove}
-        aria-label={`Remove ${label} filter`}
+        aria-label={tr("Remove {label} filter", { label })}
         className="p-1.5 -m-1.5 [@media(pointer:coarse)]:p-3 [@media(pointer:coarse)]:-m-3 transition-opacity hover:opacity-60"
       >
         <CloseGlyph />
@@ -1135,6 +1150,7 @@ function PriceField({
   onChange: (v: number | null) => void;
   placeholder: string;
 }) {
+  const tr = useT();
   return (
     <span className="relative flex-1 min-w-0">
       <span
@@ -1147,8 +1163,8 @@ function PriceField({
         type="text"
         inputMode="numeric"
         value={value === null ? "" : String(value)}
-        placeholder={placeholder}
-        aria-label={`${placeholder} price`}
+        placeholder={tr(placeholder)}
+        aria-label={tr("{placeholder} price", { placeholder: tr(placeholder) })}
         onChange={(e) => {
           const digits = e.target.value.replace(/[^0-9]/g, "");
           onChange(digits === "" ? null : Number(digits));
@@ -1182,6 +1198,7 @@ function PriceSlider({
   max: number | null;
   onChange: (min: number | null, max: number | null) => void;
 }) {
+  const tr = useT();
   const money = (n: number) => formatPrice(n, currency, {freeLabel: null});
   // null → the ends of the track. A typed value above the cap (option A can set
   // one) clamps for DISPLAY only; the filter itself keeps the real number.
@@ -1218,7 +1235,7 @@ function PriceSlider({
           max={PRICE_SLIDER_MAX}
           step={PRICE_STEP}
           value={lo}
-          aria-label="Minimum price"
+          aria-label={tr("Minimum price")}
           // One step of clearance is kept between the handles so they can never
           // cross or stack, and 0 means "no lower bound" rather than "free".
           onChange={(e) => {
@@ -1233,7 +1250,7 @@ function PriceSlider({
           max={PRICE_SLIDER_MAX}
           step={PRICE_STEP}
           value={hi}
-          aria-label="Maximum price"
+          aria-label={tr("Maximum price")}
           onChange={(e) => {
             const v = Math.max(Number(e.target.value), lo + PRICE_STEP);
             onChange(min, v >= PRICE_SLIDER_MAX ? null : v);
@@ -1280,6 +1297,7 @@ function DateField({
   onChange: (v: string) => void;
   placeholder: string;
 }) {
+  const tr = useT();
   const [focused, setFocused] = useState(false);
   const ref = useRef<HTMLInputElement>(null);
 
@@ -1312,7 +1330,7 @@ function DateField({
         value={focused ? value : value ? shortDate(value) : ""}
         readOnly={!focused}
         min={min}
-        placeholder={placeholder}
+        placeholder={tr(placeholder)}
         onFocus={openPicker}
         onClick={openPicker}
         onBlur={() => setFocused(false)}

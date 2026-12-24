@@ -17,13 +17,18 @@
 //  (the Open Graph and story image routes render server-side).
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { CURRENCIES, DEFAULT_CURRENCY, type CurrencyCode } from "@eventmind/types";
+import { CURRENCIES, DEFAULT_CURRENCY } from "@eventmind/types";
 
-const BY_CODE = new Map(CURRENCIES.map((c) => [c.code, c]));
+// Formatted but never offered to organisers: only imported Swiss listings use it.
+const CHF = { code: "CHF", symbol: "CHF ", label: "Swiss Franc", locale: "de-CH" } as const;
+
+const BY_CODE = new Map<string, (typeof CURRENCIES)[number] | typeof CHF>(
+  [...CURRENCIES, CHF].map((c) => [c.code, c]),
+);
 
 /** Resolve a possibly-absent / unknown code to a currency we can render. */
 function resolve(code?: string | null) {
-  return BY_CODE.get((code ?? "").toUpperCase() as CurrencyCode)
+  return BY_CODE.get((code ?? "").toUpperCase())
     ?? BY_CODE.get(DEFAULT_CURRENCY)!;
 }
 

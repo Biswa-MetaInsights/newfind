@@ -18,6 +18,7 @@
 //  open, and re-seeding a draft mid-edit would throw away the pick.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { useT } from "@/lib/i18n";
 import { useState } from "react";
 import { ModalShell } from "@/components/ModalShell";
 import { CoverImageField } from "@/components/organizer/CoverImageField";
@@ -35,6 +36,7 @@ export function ProfilePictureModal({
   /** The trimmed value. `""` when they removed the picture. */
   onSave: (next: string) => void;
 }) {
+  const tr = useT();
   const [draft, setDraft] = useState(value);
   const [error, setError] = useState<string | undefined>(undefined);
 
@@ -50,7 +52,7 @@ export function ProfilePictureModal({
   return (
     <ModalShell
       open={open}
-      title="Profile picture"
+      title={tr("Profile picture")}
       onClose={onClose}
       width="max-w-lg"
       footer={
@@ -60,7 +62,7 @@ export function ProfilePictureModal({
           className="nf-btn w-full py-3.5 rounded-lg text-small font-bold text-[var(--brand-on-green)] transition-colors disabled:opacity-60"
           style={{ backgroundColor: "var(--brand-green)" }}
         >
-          Save changes
+          {tr("Save changes")}
         </button>
       }
     >
@@ -74,7 +76,7 @@ export function ProfilePictureModal({
           setError(undefined);
         }}
         error={error}
-        note="It shows on your profile and beside the account menu. Square pictures look best."
+        note={tr("It shows on your profile and beside the account menu. Square pictures look best.")}
       />
     </ModalShell>
   );

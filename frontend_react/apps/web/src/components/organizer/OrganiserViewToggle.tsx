@@ -50,6 +50,7 @@
 //  radius nests: `rounded-lg` track, `rounded-md` segments.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { useT } from "@/lib/i18n";
 import { useState } from "react";
 import {
   ActionLabel,
@@ -97,6 +98,7 @@ export function OrganiserViewToggle({
   mode: EventViewMode;
   onChange: (next: EventViewMode) => void;
 }) {
+  const tr = useT();
   // WHICH segment the pointer is on, not merely whether the control is hovered:
   // each one has its own sentence, and the picked one has to answer too.
   const [hovered, setHovered] = useState<EventViewMode | null>(null);
@@ -128,7 +130,7 @@ export function OrganiserViewToggle({
           style, so like the chip's it cannot be a `hover:` class. */}
       <div
         role="group"
-        aria-label="Event view mode"
+        aria-label={tr("Event view mode")}
         className={`${HERO_CONTROL} flex items-center gap-0.5 sm:gap-1 rounded-lg p-0.5 sm:p-[3px] lg:p-1`}
         style={{
           backgroundColor: "var(--brand-surface)",
@@ -150,7 +152,7 @@ export function OrganiserViewToggle({
               // `HERO_CONTROL`.
               className={`nf-hit ${HERO_CONTROL} rounded-md px-1.5 py-[2px] sm:px-3 lg:px-3.5 lg:py-[7px] ${on ? SEGMENT.on : SEGMENT.off}`}
             >
-              {label}
+              {tr(label)}
             </button>
           );
         })}

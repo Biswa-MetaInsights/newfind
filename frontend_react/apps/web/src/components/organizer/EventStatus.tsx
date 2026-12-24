@@ -73,6 +73,7 @@
 //  else here must stay descriptive** — no refund claim, no notification claim.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { useT } from "@/lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Event } from "@eventmind/types";
@@ -277,6 +278,7 @@ export function EventStatusChip({
  *  same height, same edge, same hover tone — so the two views do not read as two
  *  different controls when an organiser flips between them. */
 function FixedStatusChip({ state }: { state: EventLifecycle }) {
+  const tr = useT();
   const [hovered, setHovered] = useState(false);
   const [width, setWidth] = useState<number | undefined>(undefined);
   const root = useRef<HTMLDivElement>(null);
@@ -297,7 +299,7 @@ function FixedStatusChip({ state }: { state: EventLifecycle }) {
     >
       {hovered && (
         <ActionLabel side="bottom-start" wide maxWidth={width}>
-          {text}
+          {tr(text)}
         </ActionLabel>
       )}
       <span
@@ -308,7 +310,7 @@ function FixedStatusChip({ state }: { state: EventLifecycle }) {
           border: hovered ? HERO_EDGE_HOVER : HERO_EDGE,
         }}
       >
-        {COPY[state].label}
+        {tr(COPY[state].label)}
       </span>
     </div>
   );
@@ -351,6 +353,7 @@ function StatusSelect({
   onPublish?: () => void;
   onCancel?: () => void;
 }) {
+  const tr = useT();
   const [open, setOpen] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -372,7 +375,7 @@ function StatusSelect({
       // elsewhere — so measure here too rather than relying on a hover that
       // may never come.
       setWidth(labelMaxWidth(root.current));
-      setError("Could not change the status. Please try again.");
+      setError(tr("Could not change the status. Please try again."));
     },
   });
 
@@ -427,13 +430,13 @@ function StatusSelect({
           failed save has to say so somewhere and the chip has no room. */}
       {(error || (hovered && !open)) && (
         <ActionLabel side="bottom-start" wide maxWidth={width}>
-          {error ?? COPY[state].organiser}
+          {(error && tr(error)) ?? tr(COPY[state].organiser)}
         </ActionLabel>
       )}
 
       <button
         type="button"
-        aria-label="Event status"
+        aria-label={tr("Event status")}
         aria-haspopup="listbox"
         aria-expanded={open}
         disabled={pending}
@@ -453,7 +456,7 @@ function StatusSelect({
           border: lit ? HERO_EDGE_HOVER : HERO_EDGE,
         }}
       >
-        {pending ? "Saving…" : COPY[state].label}
+        {pending ? tr("Saving…") : tr(COPY[state].label)}
         {/* Wrapped, not styled directly: IconProps takes className and colour
             only — the same wrapper `FilterSelect` uses for this caret. */}
         <span className={`inline-flex transition-transform ${open ? "rotate-180" : ""}`}>
@@ -464,7 +467,7 @@ function StatusSelect({
       {open && (
         <div
           role="listbox"
-          aria-label="Event status"
+          aria-label={tr("Event status")}
           // `left-0`, not `right-0`: the chip is the LEFTMOST member of a cluster
           // pinned to the right gutter, and a menu this wide anchored right runs
           // off the hero's `overflow-hidden` edge at 1024px and below.
@@ -496,7 +499,7 @@ function StatusSelect({
                               ? "bg-[var(--brand-green)] text-[var(--brand-on-green)]"
                               : "text-[var(--brand-text)]"}`}
               >
-                <span className="block text-small font-semibold">{COPY[option].label}</span>
+                <span className="block text-small font-semibold">{tr(COPY[option].label)}</span>
                 {/* ⚠️ ON HOVER ONLY (Gautham, 2026-09-01) — the menu is four
                     words at rest, and the sentence is there when you ask for it.
                     It is ALSO the row's only pointer feedback now that the green
@@ -524,7 +527,7 @@ function StatusSelect({
                     four bare words, and a row that grows under the finger that
                     tapped it is worse than a taller menu. */}
                 <span className="hidden group-hover:block [@media(hover:none)]:block text-meta leading-snug opacity-80">
-                  {reason ?? COPY[option].organiser}
+                  {(reason && tr(reason)) ?? tr(COPY[option].organiser)}
                 </span>
               </button>
             );

@@ -38,6 +38,7 @@
 //  `liftAccent()` in dark mode; see the note on that function.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { useT } from '@/lib/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -188,6 +189,7 @@ const ARROW_RIGHT = 'right-0'
 // ─── Tile ──────────────────────────────────────────────────────────────────────
 
 function CategoryTile({ name, image, alt }: { name: string; image: string; alt: string }) {
+  const tr = useT();
   const [hovered, setHovered] = useState(false)
   const { theme } = useTheme()
   // Only the accent is needed here — the glyph is the chip's own business now.
@@ -210,7 +212,7 @@ function CategoryTile({ name, image, alt }: { name: string; image: string; alt: 
     // grid rows still compute to the same height without an `h-full`.
     <Link
       href={categoryHref(name)}
-      aria-label={`Explore ${name} events`}
+      aria-label={tr("Explore {name} events", { name })}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       className="relative block aspect-video rounded-lg overflow-hidden"
@@ -227,7 +229,7 @@ function CategoryTile({ name, image, alt }: { name: string; image: string; alt: 
     >
       {/* Photo, at its own colours — no accent wash. Same treatment as an event
           card's image; the category's colour lives in the glyph and the border. */}
-      <Image src={image} alt={alt} fill className="object-cover" sizes={IMAGE_SIZES} />
+      <Image src={image} alt={tr(alt)} fill className="object-cover" sizes={IMAGE_SIZES} />
 
       {/* Label — the SHARED `CategoryBadge` at `size="lg"`, i.e. the exact chip
           an event card overlays on its photo, scaled up (Gautham's call). It
@@ -273,6 +275,7 @@ function CategoryTile({ name, image, alt }: { name: string; image: string; alt: 
 // ─── Section ───────────────────────────────────────────────────────────────────
 
 export function CategoryGrid() {
+  const tr = useT();
   const rail = useRef<HTMLDivElement>(null)
   const [hovered, setHovered] = useState(false)
   const [atStart, setAtStart] = useState(true)
@@ -314,7 +317,7 @@ export function CategoryGrid() {
 
   return (
     <section
-      aria-label="What are you in the mood for"
+      aria-label={tr("What are you in the mood for")}
       className="py-5 lg:py-8"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -337,7 +340,7 @@ export function CategoryGrid() {
           className="text-section font-extrabold tracking-[-0.5px]"
           style={{ color: TEXT }}
         >
-          What are you in the mood for
+          {tr("What are you in the mood for")}
         </h2>
         {/* Below lg (touch): the header arrows "Similar events" uses. The edge
             overlays further down need hover, which a touch screen never fires. */}
@@ -399,7 +402,7 @@ export function CategoryGrid() {
             <div className={`max-lg:hidden ${ARROW_POS} ${ARROW_LEFT} ${hovered ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
               <EventArrowButton
                 direction="left"
-                label="Previous categories"
+                label={tr("Previous categories")}
                 size="lg"
                 labelSide="right"
                 disabled={atStart}
@@ -409,7 +412,7 @@ export function CategoryGrid() {
             <div className={`max-lg:hidden ${ARROW_POS} ${ARROW_RIGHT} ${hovered ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
               <EventArrowButton
                 direction="right"
-                label="More categories"
+                label={tr("More categories")}
                 size="lg"
                 labelSide="left"
                 disabled={atEnd}

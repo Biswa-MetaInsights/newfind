@@ -309,6 +309,8 @@ checklist: `COMPONENTS.md` and `TODO.md` §12.
 | `lib/discovery-query.ts` | Home's query keys, shared by its server and client halves |
 | `components/EventContext.tsx` | "At a glance" + same-day events on the event page |
 | `components/PublicPage.tsx` | Shell for server-rendered public list pages |
+| `lib/source-price.ts` | **The** price of an imported listing, read from its text |
+| `lib/i18n/` | **The** website translation — `useT()`, `<T>`, and the French and Dutch sentences |
 | `lib/currency.ts` | **The** price formatter — never hand-write a currency symbol |
 | `lib/csv.ts` | **The** CSV download — never hand-roll `values.join(",")` |
 | `lib/checkin-store.ts` | **The** door record behind Attendees' check-in controls — localStorage, this device only, until `TODO.md` §19.3 |
@@ -348,6 +350,8 @@ checklist: `COMPONENTS.md` and `TODO.md` §12.
 | `components/ChatPresence.tsx` | Invisible app-wide listener that lights the navbar chat glow |
 | `components/EventChatWidget.tsx` | AI chat widget on `/event/[id]` |
 | `components/CityPicker.tsx` | City selector — `CITIES[0]` is the Online pseudo-city |
+| `components/LanguageSelect.tsx` | Website language selector (EN / FR / NL) |
+| `components/TranslatedNav.tsx` | Labelled nav for server components |
 | `components/ShareModal.tsx` | Desktop fallback when the native share sheet is unavailable |
 | `components/Footer.tsx` | Site footer — **intentionally not themed** |
 | `components/AnnouncementBanner.tsx` | Site-wide strip above every page (in `layout.tsx`), set from `/admin/content` |

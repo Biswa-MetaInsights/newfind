@@ -15,6 +15,7 @@
 //  ⚠️ Do not fork this file. Add a prop.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { useT } from "@/lib/i18n";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { BRAND } from "@/lib/theme";
 import { GUTTERS, PAGE_MAX_WIDTH } from "@/lib/layout";
@@ -66,11 +67,12 @@ export function Rail({
   headerExtra?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const tr = useT();
   const rail = useRef<HTMLDivElement>(null);
 
   return (
     <section
-      aria-label={ariaLabel ?? title}
+      aria-label={(ariaLabel && tr(ariaLabel)) ?? tr(title)}
       className="mt-9 lg:mt-14 pt-8 lg:pt-12 pb-4"
       style={{ textAlign: "left", borderTop: "1px solid var(--brand-border)" }}
     >
@@ -82,7 +84,7 @@ export function Rail({
           rather than crushing either one. */}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 mb-5">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3 min-w-0">
-          <h2 className="text-subhead font-bold text-[var(--brand-text)]">{title}</h2>
+          <h2 className="text-subhead font-bold text-[var(--brand-text)]">{tr(title)}</h2>
           {headerExtra}
         </div>
         <Arrows rail={rail} deps={itemCount} />
@@ -180,6 +182,7 @@ export function ArrowButton({
   disabled: boolean;
   onClick: () => void;
 }) {
+  const tr = useT();
   const [hovered, setHovered] = useState(false);
   const active = hovered && !disabled;
   return (
@@ -187,7 +190,7 @@ export function ArrowButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      aria-label={dir === -1 ? "Scroll to previous cards" : "Scroll to more cards"}
+      aria-label={dir === -1 ? tr("Scroll to previous cards") : tr("Scroll to more cards")}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       className="nf-hit w-10 h-10 rounded-full flex items-center justify-center transition-colors disabled:opacity-35 disabled:cursor-not-allowed"
@@ -226,6 +229,7 @@ export function RailToggle<T extends string>({
   value: T;
   onChange: (value: T) => void;
 }) {
+  const tr = useT();
   return (
     <div
       className="inline-flex items-center gap-1 p-1 rounded-lg shrink-0"
@@ -245,7 +249,7 @@ export function RailToggle<T extends string>({
               color: active ? BRAND.onGreen : BRAND.text,
             }}
           >
-            {opt.label}
+            {tr(opt.label)}
           </button>
         );
       })}

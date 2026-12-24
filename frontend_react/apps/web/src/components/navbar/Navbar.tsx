@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n";
 import { useState, useEffect, useRef, useId } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,6 +10,7 @@ import { roleFromToken } from "@/lib/token-claims";
 import { avatarFor, useAuthStore, useChatUnreadStore, useProfileStore } from "@eventmind/store";
 import type { City } from "@eventmind/store";
 import { CityPicker } from "@/components/CityPicker";
+import { LanguageSelect } from "@/components/LanguageSelect";
 import { NotificationBell } from "@/components/NotificationBell";
 import { collaboration, loadProfile, privateImage } from "@/lib/operations";
 import { isDummyMode } from "@/lib/data-source";
@@ -63,6 +65,7 @@ interface NavItem {
 
 // ── Dropdown menu item ────────────────────────────────────────────────────────
 function DropdownItem({ emoji, label, onTap }: NavItem) {
+  const tr = useT();
   const hover = useHoverStyle();
   return (
     <button
@@ -72,7 +75,7 @@ function DropdownItem({ emoji, label, onTap }: NavItem) {
       onMouseEnter={hover.onMouseEnter}
       onMouseLeave={hover.onMouseLeave}
     >
-      {emoji}&nbsp;&nbsp;&nbsp;{label}
+      {tr("{emoji}   {label}", { emoji, label })}
     </button>
   );
 }
@@ -87,6 +90,7 @@ interface NavDropdownProps {
 }
 
 function NavDropdown({ label, items, isOpen, onOpen, onClose }: NavDropdownProps) {
+  const tr = useT();
   const hover = useHoverStyle();
 
   return (
@@ -109,7 +113,7 @@ function NavDropdown({ label, items, isOpen, onOpen, onClose }: NavDropdownProps
         aria-expanded={isOpen}
         onClick={() => (isOpen ? onClose() : onOpen())}
       >
-        {label}
+        {tr(label)}
         <svg
           className="ml-0.5 w-4 h-4"
           viewBox="0 0 20 20"
@@ -155,6 +159,7 @@ interface AvatarMenuProps {
 
 // `isOrganizer` stays on the props for the PARKED item below; unread while it is parked.
 function AvatarMenu({ name, photo, isOpen, onOpen, onClose, onLogout, isAdmin }: AvatarMenuProps) {
+  const tr = useT();
   const router = useRouter();
   const [hovered, setHovered] = useState(false);
 
@@ -171,7 +176,7 @@ function AvatarMenu({ name, photo, isOpen, onOpen, onClose, onLogout, isAdmin }:
     >
       <button
         className="flex items-center rounded-full"
-        aria-label={name ? `${name} — account menu` : "Account menu"}
+        aria-label={name ? tr("{name} — account menu", { name }) : tr("Account menu")}
         aria-haspopup="menu"
         aria-expanded={isOpen}
         onClick={() => (isOpen ? onClose() : onOpen())}
@@ -208,17 +213,17 @@ function AvatarMenu({ name, photo, isOpen, onOpen, onClose, onLogout, isAdmin }:
               into the Participants and Organisers dropdowns (Gautham,
               2026-08-21). Do not add either back here: a second door to the same
               page is exactly the drift the audience split was meant to remove. */}
-          <DropdownItem emoji="🎟️" label="My Dashboard" onTap={() => { onClose(); router.push("/dashboard"); }} />
+          <DropdownItem emoji="🎟️" label={tr("My Dashboard")} onTap={() => { onClose(); router.push("/dashboard"); }} />
           {/* PARKED 2026-12-01 — "My Organised Events" moved to the Organisers
               section (organiserItems in Navbar), Gautham.
           {isOrganizer && (
             <DropdownItem emoji="📋" label="My Organised Events" onTap={() => { onClose(); router.push("/organizer/events"); }} />
           )} */}
           {isAdmin && (
-            <DropdownItem emoji="🛡️" label="Admin Console" onTap={() => { onClose(); router.push("/admin"); }} />
+            <DropdownItem emoji="🛡️" label={tr("Admin Console")} onTap={() => { onClose(); router.push("/admin"); }} />
           )}
           <div className="my-1 mx-3 h-px" style={{ backgroundColor: BORDER }} />
-          <DropdownItem emoji="⚙️" label="Settings" onTap={() => {}} />
+          <DropdownItem emoji="⚙️" label={tr("Settings")} onTap={() => {}} />
           <LogoutItem onLogout={onLogout} />
         </div>
       )}
@@ -227,6 +232,7 @@ function AvatarMenu({ name, photo, isOpen, onOpen, onClose, onLogout, isAdmin }:
 }
 
 function LogoutItem({ onLogout }: { onLogout: () => void }) {
+  const tr = useT();
   const [hovered, setHovered] = useState(false);
   return (
     <button
@@ -240,7 +246,7 @@ function LogoutItem({ onLogout }: { onLogout: () => void }) {
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      🚪&nbsp;&nbsp;&nbsp;Log Out
+      {tr("🚪   Log Out")}
     </button>
   );
 }
@@ -253,6 +259,7 @@ function BellButton() { return <NotificationBell />; }
 // room has unread activity — an organiser receiving a message, or an attendee
 // getting a reply. Tapping opens the chat inbox. See ChatPresence.tsx.
 function ChatButton({ hasUnread }: { hasUnread: boolean }) {
+  const tr = useT();
   const router = useRouter();
   const hover = useHoverStyle("transparent", hasUnread ? GREEN : TEXT);
   return (
@@ -262,8 +269,8 @@ function ChatButton({ hasUnread }: { hasUnread: boolean }) {
       style={hover.style}
       onMouseEnter={hover.onMouseEnter}
       onMouseLeave={hover.onMouseLeave}
-      title={hasUnread ? "Messages — new activity" : "Messages"}
-      aria-label={hasUnread ? "Messages — new activity" : "Messages"}
+      title={hasUnread ? tr("Messages — new activity") : tr("Messages")}
+      aria-label={hasUnread ? tr("Messages — new activity") : tr("Messages")}
     >
       {/* One drawing, two callers — the organiser console's "Unread chats"
           group uses the same glyph. See ConsoleIcons' note on ChatIcon. */}
@@ -284,6 +291,7 @@ function ChatButton({ hasUnread }: { hasUnread: boolean }) {
 // ── Theme toggle (sun / moon) ───────────────────────────────────────────────
 // Shows a moon in light mode (tap → dark) and a sun in dark mode (tap → light).
 function ThemeToggle() {
+  const tr = useT();
   const { theme, toggleTheme } = useTheme();
   const hover = useHoverStyle();
   const isDark = theme === "dark";
@@ -294,8 +302,8 @@ function ThemeToggle() {
       onMouseEnter={hover.onMouseEnter}
       onMouseLeave={hover.onMouseLeave}
       onClick={toggleTheme}
-      title={isDark ? "Switch to light theme" : "Switch to dark theme"}
-      aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
+      title={isDark ? tr("Switch to light theme") : tr("Switch to dark theme")}
+      aria-label={isDark ? tr("Switch to light theme") : tr("Switch to dark theme")}
     >
       {isDark ? (
         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
@@ -312,12 +320,13 @@ function ThemeToggle() {
 
 // ── Toast ─────────────────────────────────────────────────────────────────────
 function Toast({ message }: { message: string }) {
+  const tr = useT();
   return (
     <div
       className="fixed bottom-6 left-1/2 -translate-x-1/2 px-4 lg:px-5 py-3 rounded-lg text-body font-medium shadow-lg z-[100]"
       style={{ backgroundColor: GREEN, color: ON_GREEN }}
     >
-      {message}
+      {tr(message)}
     </div>
   );
 }
@@ -333,6 +342,7 @@ export function Navbar({ city, onCityChange }: {
   city?: City;
   onCityChange?: (city: City) => void;
 } = {}) {
+  const tr = useT();
   const router = useRouter();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const userEmail = useAuthStore((s) => s.userEmail);
@@ -454,22 +464,22 @@ export function Navbar({ city, onCityChange }: {
   const participantItems: NavItem[] = [
     // PARKED 2026-11-17 — Communities are parked (PARKED_README.md). PHASE 2 RESTORE: uncomment.
     // { emoji: "👥", label: "Communities", onTap: () => { closeAll(); router.push("/communities"); } },
-    { emoji: "🔍", label: "Explore Events", onTap: () => { closeAll(); router.push("/explore?view=events"); } },
-    { emoji: "🎟️", label: "My Tickets",     onTap: () => { closeAll(); router.push(isAuthenticated ? "/dashboard?tab=tickets" : "/auth"); } },
-    { emoji: "❤️", label: "My Wishlist",    onTap: () => { closeAll(); router.push(isAuthenticated ? "/dashboard?tab=wishlist" : "/auth"); } },
+    { emoji: "🔍", label: tr("Explore Events"), onTap: () => { closeAll(); router.push("/explore?view=events"); } },
+    { emoji: "🎟️", label: tr("My Tickets"),     onTap: () => { closeAll(); router.push(isAuthenticated ? "/dashboard?tab=tickets" : "/auth"); } },
+    { emoji: "❤️", label: tr("My Wishlist"),    onTap: () => { closeAll(); router.push(isAuthenticated ? "/dashboard?tab=wishlist" : "/auth"); } },
   ];
 
   const organiserItems: NavItem[] = [
-    { emoji: "➕", label: "Create Event", onTap: () => { closeAll(); router.push(isAuthenticated ? "/organizer/create" : "/auth"); } },
+    { emoji: "➕", label: tr("Create Event"), onTap: () => { closeAll(); router.push(isAuthenticated ? "/organizer/create" : "/auth"); } },
     // ⚠️ The /organizer section this once pointed at no longer exists — it was
     // folded into Events on 2026-09-07 — so the item goes straight to the
     // console's landing section, skipping the redirect. The label was "Organiser
     // Console" for a day; it is "Dashboard" again (Gautham, 2026-09-08), and the
     // Organisers dropdown around it is what says whose dashboard it is.
-    { emoji: "📊", label: "Dashboard", onTap: () => { closeAll(); router.push(isAuthenticated ? "/organizer/events" : "/auth"); } },
+    { emoji: "📊", label: tr("Dashboard"), onTap: () => { closeAll(); router.push(isAuthenticated ? "/organizer/events" : "/auth"); } },
     // Moved here from the avatar menu / mobile account list (Gautham, 2026-12-01).
     ...(isAuthenticated && isOrganizer
-      ? [{ emoji: "📋", label: "My Organised Events", onTap: () => { closeAll(); router.push("/organizer/events"); } }]
+      ? [{ emoji: "📋", label: tr("My Organised Events"), onTap: () => { closeAll(); router.push("/organizer/events"); } }]
       : []),
   ];
 
@@ -485,7 +495,7 @@ export function Navbar({ city, onCityChange }: {
   */
 
   // PARKED 2026-08-14 (MVP) — was "Find events/communities".
-  const searchPlaceholder = "Find events";
+  const searchPlaceholder = tr("Find events");
 
   return (
     <>
@@ -494,10 +504,10 @@ export function Navbar({ city, onCityChange }: {
         className="sticky top-0 z-40"
         style={{ backgroundColor: LINEN, borderBottom: `1px solid ${NAV_BORDER}` }}
       >
-        <nav className="flex items-center h-14 lg:h-16 px-4 sm:px-6 lg:px-12">
+        <nav className="flex items-center h-14 lg:h-16 px-4 sm:px-6 xl:px-12">
           {/* ── Logo + wordmark (always visible; tints via --brand-logo per theme) ── */}
           <div className="flex items-center shrink-0" onMouseEnter={closeOnHover}>
-            <Link href="/" className="nf-hit no-underline" aria-label="NewFind — home">
+            <Link href="/" className="nf-hit no-underline" aria-label={tr("NewFind — home")}>
               {/* markSize 46 → wordmark ~27px (46 × 0.58); visible mark circle
                   ~38px, so it sits comfortably in the 56–64px navbar. */}
               <BrandLogo markSize={46} gap={14} compactMarkSize={36} compactGap={10} style={{ color: BRAND.logo }} />
@@ -542,10 +552,14 @@ export function Navbar({ city, onCityChange }: {
                 CEILING (410) rather than two fixed widths. It grows with a huge
                 flex ratio, so it takes the row's slack before the `flex-1`
                 spacer after it sees any, and stops at 410 — identical at xl,
-                where 410 already fit. Between 1024 and 1279 a fixed 170px box
-                left the input ~20px wide once "New York" was in it, and a
-                longer city name spilled out of the border. */}
-            <div onMouseEnter={closeOnHover} className="flex-[1000_1_0%] min-w-[170px] max-w-[410px]">
+                where 410 already fit.
+
+                2026-12-24: the city left this box for the right-hand end of
+                the row, beside the language selector, so the floor dropped
+                170→120: the box now holds only the input. ⚠️ French and Dutch
+                labels are longer than English; the 1024px check has to be done
+                in all three languages. */}
+            <div onMouseEnter={closeOnHover} className="flex-[1000_1_0%] min-w-[120px] max-w-[410px]">
               <div
                 className="flex items-center w-full h-10 rounded-lg px-3 gap-2"
                 style={{ backgroundColor: LINEN, border: `1.5px solid ${GREEN}` }}
@@ -569,21 +583,19 @@ export function Navbar({ city, onCityChange }: {
                   onChange={(e) => { setHasSearched(true); setSearchQuery(e.target.value); }}
                   onFocus={() => setSearchActive(true)}
                   onBlur={() => setSearchActive(false)}
-                  aria-label="Find events"
+                  aria-label={tr("Find events")}
                   enterKeyHint="search"
                   placeholder={searchPlaceholder}
                   className="flex-1 text-control bg-transparent outline-none min-w-0"
                   style={{ color: TEXT }}
                 />
-                <div className="w-px self-stretch shrink-0" style={{ backgroundColor: NAV_BORDER }} />
-                <CityPicker variant="inline" value={city} onChange={onCityChange} />
               </div>
             </div>
 
             <div className="flex-1" />
 
             <NavDropdown
-              label="Participants"
+              label={tr("Participants")}
               items={participantItems}
               isOpen={activeMenu === "participants"}
               onOpen={() => setActiveMenu("participants")}
@@ -591,7 +603,7 @@ export function Navbar({ city, onCityChange }: {
             />
             <div className="w-2" />
             <NavDropdown
-              label="Organisers"
+              label={tr("Organisers")}
               items={organiserItems}
               isOpen={activeMenu === "organisers"}
               onOpen={() => setActiveMenu("organisers")}
@@ -633,7 +645,13 @@ export function Navbar({ city, onCityChange }: {
               </>
             )}
 
-            <div className="w-3" />
+            {/* Location then language, at the right of the row (Biswajith, 2026-12-24). */}
+            <div className="ml-1 flex items-center" onMouseEnter={closeOnHover}>
+              <CityPicker variant="navbar" value={city} onChange={onCityChange} />
+              <LanguageSelect />
+            </div>
+
+            <div className="w-2" />
 
             {!isAuthenticated ? (
               <div onMouseEnter={closeOnHover}>
@@ -653,13 +671,19 @@ export function Navbar({ city, onCityChange }: {
             )}
           </div>
 
+          {/* ══════════ Location + language, phone and tablet ══════════ */}
+          <div className="lg:hidden ml-auto flex min-w-0 items-center">
+            <CityPicker variant="navbar" value={city} onChange={onCityChange} />
+            <LanguageSelect />
+          </div>
+
           {/* ══════════ Tablet account cluster (md to lg) ══════════ */}
           {/* Messages, the bell and the avatar sit in the bar from 768px (Gautham,
               2026-12-02); everything else stays in the menu, which keeps its
               full list. Its own menu key, so the hidden laptop avatar menu never
               opens alongside it. */}
           {isAuthenticated && (
-            <div className="hidden md:flex lg:hidden items-center gap-2 ml-auto">
+            <div className="hidden md:flex lg:hidden items-center gap-2 ml-2">
               <ChatButton hasUnread={hasUnread} />
               <BellButton />
               <AvatarMenu
@@ -682,8 +706,8 @@ export function Navbar({ city, onCityChange }: {
             ref={mobileToggleRef}
             aria-expanded={mobileOpen}
             aria-controls={mobileOpen ? mobilePanelId : undefined}
-            className={`nf-hit lg:hidden ml-auto ${isAuthenticated ? "md:ml-2" : ""} p-2.5 -mr-0.5 rounded-lg`}
-            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            className={`nf-hit lg:hidden shrink-0 ${isAuthenticated ? "md:ml-2" : ""} p-2.5 -mr-0.5 rounded-lg`}
+            aria-label={mobileOpen ? tr("Close menu") : tr("Open menu")}
             onClick={() => setMobileOpen((v) => !v)}
             style={{ color: TEXT }}
           >
@@ -702,11 +726,11 @@ export function Navbar({ city, onCityChange }: {
           <div
             id={mobilePanelId}
             role="region"
-            aria-label="Mobile navigation"
+            aria-label={tr("Mobile navigation")}
             className="lg:hidden px-4 sm:px-6 pb-5 pt-1 flex flex-col gap-4 max-h-[calc(100dvh-56px)] overflow-y-auto"
             style={{ backgroundColor: LINEN, borderTop: `1px solid ${BORDER}` }}
           >
-            {/* Search + inline city picker — one row, mirrors the desktop bar */}
+            {/* The location and language are in the bar itself, above this panel. */}
             <div
               className="flex items-center h-14 max-sm:h-12 rounded-lg px-3 gap-2"
               style={{ backgroundColor: LINEN, border: `1.5px solid ${GREEN}` }}
@@ -730,26 +754,24 @@ export function Navbar({ city, onCityChange }: {
                 onChange={(e) => { setHasSearched(true); setSearchQuery(e.target.value); }}
                 onFocus={() => setSearchActive(true)}
                 onBlur={() => setSearchActive(false)}
-                aria-label="Find events"
+                aria-label={tr("Find events")}
                 enterKeyHint="search"
                 placeholder={searchPlaceholder}
                 className="nf-input flex-1 text-control bg-transparent outline-none min-w-0"
                 style={{ color: TEXT }}
               />
-              <div className="w-px self-stretch shrink-0" style={{ backgroundColor: NAV_BORDER }} />
-              <CityPicker variant="inline" value={city} onChange={onCityChange} />
             </div>
 
             {/* Theme toggle + Help: Help under it on phones, beside it on
                 tablets (the desktop bar's Help button is lg-only). */}
             <div className="flex flex-col gap-0.5 sm:grid sm:grid-cols-3 sm:gap-x-8">
               <MobileThemeRow />
-              <MobileNavButton emoji="❓" label="Help" onTap={() => { setMobileOpen(false); router.push("/help"); }} />
+              <MobileNavButton emoji="❓" label={tr("Help")} onTap={() => { setMobileOpen(false); router.push("/help"); }} />
             </div>
 
             {/* The same two audiences as the desktop row — one section each. */}
-            <MobileNavSection title="Participants" items={participantItems} onNavigate={() => setMobileOpen(false)} />
-            <MobileNavSection title="Organisers" items={organiserItems} onNavigate={() => setMobileOpen(false)} />
+            <MobileNavSection title={tr("Participants")} items={participantItems} onNavigate={() => setMobileOpen(false)} />
+            <MobileNavSection title={tr("Organisers")} items={organiserItems} onNavigate={() => setMobileOpen(false)} />
 
             {/* PARKED 2026-08-14 (MVP) — the mobile Communities section, twin of
                 the desktop dropdown above.
@@ -768,23 +790,23 @@ export function Navbar({ city, onCityChange }: {
                 className="nf-btn w-full text-center px-5 py-3 rounded-lg text-control font-semibold no-underline"
                 style={{ backgroundColor: GREEN, color: ON_GREEN }}
               >
-                Sign In
+                {tr("Sign In")}
               </Link>
             ) : (
               <div className="flex flex-col sm:grid sm:grid-cols-3 sm:gap-x-8">
-                {<MobileNavButton emoji="💬" label="Messages" showDot={hasUnread} onTap={() => { setMobileOpen(false); router.push("/chat"); }} />}
-                <MobileNavButton emoji="🔔" label="Notifications" onTap={() => {setMobileOpen(false);router.push("/notifications");}} />
+                {<MobileNavButton emoji="💬" label={tr("Messages")} showDot={hasUnread} onTap={() => { setMobileOpen(false); router.push("/chat"); }} />}
+                <MobileNavButton emoji="🔔" label={tr("Notifications")} onTap={() => {setMobileOpen(false);router.push("/notifications");}} />
                 {/* Mirrors AvatarMenu — wishlist and the organiser dashboard
                     live in the two sections above, not here. */}
-                <MobileNavButton emoji="🎟️" label="My Dashboard" onTap={() => { setMobileOpen(false); router.push("/dashboard"); }} />
+                <MobileNavButton emoji="🎟️" label={tr("My Dashboard")} onTap={() => { setMobileOpen(false); router.push("/dashboard"); }} />
                 {/* PARKED 2026-12-01 — moved to the Organisers section above.
                 {isOrganizer && (
                   <MobileNavButton emoji="📋" label="My Organised Events" onTap={() => { setMobileOpen(false); router.push("/organizer/events"); }} />
                 )} */}
                 {isAdmin && (
-                  <MobileNavButton emoji="🛡️" label="Admin Console" onTap={() => { setMobileOpen(false); router.push("/admin"); }} />
+                  <MobileNavButton emoji="🛡️" label={tr("Admin Console")} onTap={() => { setMobileOpen(false); router.push("/admin"); }} />
                 )}
-                <MobileNavButton emoji="🚪" label="Log Out" onTap={() => { setMobileOpen(false); handleLogout(); }} />
+                <MobileNavButton emoji="🚪" label={tr("Log Out")} onTap={() => { setMobileOpen(false); handleLogout(); }} />
               </div>
             )}
           </div>
@@ -798,9 +820,10 @@ export function Navbar({ city, onCityChange }: {
 
 // ── Mobile nav helpers ──────────────────────────────────────────────────────────
 function MobileNavSection({ title, items, onNavigate }: { title: string; items: NavItem[]; onNavigate: () => void }) {
+  const tr = useT();
   return (
     <div className="flex flex-col gap-0.5">
-      <p className="px-2 text-meta font-bold uppercase tracking-wide" style={{ color: HINT }}>{title}</p>
+      <p className="px-2 text-meta font-bold uppercase tracking-wide" style={{ color: HINT }}>{tr(title)}</p>
       {/* Tablet: up to 3 items per line in shared columns, so every section's
           links line up (Gautham, 2026-12-01). Phone: one per line. */}
       <div className="flex flex-col gap-0.5 sm:grid sm:grid-cols-3 sm:gap-x-8">
@@ -818,6 +841,7 @@ function MobileNavSection({ title, items, onNavigate }: { title: string; items: 
 }
 
 function MobileThemeRow() {
+  const tr = useT();
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === "dark";
   return (
@@ -825,15 +849,16 @@ function MobileThemeRow() {
       onClick={toggleTheme}
       className="nf-hit flex items-center gap-3 px-2 py-2.5 lg:py-3 text-control font-medium text-left rounded-lg"
       style={{ color: TEXT }}
-      aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
+      aria-label={isDark ? tr("Switch to light theme") : tr("Switch to dark theme")}
     >
       <span className="text-body leading-none">{isDark ? "☀️" : "🌙"}</span>
-      {isDark ? "Light theme" : "Dark theme"}
+      {isDark ? tr("Light theme") : tr("Dark theme")}
     </button>
   );
 }
 
 function MobileNavButton({ emoji, label, onTap, showDot }: { emoji: string; label: string; onTap: () => void; showDot?: boolean }) {
+  const tr = useT();
   return (
     <button
       onClick={onTap}
@@ -841,7 +866,7 @@ function MobileNavButton({ emoji, label, onTap, showDot }: { emoji: string; labe
       style={{ color: TEXT }}
     >
       <span className="text-body leading-none">{emoji}</span>
-      {label}
+      {tr(label)}
       {showDot && (
         <span
           className="w-2 h-2 rounded-full"
@@ -856,6 +881,7 @@ function MobileNavButton({ emoji, label, onTap, showDot }: { emoji: string; labe
 // (The standalone "Organiser dashboard" link that lived here was replaced by the
 // Organisers dropdown on 2026-08-21 — the console is now reached from there.)
 function HelpButton({ onMouseEnter }: { onMouseEnter: () => void }) {
+  const tr = useT();
   const hover = useHoverStyle();
   return (
     <button
@@ -865,20 +891,21 @@ function HelpButton({ onMouseEnter }: { onMouseEnter: () => void }) {
       onMouseLeave={hover.onMouseLeave}
       onClick={() => window.location.assign("/help")}
     >
-      Help
+      {tr("Help")}
     </button>
   );
 }
 
 // ── Sign In button ────────────────────────────────────────────────────────────
 function SignInButton() {
+  const tr = useT();
   return (
     <Link
       href="/auth"
       className="px-[22px] py-[10px] rounded-lg text-control font-semibold no-underline"
       style={{ backgroundColor: GREEN, color: ON_GREEN }}
     >
-      Sign In
+      {tr("Sign In")}
     </Link>
   );
 }

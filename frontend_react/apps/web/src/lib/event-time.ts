@@ -39,11 +39,11 @@ export function zoneAbbreviation(date: Date, timeZone: string): string {
  * No zone (the event is not in the list, or a legacy row) falls back to the browser's zone with no
  * label; a value that is not a date (dummy fixtures hold ready-made text) is returned unchanged.
  */
-export function formatEventMoment(value: string, zone?: string): string {
+export function formatEventMoment(value: string, zone?: string, locale = 'en-GB'): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   let timeZone = zone || undefined;
   if (timeZone) { try { new Intl.DateTimeFormat('en-GB', { timeZone }); } catch { timeZone = undefined; } }
-  const text = date.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone });
+  const text = date.toLocaleString(locale, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone });
   return timeZone ? `${text} ${zoneAbbreviation(date, timeZone)}` : text;
 }

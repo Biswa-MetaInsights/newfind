@@ -9,6 +9,7 @@
 //  component, so a review looks the same wherever it appears.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { useT } from "@/lib/i18n";
 import type { Review } from "@eventmind/api";
 import { BRAND } from "@/lib/theme";
 
@@ -34,14 +35,15 @@ export function ReviewsSection({
   count?: number;
   emptyText: string;
 }) {
+  const tr = useT();
   const hasAggregate = typeof average === "number" && !!count;
 
   return (
     <>
       <div className="flex items-start justify-between gap-4 mb-5 lg:mb-8">
         <div className="min-w-0">
-          <h2 className="text-subhead font-bold text-[var(--brand-text)]">{title}</h2>
-          {subtitle && <p className="text-small mt-1 text-[var(--brand-hint)]">{subtitle}</p>}
+          <h2 className="text-subhead font-bold text-[var(--brand-text)]">{tr(title)}</h2>
+          {subtitle && <p className="text-small mt-1 text-[var(--brand-hint)]">{tr(subtitle)}</p>}
         </div>
         {hasAggregate && (
           <div className="flex items-center gap-1.5 shrink-0">
@@ -55,7 +57,7 @@ export function ReviewsSection({
       </div>
 
       {reviews.length === 0 ? (
-        <p className="text-[var(--brand-hint)] text-small">{emptyText}</p>
+        <p className="text-[var(--brand-hint)] text-small">{tr(emptyText)}</p>
       ) : (
         <div className="space-y-5 lg:space-y-8">
           {reviews.map((r) => (
@@ -68,6 +70,7 @@ export function ReviewsSection({
 }
 
 export function ReviewCard({ review }: { review: Review }) {
+  const tr = useT();
   return (
     <div style={{ textAlign: "left" }}>
       <div className="flex items-center justify-between gap-3 mb-3">
@@ -84,7 +87,7 @@ export function ReviewCard({ review }: { review: Review }) {
               />
             </svg>
           </div>
-          <span className="font-bold text-[var(--brand-text)] truncate">Verified Attendee</span>
+          <span className="font-bold text-[var(--brand-text)] truncate">{tr("Verified Attendee")}</span>
         </div>
         <div className="flex gap-0.5 shrink-0">
           {Array.from({ length: 5 }, (_, i) => (

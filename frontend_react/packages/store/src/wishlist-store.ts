@@ -13,6 +13,8 @@ export interface WishlistItem {
   date: string;
   time: string;
   venue: string;
+  /** "City, Country". Rows saved before this existed have none. */
+  place?: string;
   price: string;
   imageUrl: string;
   badge?: string;

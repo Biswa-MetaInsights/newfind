@@ -3,6 +3,7 @@
 // PARKED 2026-11-18 (hero search bar + quick picks): the imports below are only used by the
 // search bar / quick picks, which are commented out further down. Restore them together.
 // import { useState } from "react";
+import { useT } from "@/lib/i18n";
 import Image from "next/image";
 // import Link from "next/link";
 // import { useRouter } from "next/navigation";
@@ -204,13 +205,14 @@ const RIGHT_SIDE_POLAROIDS: { card: Polaroid; tilt: string }[] = [
 // One small polaroid. Width comes from the caller; the photo keeps one proportion (80:76,
 // the row's 92px card) at every size so a side card scales as a whole.
 function SmallPolaroid({ card, tilt, className = "" }: { card: Polaroid; tilt: string; className?: string }) {
+  const tr = useT();
   return (
     <div
       className={`box-border flex-none rounded-lg bg-[var(--hero-polaroid)] px-1 pt-1 text-[var(--hero-polaroid-ink)] lg:px-1.5 lg:pt-1.5 shadow-[var(--hero-shadow-polaroid)] ${tilt} ${className}`}
     >
       <div className="relative aspect-[80/76] overflow-hidden rounded-[3px]">
         {/* Drawn at up to ~112px tall × 16/9 ≈ 200px wide, hence 200px (see PolaroidCard). */}
-        <Image src={card.src} alt={card.alt} fill sizes="200px" className={`object-cover ${card.position}`} />
+        <Image src={card.src} alt={tr(card.alt)} fill sizes="200px" className={`object-cover ${card.position}`} />
       </div>
       <div aria-hidden="true" className="flex h-5 items-center justify-center text-small leading-none lg:h-7 lg:text-[15px]">
         <span className={card.flipEmoji ? "inline-block -scale-x-100" : ""}>{card.emoji}</span>
@@ -247,6 +249,7 @@ function PolaroidStack({ items, className = "" }: { items: { card: Polaroid; til
 }
 
 function PolaroidCard({ card }: { card: Polaroid }) {
+  const tr = useT();
   return (
     <div
       className={`absolute box-border rounded-lg bg-[var(--hero-polaroid)] px-2.5 pt-2.5 text-[var(--hero-polaroid-ink)] shadow-[var(--hero-shadow-polaroid)] ${card.place}`}
@@ -254,7 +257,7 @@ function PolaroidCard({ card }: { card: Polaroid }) {
       <div className={`relative overflow-hidden rounded-[4px] ${card.photoHeight}`}>
         <Image
           src={card.src}
-          alt={card.alt}
+          alt={tr(card.alt)}
           fill
           // ⚠️ NOT the frame's width. The frame is a portrait/square window and the
           // photo is 16:9 under object-cover, so the photo is DRAWN at frame height ×
@@ -269,7 +272,7 @@ function PolaroidCard({ card }: { card: Polaroid }) {
       <div className="flex h-11 items-center gap-1.5">
         {/* Handwriting: the one approved exception to the single app font. Caveat
             runs small for its point size, hence 26px against the old 20px. */}
-        <span className="font-[family-name:var(--font-hand)] text-[18px] font-bold lg:text-[22px] leading-none">{card.caption}</span>
+        <span className="font-[family-name:var(--font-hand)] text-[18px] font-bold lg:text-[22px] leading-none">{tr(card.caption)}</span>
         <span aria-hidden="true" className={`text-body lg:text-[16px] ${card.flipEmoji ? "inline-block -scale-x-100" : ""}`}>
           {card.emoji}
         </span>
@@ -279,6 +282,7 @@ function PolaroidCard({ card }: { card: Polaroid }) {
 }
 
 export function HeroChatCollage({ totalEvents }: { totalEvents?: number }) {
+  const tr = useT();
   // PARKED 2026-11-18 (hero search bar + quick picks): state, handler and quick-pick list.
   // const router = useRouter();
   // const [q, setQ] = useState("");
@@ -307,15 +311,15 @@ export function HeroChatCollage({ totalEvents }: { totalEvents?: number }) {
   return (
     // overflow-x-clip (not hidden): the tilted polaroids and their shadows may poke
     // past the gutter, but clip leaves the y axis visible for the CityPicker popup.
-    <section aria-label="Find something to do" className="overflow-x-clip" style={{ backgroundColor: "var(--brand-bg)", color: "var(--brand-text)" }}>
+    <section aria-label={tr("Find something to do")} className="overflow-x-clip" style={{ backgroundColor: "var(--brand-bg)", color: "var(--brand-text)" }}>
       {/* The page's one visible promise, and what a search engine reads first. The
           count is live; without it (API down) the sentence stands on its own. */}
       <div className={`${GUTTERS} pt-5 lg:pt-10 text-center`}>
         <h1 className="mx-auto max-w-[900px] font-extrabold leading-tight tracking-[-0.5px]" style={{ fontSize: "clamp(26px, 3.2vw, 38px)" }}>
-          Find events in Brussels and across Europe
+          {tr("Find events in Brussels and across Europe")}
         </h1>
         <p className="mt-2 text-body">
-          {totalEvents ? `${totalEvents.toLocaleString("en-GB")} upcoming events in one place.` : "Upcoming events in one place."} Free to browse, no account needed.
+          {totalEvents ? tr("{n} upcoming events in one place.", { n: totalEvents.toLocaleString(tr.locale("en-GB")) }) : tr("Upcoming events in one place.")} {tr("Free to browse, no account needed.")}
         </p>
       </div>
       {/* Capped at 1360px and centred, like the mockup: the polaroids hug the chat
@@ -345,7 +349,7 @@ export function HeroChatCollage({ totalEvents }: { totalEvents?: number }) {
                     key={line.text}
                     className={`flex max-w-[88%] items-end gap-1.5 lg:gap-2.5 ${right ? "flex-row-reverse self-end" : "self-start"} ${i === CHAT.length - 1 ? "max-sm:hidden" : ""}`}
                   >
-                    <span role="img" aria-label={line.label} className="flex h-7 w-7 flex-none items-center justify-center text-[20px] leading-none lg:h-9 lg:w-9 lg:text-[26px]">
+                    <span role="img" aria-label={tr(line.label)} className="flex h-7 w-7 flex-none items-center justify-center text-[20px] leading-none lg:h-9 lg:w-9 lg:text-[26px]">
                       {line.emoji}
                     </span>
                     <div
@@ -355,7 +359,7 @@ export function HeroChatCollage({ totalEvents }: { totalEvents?: number }) {
                           : "rounded-bl-sm bg-[var(--hero-bubble-a)] text-[var(--hero-bubble-a-ink)]"
                       }`}
                     >
-                      {line.text}
+                      {tr(line.text)}
                     </div>
                   </div>
                 );
@@ -364,13 +368,13 @@ export function HeroChatCollage({ totalEvents }: { totalEvents?: number }) {
               <div className="mt-1 flex flex-col items-center gap-1.5 self-center lg:mt-2 lg:gap-2.5 text-center">
                 <div className="rounded-lg bg-[var(--hero-callout)] px-4 py-2.5 lg:px-6 lg:py-3.5 text-[var(--hero-callout-ink)]">
                   <span className="mb-1 flex items-center justify-center gap-2 text-body font-bold">
-                    Don’t worry.
+                    {tr("Don’t worry.")}
                     {/* The brand mark, not an emoji-style glyph. Ring/eyes/smile take the
                         callout's dark ink; the chin dot is the fixed terracotta. */}
-                    <BrandMark className="h-[22px] w-[22px] flex-none lg:h-7 lg:w-7" title="NewFind" />
+                    <BrandMark className="h-[22px] w-[22px] flex-none lg:h-7 lg:w-7" title={tr("NewFind")} />
                   </span>
                   <span className="block text-[18px] lg:text-[clamp(22px,2.6vw,26px)] font-extrabold leading-[1.1] tracking-[-0.5px]">
-                    Leave it with us.
+                    {tr("Leave it with us.")}
                   </span>
                 </div>
               </div>

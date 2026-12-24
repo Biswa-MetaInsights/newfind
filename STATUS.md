@@ -10,7 +10,9 @@ Session-recovery release 0c66a7af993adad6c4c2f6054847226043d903cd is live on www
 
 Cancelling an event puts it in the organiser console’s Archived tab. Public discovery and share previews omit it. An attendee following an existing link sees a cancellation notice. Existing ticket and cancellation history is retained.
 
-Explore and “Browse all” default to all upcoming dates for the selected city. Date chips and explicit shared date ranges remain available; opening the page does not apply “This week”. The header and Explore city pickers share the displayed city and selection handler; explicit selections are saved for the homepage.
+Explore and “Browse all” default to all upcoming dates for the selected city. Date chips and explicit shared date ranges remain available; opening the page does not apply “This week”. The header and Explore city pickers share the displayed city and selection handler; explicit selections are saved for the homepage. A city search covers 100 km by default (`DISCOVERY_RADIUS_KM`), nearest first, with a one-tap wider search on Explore and on an empty home city row; a link that carries its own `radius` keeps it. Cards show the city and country beside the venue.
+
+The website's own text is available in English, French and Dutch from the selector at the top right, beside the location; the choice is saved in the browser. **Still English:** event titles and descriptions, the admin console, terms and privacy, copy typed in `/admin/content`, share images, and browser titles and search metadata. The server HTML is always English and switches on load. A fluent French and Dutch reader has not yet checked the wording.
 
 ## Security hardening and admin console (web) — 2026-12-21
 
@@ -22,7 +24,7 @@ Home, `/explore` and `/event/[id]` send their listings in the HTML (regenerated 
 
 **Off until configured** (`HANDOVER.md` → *Search engines and marketing*): Search Console and Bing verification, Vercel Web Analytics, the weekly-email link, and NewFind's social profiles (`lib/social.ts`, empty because none is confirmed yet).
 
-**Known wrong:** Explore's "Free" filter returns imported listings whose price is unknown, because the feeds' missing price is stored as 0. The city pages' "Free" filter excludes them.
+**Prices of imported listings** use published admission metadata from the API, with a fallback for older listings' conditions text (`lib/source-price.ts`). Cards and details show free admission, an amount, a range, a starting price, or "Price not listed". Free/price/currency filtering and price ordering run on the backend before pagination. Native ticket amounts remain separate and unchanged. The public OpenAgenda export does not include v2 structured ticket offers; many listings provide no usable price. Searches retain a 100 km default and can widen to 250 km.
 
 ## Verification
 

@@ -28,6 +28,7 @@
 //  has genuinely sold nothing does show its zero; that figure is real.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { useT } from "@/lib/i18n";
 import type { Event } from "@eventmind/types";
 import {
   DetailCTA,
@@ -54,6 +55,7 @@ export function OrganiserEventCard({
   organiserName: string;
   verified?: boolean;
 }) {
+  const tr = useT();
   const id = String(event.id);
   const state = lifecycleOf(event);
   const sold = event.tickets_sold ?? 0;
@@ -80,7 +82,7 @@ export function OrganiserEventCard({
       />
 
       <DetailCardBody>
-        <Row label="Tickets sold" value={capacity > 0 ? `${sold} of ${capacity}` : String(sold)} />
+        <Row label="Tickets sold" value={capacity > 0 ? tr("{sold} of {capacity}", { sold, capacity }) : String(sold)} />
 
         {capacity > 0 && (
           <div className="mt-3">
@@ -98,10 +100,10 @@ export function OrganiserEventCard({
             </div>
             <p className="text-meta mt-2 text-[var(--brand-hint)]">
               {overSold
-                ? `${sold - capacity} more sold than the ${capacity} places allowed.`
+                ? tr("{n} more sold than the {capacity} places allowed.", { n: sold - capacity, capacity })
                 : left === 0
-                  ? "Full — no places left."
-                  : `${left} ${left === 1 ? "place" : "places"} still available.`}
+                  ? tr("Full — no places left.")
+                  : tr(left === 1 ? "{n} place still available." : "{n} places still available.", { n: left })}
             </p>
           </div>
         )}
@@ -110,7 +112,7 @@ export function OrganiserEventCard({
 
         <Row
           label="Ticket price"
-          value={formatPrice(event.price, event.currency)}
+          value={tr(formatPrice(event.price, event.currency))}
           // The organiser's own name for the current price, if they set one.
           note={event.offer_name}
         />
@@ -131,12 +133,13 @@ export function OrganiserEventCard({
 
 /** Label left, figure right — the card's own row, not a console `StatTile`. */
 function Row({ label, value, note }: { label: string; value: string; note?: string }) {
+  const tr = useT();
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <p className="text-small font-semibold text-[var(--brand-hint)]">{label}</p>
+      <p className="text-small font-semibold text-[var(--brand-hint)]">{tr(label)}</p>
       <div className="text-right min-w-0">
         <p className="text-title font-bold text-[var(--brand-text)]">{value}</p>
-        {note && <p className="text-meta text-[var(--brand-hint)] truncate">{note}</p>}
+        {note && <p className="text-meta text-[var(--brand-hint)] truncate">{tr(note)}</p>}
       </div>
     </div>
   );

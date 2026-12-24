@@ -32,6 +32,7 @@
 //  two would fight. This is the documented exception, not a pattern to spread.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { useT } from "@/lib/i18n";
 import { useState } from "react";
 import { BRAND } from "@/lib/theme";
 import { PencilLineIcon } from "./EventIcons";
@@ -59,6 +60,7 @@ export function EditPencil({
    */
   active?: boolean;
 }) {
+  const tr = useT();
   const [hovered, setHovered] = useState(false);
 
   return (
@@ -66,7 +68,7 @@ export function EditPencil({
       <button
         type="button"
         onClick={onClick}
-        aria-label={label ?? tooltip}
+        aria-label={(label && tr(label)) ?? tr(tooltip)}
         onMouseEnter={(e) => {
           setHovered(true);
           if (!active) e.currentTarget.style.color = GREEN;
@@ -98,7 +100,7 @@ export function EditPencil({
           className="[@media(hover:none)]:hidden absolute left-full top-1/2 -translate-y-1/2 ml-2 whitespace-nowrap text-meta font-medium px-3 py-1.5 rounded-lg shadow-lg z-50 pointer-events-none"
           style={{ backgroundColor: SURFACE, color: GREEN, border: `1px solid ${BORDER}` }}
         >
-          {tooltip}
+          {tr(tooltip)}
         </span>
       )}
     </span>
