@@ -20,9 +20,19 @@ export function SiteAssistant() {
   const input = useRef<HTMLInputElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const inFlight = useRef(false);
+  const activeRequest = useRef<AbortController | null>(null);
   const raised = path.startsWith("/event/") || path === "/organizer/create";
 
   function close() { setOpen(false); launcher.current?.focus(); }
+  function newChat() {
+    activeRequest.current?.abort();
+    activeRequest.current = null;
+    inFlight.current = false;
+    setMessages([]);
+    setText("");
+    setBusy(false);
+    input.current?.focus();
+  }
   useEffect(() => {
     if (!open) return;
     input.current?.focus();
@@ -36,6 +46,8 @@ export function SiteAssistant() {
     const message = question.trim();
     if (!message || inFlight.current) return;
     inFlight.current = true;
+    const controller = new AbortController();
+    activeRequest.current = controller;
     const previous = messages.filter(item => item.role === "user").slice(-2).map(item => item.text);
     setMessages(items => [...items.slice(-19), {id: crypto.randomUUID(), role: "user", text: message}]);
     setText(""); setBusy(true);
@@ -43,12 +55,15 @@ export function SiteAssistant() {
     try {
       const response = await fetch("/api/site-assistant", {
         method: "POST", headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({message, history: previous, currentPath: path}), signal: AbortSignal.timeout(16000),
+        body: JSON.stringify({message, history: previous, currentPath: path}), signal: AbortSignal.any([controller.signal, AbortSignal.timeout(16000)]),
       });
       if (!response.ok) throw new Error("unavailable");
       reply = await response.json();
       if (typeof reply.reply !== "string" || !Array.isArray(reply.links)) throw new Error("invalid");
     } catch { reply = fallbackGuide(message, path); }
+    // A reset may have started a fresh conversation while this request settled.
+    if (activeRequest.current !== controller) return;
+    activeRequest.current = null;
     setMessages(items => [...items, {id: crypto.randomUUID(), role: "assistant", text: reply.reply, links: reply.links}]);
     setBusy(false); inFlight.current = false; input.current?.focus();
   }
@@ -56,9 +71,10 @@ export function SiteAssistant() {
   return <aside className={`nf-chat-widget fixed right-4 sm:right-6 z-50 flex flex-col items-end gap-3 ${raised ? "bottom-[calc(112px_+_env(safe-area-inset-bottom))]" : "bottom-[calc(24px_+_env(safe-area-inset-bottom))]"}`} aria-label={tr("NewFind AI assistant")}>
     {open && <section id="newfind-assistant" role="dialog" aria-modal="false" aria-labelledby="newfind-assistant-title"
       className="w-[min(380px,calc(100vw_-_32px))] max-h-[min(580px,calc(100dvh_-_160px))] flex flex-col rounded-lg border border-[var(--brand-border)] bg-[var(--brand-surface)] text-[var(--brand-text)] shadow-2xl overflow-hidden max-sm:fixed max-sm:inset-x-2 max-sm:bottom-[calc(8px_+_env(safe-area-inset-bottom))] max-sm:w-auto max-sm:max-h-[80dvh]">
-      <header className="flex items-center justify-between gap-3 bg-[var(--brand-green)] text-[var(--brand-on-green)] px-4 py-3 shrink-0">
-        <h2 id="newfind-assistant-title" className="text-control font-bold">{tr("NewFind AI assistant")}</h2>
+      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 bg-[var(--brand-green)] text-[var(--brand-on-green)] px-4 py-3 shrink-0">
+        <h2 id="newfind-assistant-title" className="text-control font-bold min-w-0 flex-1">{tr("NewFind AI assistant")}</h2>
         <button type="button" className="nf-hit min-h-11 min-w-11 rounded-lg font-bold hover:opacity-80" onClick={close} aria-label={tr("Close assistant")}>×</button>
+        {(messages.length > 0 || text.length > 0) && <button type="button" className="col-span-2 justify-self-start min-h-11 rounded-lg px-2 text-control font-bold hover:opacity-80" onClick={newChat}>{tr("New chat")}</button>}
       </header>
       <div ref={log} role="log" aria-label={tr("Assistant conversation")} aria-live="polite" aria-relevant="additions" className="p-4 space-y-4 overflow-y-auto min-h-0 text-small">
         <p>{tr("Ask me about NewFind, finding events, tickets or organising. I'll point you to the right page.")}</p>

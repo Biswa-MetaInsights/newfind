@@ -13,6 +13,7 @@ export const nl: Record<string, string> = {
   "Ask about NewFind…": "Stel een vraag over NewFind…",
   "AI website guide. Never share passwords or payment details.": "AI-websitegids. Deel nooit wachtwoorden of betaalgegevens.",
   "Ask NewFind": "Vraag het NewFind",
+  "New chat": "Nieuw gesprek",
   "You": "Jij",
   "Organiser onboarding": "Registratie als organisator",
   "Reset password": "Wachtwoord opnieuw instellen",

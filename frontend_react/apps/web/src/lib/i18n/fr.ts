@@ -13,6 +13,7 @@ export const fr: Record<string, string> = {
   "Ask about NewFind…": "Une question sur NewFind…",
   "AI website guide. Never share passwords or payment details.": "Guide IA du site. Ne partagez jamais de mots de passe ni de données de paiement.",
   "Ask NewFind": "Demander à NewFind",
+  "New chat": "Nouvelle discussion",
   "You": "Vous",
   "Organiser onboarding": "Inscription de l’organisateur",
   "Reset password": "Réinitialiser le mot de passe",
