@@ -58,6 +58,8 @@ async def admin_principal(request, client):
 async def authorize(request, service, path, client):
     path = path.strip("/")
     method = request.method
+    if service == 'event' and path == 'site-guide/permit' and method == 'POST':
+        return
     # The admin console. First, so no public rule below can open an admin path.
     if service in {"auth", "user", "event"} and path.split("/")[0] == "admin":
         await admin_principal(request, client)

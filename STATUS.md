@@ -18,6 +18,10 @@ Verified in the public browser: enabled Google button; Google account chooser; o
 
 Remaining OAuth evidence: separate fresh-account signup, explicit linking of an existing password account, logout/returning-login cycle, cancellation, and real-device/mobile callback testing. Automated social-auth and credential-configuration suite passed 26 tests before activation; those isolated tests do not replace the remaining live journeys. Facebook remains disabled.
 
+## Site-wide AI guide admission — release candidate
+
+The public POST `/event/site-guide/permit` reserves durable counters in the existing event database before a frontend model request. Limits are six per rotating visitor hash per minute, twenty per hour and five hundred globally per UTC day. Conditional updates are atomic and persisted across service restarts; any failed bucket rolls back the full reservation. Expired counters are removed on subsequent requests. No question text, IP addresses, account identities or private messages enter this table. It grants no account or organiser permissions. The separate site-wide guide is implemented by the Next.js frontend; private organiser conversations retain their existing access checks. Deployment pending.
+
 ## Private organiser–attendee chat — deployed 2026-12-27
 
 The shared event room is replaced by one conversation per event and attendee. Only that attendee and the event organiser can list, read, send or mark messages read; another ticket holder and administrators receive no access. New private tables leave historical shared messages untouched and unavailable through the retired endpoints (410). The AI event assistant is removed from the event page and its backend route is removed; no OpenAI key is required.
