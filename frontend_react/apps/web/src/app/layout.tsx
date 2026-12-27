@@ -10,7 +10,6 @@ import Script from "next/script";
 import { Roboto, Caveat } from "next/font/google";
 import { QueryProvider } from "@/providers/query-provider";
 import { ThemeProvider } from "@/providers/theme-provider";
-import { ChatPresence } from "@/components/ChatPresence";
 // PARKED 2026-11-17 (Gautham): the dev banner is no longer shown. DevBanner.tsx stays (frontend_testing is never deleted).
 // import { DevBanner } from "@/frontend_testing/DevBanner";
 import { LanguageSync } from "@/lib/i18n";
@@ -117,7 +116,7 @@ export default function RootLayout({
             <AnnouncementBanner />
             {children}
             {/* Invisible: lights the navbar chat button on new messages. */}
-            <ChatPresence />
+
             {ANALYTICS_ENABLED && <Script src="/_vercel/insights/script.js" strategy="afterInteractive" />}
           </QueryProvider>
         </ThemeProvider>

@@ -26,6 +26,12 @@ Home, `/explore` and `/event/[id]` send their listings in the HTML (regenerated 
 
 **Prices of imported listings** use published admission metadata from the API, with a fallback for older listings' conditions text (`lib/source-price.ts`). Cards and details show free admission, an amount, a range, a starting price, or "Price not listed". Free/price/currency filtering and price ordering run on the backend before pagination. Native ticket amounts remain separate and unchanged. The public OpenAgenda export does not include v2 structured ticket offers; many listings provide no usable price. Searches retain a 100 km default and can widen to 250 km.
 
+## Private organiser–attendee chat — release candidate
+
+The shared event room is replaced by one conversation per event and attendee. Only that attendee and the event organiser can list, read, send or mark messages read; another ticket holder and administrators receive no access. New private tables leave historical shared messages untouched and unavailable through the retired endpoints (410). The AI event assistant is removed from the event page and its backend route is removed; no OpenAI key is required.
+
+The event page offers “Message organiser privately”; organisers can choose “Message privately” beside an attendee. Inbox entries identify the other person and the event, messages persist, retries do not duplicate sends, and unread cursors track only messages actually received by the client. Two-way API journeys with distinct accounts, a separate attendee isolation check and backend restart persistence passed. Browser end-to-end verification and coordinated production deployment remain pending; this is not yet a live-release claim.
+
 ## Verification
 
 61 automated tests passed across the session client/store, event registration rules and isolated gateway/service journeys. One optional backup test was skipped. The TypeScript check, production build and focused lint passed; one existing Navbar warning remains. The shipping TypeScript booking client passed booking/retry/restart/account-isolation checks against isolated services. Live read-only checks passed for discovery and the public application pages.

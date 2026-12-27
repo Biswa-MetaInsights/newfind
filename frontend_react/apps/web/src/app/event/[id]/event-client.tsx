@@ -11,8 +11,7 @@ import { eventsSource, isDummyMode } from "@/lib/data-source";
 import type { Review, ReviewAggregates } from "@eventmind/api";
 import { useAuthStore } from "@eventmind/store";
 import { Navbar } from "@/components/navbar/Navbar";
-import { EventChatWidget } from "@/components/EventChatWidget";
-import { SHOW_EVENT_ASSISTANT } from "@/frontend_testing/dev-flags";
+import { PrivateChatButton } from "@/components/PrivateChatButton";
 import {
   EventBackButton,
   EventCancelButton,
@@ -509,6 +508,7 @@ export function EventDetailPage({ id, context }: { id: string; context?: ReactNo
               the one person who still has work to do here, and greying out
               their attendee list is the opposite of helpful. */}
           <div className={`order-1 md:order-2 ${organiserView ? "" : DIMMED}`}>
+            {!external && !isDummyMode && <PrivateChatButton eventId={event.id} organizer={isOwner} />}
             {organiserView ? (
               <OrganiserEventCard event={event} organiserName={organizerName} verified={organizerVerified} />
             ) : (
@@ -555,9 +555,8 @@ export function EventDetailPage({ id, context }: { id: string; context?: ReactNo
           empty rail leaves no orphaned rule behind. */}
       <SimilarEvents event={event} />
 
-      {/* ── AI Event Assistant widget ── */}
       {/* Dummy mode only in the product; the dev flag adds real mode locally. */}
-      {(isDummyMode || SHOW_EVENT_ASSISTANT) && <EventChatWidget event={event} bar={!organiserView || lifecycle === "draft" ? "always" : "none"} />}
+
 
       {/* ── Sticky bar ──
           ⚠️ It follows the sidebar: the organiser's says what they came to find

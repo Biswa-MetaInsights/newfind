@@ -29,14 +29,15 @@ export async function loadOverview() {
   return apiClient.get<Overview>(`/ticket/organizer/${currentUserId()}/overview`);
 }
 export interface Notice { id: string; title: string; body: string; kind: string; href: string; created_at: string; read_at: string | null }
-export interface Room { id: string; name: string; unread_count: number; organizer: boolean }
+export interface Room { id: string; name: string; event_id: string; participant_name: string; unread_count: number; organizer: boolean }
 export interface RoomMessage { id: string; sender_id: string; name: string; content: string; is_organizer: boolean; created_at: string }
 export const collaboration = {
   notices: () => apiClient.get<{items: Notice[]; unread_count: number}>('/event/notifications'),
   read: (id: string) => apiClient.post(`/event/notifications/${id}/read`),
   readAll: () => apiClient.post('/event/notifications/read'),
   rooms: () => apiClient.get<Room[]>('/event/rooms'),
-  messages: (id: string, before?:string) => apiClient.get<RoomMessage[]>(`/event/${id}/messages`,{params:{before}}),
-  post: (id: string, content: string, request_id: string) => apiClient.post(`/event/${id}/messages`, {content, request_id}),
-  readRoom: (id: string) => apiClient.post(`/event/${id}/messages/read`),
+  start: (eventId: string, attendee_id?: string) => apiClient.post<Room>(`/event/${eventId}/conversations`, {attendee_id}),
+  messages: (id: string, before?:string) => apiClient.get<RoomMessage[]>(`/event/conversations/${id}/messages`,{params:{before}}),
+  post: (id: string, content: string, request_id: string) => apiClient.post(`/event/conversations/${id}/messages`, {content, request_id}),
+  readRoom: (id: string, message_id: string) => apiClient.post(`/event/conversations/${id}/read`, {message_id}),
 };
