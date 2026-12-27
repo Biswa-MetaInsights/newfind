@@ -75,7 +75,7 @@ def attendees(organizer_id: UUID, event_id: UUID | None = None, offset: int = Qu
         person = profiles[user_id]
         event = event_map[str(ticket.event_id)]
         name = person['full_name']
-        row = {'id': str(ticket.id), 'eventId': str(ticket.event_id), 'name': name,
+        row = {'id': str(ticket.id), 'userId': user_id, 'eventId': str(ticket.event_id), 'name': name,
                'initials': ''.join(w[0] for w in name.split()[:2]), 'email': person.get('email', ''),
                'phone': '', 'ticket': (ticket.seat_info or {}).get('type', 'General Admission'),
                'paid': float(ticket.price_paid), 'currency': event['currency'],

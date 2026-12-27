@@ -315,16 +315,18 @@ def test_professional_event_operations_and_cross_border_discovery(core):
     people = client.get(f'/ticket/organizer/{owner}/attendees', headers=oh)
     assert people.status_code == 200, people.text
     assert people.json()[0]['email'] == 'professional-attendee@example.org'
-    assert client.get(f'/event/{eid}/messages', headers=sh).status_code == 403
-    assert client.post(f'/event/{eid}/messages', headers=gh, json={'content': 'Participant question'}).status_code == 201
-    assert client.post(f'/event/{eid}/messages', headers=oh, json={'content': 'Organizer answer'}).status_code == 201
+    room = client.post(f'/event/{eid}/conversations', headers=gh, json={}).json()['id']
+    messages_url = f'/event/conversations/{room}/messages'
+    assert client.get(messages_url, headers=sh).status_code == 404
+    assert client.post(messages_url, headers=gh, json={'content': 'Participant question', 'request_id': str(uuid4())}).status_code == 201
+    assert client.post(messages_url, headers=oh, json={'content': 'Organizer answer', 'request_id': str(uuid4())}).status_code == 201
     restart('event')
-    messages = client.get(f'/event/{eid}/messages', headers=gh)
+    messages = client.get(messages_url, headers=gh)
     assert len(messages.json()) == 2 and messages.json()[1]['is_organizer'] is True
     assert messages.json()[0]['name'] == 'professional-attendee'
     rooms = client.get('/event/rooms', headers=gh)
     assert rooms.status_code == 200 and rooms.json()[0]['unread_count'] == 1
-    assert client.post(f'/event/{eid}/messages/read', headers=gh).status_code == 200
+    assert client.post(f'/event/conversations/{room}/read', headers=gh, json={'message_id': messages.json()[-1]['id']}).status_code == 200
     assert client.get('/event/rooms', headers=gh).json()[0]['unread_count'] == 0
     assert client.post(f'/ticket/check-in/{eid}', headers=sh, json={'qr_code_hash': ticket['qr_code_hash']}).status_code == 403
     checked = client.post(f'/ticket/check-in/{eid}', headers=oh, json={'qr_code_hash': ticket['qr_code_hash']})

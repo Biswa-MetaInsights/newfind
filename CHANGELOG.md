@@ -13,6 +13,10 @@
 
 ---
 
+## 2026-12-27
+
+- Prepare private organiser–attendee messaging with participant isolation and saved history; retire shared rooms and remove the AI event assistant. Production rollout pending.
+
 ## 2026-12-22
 - Event listings refresh twice a day after the next backend deploy, and duplicates left by separate imports are hidden.
 

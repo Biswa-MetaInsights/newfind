@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.event_endpoints import router as event_router
 from app.api.workspace import router as workspace_router
-from app.api.chat_endpoint import router as chat_router
+from app.api.private_chat import router as private_chat_router
 from app.api.admin import router as admin_router
 from app.db.session import engine
 from app.models.event import Base
@@ -44,9 +44,9 @@ app.add_middleware(
 # Include routers
 # Admin first: workspace's /{event_id}/… routes would otherwise capture /admin/….
 app.include_router(admin_router)
+app.include_router(private_chat_router)
 app.include_router(workspace_router)
 app.include_router(event_router)
-app.include_router(chat_router)
 
 @app.on_event('startup')
 def start_delivery():

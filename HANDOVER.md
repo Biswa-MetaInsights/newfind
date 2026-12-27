@@ -376,7 +376,7 @@ Communities are active in the professional-QA candidate, with persisted membersh
 |---|---|
 | `components/navbar/Navbar.tsx` | Sticky top nav, 72px — split by audience (Participants / Organisers) |
 | `components/ChatPresence.tsx` | Invisible app-wide listener that lights the navbar chat glow |
-| `components/EventChatWidget.tsx` | AI chat widget on `/event/[id]` |
+| `components/PrivateChatButton.tsx` | Starts a private attendee–organiser conversation |
 | `components/CityPicker.tsx` | City selector — `CITIES[0]` is the Online pseudo-city |
 | `components/ShareModal.tsx` | Desktop fallback when the native share sheet is unavailable |
 | `components/Footer.tsx` | Site footer — **intentionally not themed** |

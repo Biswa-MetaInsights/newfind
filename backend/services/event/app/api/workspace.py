@@ -155,79 +155,13 @@ def mark_notice_read(notice_id: UUID, claims=Depends(identity), db: Session = De
     return {'ok': True}
 
 
-@router.get('/rooms')
-def rooms(authorization: str = Header(''), claims=Depends(identity), db: Session = Depends(get_db)):
-    tickets = service_get('TICKETING', '/tickets/user/' + claims['sub'], {'Authorization': authorization})
-    ids = {UUID(row['event_id']) for row in tickets}
-    events = db.query(Event).filter((Event.organizer_id == UUID(claims['sub'])) | Event.id.in_(ids), Event.deleted_at.is_(None)).order_by(Event.start_date.desc()).limit(200).all()
-    result = []
-    for event in events:
-        last = db.query(RoomRead).filter_by(event_id=event.id, user_id=UUID(claims['sub'])).first()
-        unread = db.query(EventMessage).filter(EventMessage.event_id == event.id,
-                                              EventMessage.user_id != UUID(claims['sub']))
-        if last:
-            unread = unread.filter(EventMessage.created_at > last.read_at)
-        result.append({'id': str(event.id), 'name': event.title, 'unread_count': unread.count(),
-                       'organizer': str(event.organizer_id) == claims['sub']})
-    return result
-
-
-class MessageInput(BaseModel):
-    request_id: UUID | None = None
-    content: str = Field(min_length=1, max_length=4000)
-
-
+# Shared rooms are retired. Preserve their historical records, but never expose
+# them as private conversations or allow old clients to continue posting.
 @router.get('/{event_id}/messages')
-def messages(event_id: UUID, before: datetime | None = None, limit: int = Query(50, ge=1, le=100),
-             claims=Depends(identity), db: Session = Depends(get_db)):
-    event = event_or_404(db, event_id)
-    require_member(event, claims)
-    query = db.query(EventMessage).filter(EventMessage.event_id == event_id)
-    if before:
-        query = query.filter(EventMessage.created_at < before)
-    rows = query.order_by(EventMessage.created_at.desc(), EventMessage.id.desc()).limit(limit).all()
-    return [{'id': str(row.id), 'sender_id': str(row.user_id), 'name': row.name, 'content': row.content,
-             'is_organizer': row.user_id == event.organizer_id, 'created_at': row.created_at} for row in reversed(rows)]
-
-
-@router.post('/{event_id}/messages', status_code=201)
-def post_message(event_id: UUID, data: MessageInput, claims=Depends(identity), db: Session = Depends(get_db)):
-    event = event_or_404(db, event_id)
-    require_member(event, claims)
-    if not data.content.strip():
-        raise HTTPException(422, 'Write a message first')
-    if data.request_id:
-        existing = db.get(EventMessage, data.request_id)
-        if existing:
-            if existing.user_id != UUID(claims['sub']) or existing.event_id != event_id or existing.content != data.content.strip():
-                raise HTTPException(409, 'Message request already used')
-            return {'id': str(existing.id)}
-    # Identity is looked up on the server, never accepted from a message payload.
-    profile = service_get('USER', '/users/' + claims['sub'])
-    row = EventMessage(id=data.request_id or uuid4(), event_id=event_id, user_id=UUID(claims['sub']),
-                       name=profile['full_name'], content=data.content.strip())
-    db.add(row)
-    try: db.commit()
-    except IntegrityError:
-        db.rollback()
-        existing = db.get(EventMessage, data.request_id) if data.request_id else None
-        if not existing or existing.user_id != UUID(claims['sub']) or existing.event_id != event_id or existing.content != data.content.strip():
-            raise HTTPException(409, 'Message request already used')
-        row = existing
-    return {'id': str(row.id)}
-
-
+@router.post('/{event_id}/messages')
 @router.post('/{event_id}/messages/read')
-def read_room(event_id: UUID, claims=Depends(identity), db: Session = Depends(get_db)):
-    event = event_or_404(db, event_id)
-    require_member(event, claims)
-    row = db.query(RoomRead).filter_by(event_id=event_id, user_id=UUID(claims['sub'])).first()
-    if not row:
-        row = RoomRead(event_id=event_id, user_id=UUID(claims['sub']))
-        db.add(row)
-    row.read_at = datetime.utcnow()
-    db.commit()
-    return {'ok': True}
+def retired_shared_room(event_id: UUID, claims=Depends(identity)):
+    raise HTTPException(410, 'Shared event rooms have closed. Open a private conversation.')
 
 
 class AnnouncementInput(BaseModel):
