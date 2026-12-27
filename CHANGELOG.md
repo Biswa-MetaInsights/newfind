@@ -7,6 +7,8 @@
 
 ## 2026-12-27
 
+- Add a site-wide NewFind AI guide with reviewed navigation links and off-topic refusals, separate from private organiser messages.
+
 - Prepare private organiser–attendee messaging with participant isolation and saved history; retire shared rooms and remove the AI event assistant. Production rollout pending.
 
 ## 2026-12-22

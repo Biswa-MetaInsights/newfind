@@ -14,6 +14,7 @@ import { ThemeProvider } from "@/providers/theme-provider";
 // import { DevBanner } from "@/frontend_testing/DevBanner";
 import { LanguageSync } from "@/lib/i18n";
 import { AnnouncementBanner } from "@/components/AnnouncementBanner";
+import { SiteAssistant } from "@/components/SiteAssistant";
 import { SkipLink } from "@/components/SkipLink";
 import { NO_FLASH_SCRIPT } from "@/lib/theme";
 import { siteOrigin } from "@/lib/event-server";
@@ -115,8 +116,7 @@ export default function RootLayout({
             <LanguageSync />
             <AnnouncementBanner />
             {children}
-            {/* Invisible: lights the navbar chat button on new messages. */}
-
+            <SiteAssistant />
             {ANALYTICS_ENABLED && <Script src="/_vercel/insights/script.js" strategy="afterInteractive" />}
           </QueryProvider>
         </ThemeProvider>

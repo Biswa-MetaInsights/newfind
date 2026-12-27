@@ -29,7 +29,7 @@ const sections = [
         <p><strong>Use of NewFind.</strong> We handle the searches, filters, saved events, event registrations, reviews, messages, and other actions needed to provide the features you use.</p>
         <p><strong>Location and preferences.</strong> You choose a city or location in the app. NewFind stores this choice in your browser. The current app does not request your device’s precise GPS location.</p>
         <p><strong>Browser storage and technical data.</strong> NewFind uses browser storage for necessary app state and preferences, such as sign-in state, saved items, selected city, and display settings. Hosting and security logs may include technical details such as IP address, browser information, and request time.</p>
-        <p><strong>AI features.</strong> If you use an event chat or AI feature, the text you submit and relevant event details may be sent to the AI provider configured for that feature (such as OpenAI or Google) to produce a response. Please do not submit sensitive personal information in a prompt.</p>
+        <p><strong>AI website guide.</strong> When you use Ask NewFind, your question and up to two previous questions are sent through Vercel AI Gateway to OpenAI to identify the relevant NewFind help topic. The guide does not read your private organiser conversations, tickets or account records, and it cannot perform actions for you. Its conversation stays in page memory until you reload; it is not saved as a NewFind conversation. Provider processing and retention policies also apply. Please do not submit passwords, payment details or sensitive personal information. We keep a daily rotating visitor hash and short-lived request counts to limit misuse; these counters contain no question text.</p>
         <p><strong>Payments.</strong> The current paid checkout is still under development and does not complete a card payment. Do not enter real payment-card details. If you attempt a paid checkout, NewFind may send your account identifier, event identifier, amount, and currency to its payment backend and Stripe to create a payment intent; NewFind does not send the card-number fields in the current implementation.</p>
       </>
     ),
@@ -90,7 +90,7 @@ export default function PrivacyPolicyPage() {
       <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-8 sm:px-8 lg:py-16">
         <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[var(--brand-green)]">NewFind · Legal</p>
         <h1 className="mt-3 text-4xl font-bold tracking-tight text-[var(--brand-text)] sm:text-5xl">Privacy Policy</h1>
-        <p className="mt-4 text-sm text-[var(--brand-hint)]">Last updated: 13 November 2026</p>
+        <p className="mt-4 text-sm text-[var(--brand-hint)]">Last updated: 27 December 2026</p>
         <p className="mt-5 lg:mt-8 text-lg leading-8 text-[var(--brand-text)]">This policy explains how MetaInsights BV handles personal data when you use NewFind at <a href="https://www.newfind.events" className="underline">newfind.events</a>.</p>
         <div className="mt-6 lg:mt-10 space-y-9 text-body lg:text-[15px] leading-7 text-[var(--brand-text)]">
           {sections.map((section) => (

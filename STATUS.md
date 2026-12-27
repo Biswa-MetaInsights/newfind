@@ -26,6 +26,12 @@ Home, `/explore` and `/event/[id]` send their listings in the HTML (regenerated 
 
 **Prices of imported listings** use published admission metadata from the API, with a fallback for older listings' conditions text (`lib/source-price.ts`). Cards and details show free admission, an amount, a range, a starting price, or "Price not listed". Free/price/currency filtering and price ordering run on the backend before pagination. Native ticket amounts remain separate and unchanged. The public OpenAgenda export does not include v2 structured ticket offers; many listings provide no usable price. Searches retain a 100 km default and can widen to 250 km.
 
+## Site-wide AI website guide — release candidate
+
+“Ask NewFind” is mounted once in the root layout for every page, including home and signed-out pages. It guides visitors to reviewed NewFind routes for discovery, booking, tickets, organiser tools, private messages, account support and policies. Unrelated questions receive an explicit apology and refusal. AI selects only a catalogue intent; generated prose, HTML and URLs are discarded. The guide never reads private conversations or account data and cannot perform actions. French and Dutch website translations cover its controls and reviewed replies.
+
+The Node route uses Vercel workload identity with AI Gateway and a catalog-verified small model; no browser key is included. Each model call first reserves durable admission on the existing backend: six per visitor per minute, twenty per hour and five hundred in total per UTC day. Only a rotating daily visitor hash and expiring counters are stored, never questions. If admission or generation fails, reviewed navigation remains available. Production activation and browser verification are pending.
+
 ## Private organiser–attendee chat — deployed 2026-12-27
 
 The shared event room is replaced by one conversation per event and attendee. Only that attendee and the event organiser can list, read, send or mark messages read; another ticket holder and administrators receive no access. New private tables leave historical shared messages untouched and unavailable through the retired endpoints (410). The AI event assistant is removed from the event page and its backend route is removed; no OpenAI key is required.
