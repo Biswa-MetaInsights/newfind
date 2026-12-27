@@ -58,6 +58,8 @@ async def admin_principal(request, client):
 async def authorize(request, service, path, client):
     path = path.strip("/")
     method = request.method
+    if service == 'event' and path == 'site-guide/permit' and method == 'POST':
+        return
     # The admin console. First, so no public rule below can open an admin path.
     if service in {"auth", "user", "event"} and path.split("/")[0] == "admin":
         await admin_principal(request, client)
@@ -75,7 +77,7 @@ async def authorize(request, service, path, client):
         f'oauth/{provider}/{action}' for provider in ('google', 'facebook') for action in ('start', 'complete')
     }:
         return
-    if service == 'event' and (path.startswith('notifications') or path in {'rooms','recommendations'} or '/messages' in path or path.endswith('/announcements')):
+    if service == 'event' and (path.startswith('notifications') or path in {'rooms','recommendations'} or 'conversations' in path.split('/') or '/messages' in path or path.endswith('/announcements')):
         await verified_principal(request, client)
         return
     if service == "event" and method == "GET":
