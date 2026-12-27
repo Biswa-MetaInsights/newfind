@@ -99,7 +99,9 @@ def verify(destination):
     stage = 'database readiness'
     try:
         for attempt in range(60):
-            probe = subprocess.run(prefix + ['pg_isready', '-U', 'postgres'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+            # The image's initialization server accepts Unix sockets before it
+            # shuts down. TCP becomes ready only on the final PostgreSQL server.
+            probe = subprocess.run(prefix + ['pg_isready', '-h', '127.0.0.1', '-U', 'postgres'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                    stderr=subprocess.DEVNULL)
             if probe.returncode == 0:
                 break
