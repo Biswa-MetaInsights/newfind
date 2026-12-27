@@ -37,6 +37,7 @@ import { useT, type Translate } from "@/lib/i18n";
 import { Suspense, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { PrivateChatButton } from "@/components/PrivateChatButton";
 import { apiClient } from "@eventmind/api";
 import { organizerSource, isDummyMode } from "@/lib/data-source";
 import { formatPrice } from "@/lib/currency";
@@ -53,7 +54,7 @@ import type { FilterOption, RowMenuItem } from "@/components/organizer/ConsoleUI
 import { TicketIcon, DownloadIcon } from "@/components/organizer/ConsoleIcons";
 
 /** Widened with the type scale — see the note on the Events page's TEMPLATE. */
-const TEMPLATE = "1.7fr 1.7fr 0.9fr 0.8fr 0.9fr 1.1fr 132px";
+const TEMPLATE = "1.7fr 1.7fr 0.9fr 0.8fr 0.9fr 1.1fr 240px";
 /** Column names — the head row, and the card labels below lg. */
 const COLS = ["Attendee", "Contact", "Ticket", "Paid", "Booked", "Status", <span key="a" className="text-right block">Actions</span>];
 
@@ -322,7 +323,7 @@ function AttendeesInner() {
           </div>
 
           <Card padded={false}>
-            <TableScroller minWidth={1000}>
+            <TableScroller minWidth={1140}>
               <TableHead
                 template={TEMPLATE}
                 columns={COLS}
@@ -417,7 +418,8 @@ function AttendeeRow({
         )}
       </div>
 
-      <div className="flex justify-end items-center gap-1.5">
+      <div className="flex flex-wrap justify-end items-center gap-1.5">
+        {!isDummyMode && a.userId && <PrivateChatButton eventId={a.eventId} attendeeId={a.userId} />}
         {a.status === "Refund requested" && (
           <RowAction disabled title={tr("Refund review arrives with the payments backend")}>{tr("Review")}</RowAction>
         )}

@@ -111,6 +111,7 @@ export const DUMMY_CURRENCY = assertOneCurrency(dummyMyEvents);
 export type AttendeeStatus = "Confirmed" | "Refund requested" | "Awaiting payment";
 
 export interface DummyAttendee {
+  userId?: string;
   id: string;
   /** The event they hold a ticket to — an id from `dummyMyEvents`. */
   eventId: string;

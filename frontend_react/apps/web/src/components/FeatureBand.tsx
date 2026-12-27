@@ -68,12 +68,10 @@
 import { T, useT } from '@/lib/i18n'
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { isDummyMode } from '@/lib/data-source'
 import { BRAND } from '@/lib/theme'
 import { GUTTERS } from '@/lib/layout'
 import { Wordmark } from './brand'
 import { TAG_SHAPE } from './EventBadges'
-import { SparkleIcon } from './EventIcons'
 import { ArrowButton } from './Rail'
 
 const GREEN = BRAND.green
@@ -160,58 +158,6 @@ function BodyLink({
   )
 }
 
-/** A miniature of the assistant's floating launcher, rendered inline in the
- *  assistant card's body so the copy can point at the control without naming a
- *  colour ("the terracotta button") that a reader on a dark theme, or a
- *  colour-blind reader, cannot verify. The round terracotta disc is what
- *  identifies it — that shape and fill are the launcher's, from
- *  `EventChatWidget.tsx`.
- *
- *  The glyph is the app's own `SparkleIcon`, deliberately NOT a pixel copy of
- *  the launcher's two-star cluster: at this size the small second star is
- *  sub-pixel and just dirties the disc — the same reason `SparkleIcon` is one
- *  sparkle and not three (see its note in `EventIcons.tsx`).
- *
- *  ⚠️ Stays terracotta through the card's green hover fill, on purpose: it is a
- *  picture of a control that is always terracotta, not text that should invert.
- *
- *  ⚠️ `align-middle`, NOT a `vertical-align` offset in em. An inline-flex box
- *  takes its baseline from its first flex item, and an `<svg>` is a replaced
- *  element with no baseline of its own — so the browser synthesizes one from the
- *  glyph's BOTTOM edge, which hangs the whole disc below the line of text. Any
- *  em offset is then a guess layered on top of a synthesized number that shifts
- *  with the glyph's size. `middle` ignores the baseline entirely and centres the
- *  disc on the text's x-height, which is stable at any size. Do not "restore" a
- *  numeric drop here — that is what sat it low the first time.
- *
- *  The `-translate-y` on top of it is the nudge from the x-height centre up to
- *  the CAP-height centre — the previous font's x-height is ~0.53em and its cap height
- *  ~0.71em, so their midpoints differ by ~0.09em, and that is the whole constant.
- *  A disc this much taller than the text reads low when centred on lowercase.
- *  It is a transform, NOT a vertical-align offset, so it stays independent of
- *  the synthesized baseline above. Re-derive it from the two metrics if the font
- *  changes; don't re-guess it.
- *
- *  ⚠️ `rounded-full` is correct here and is not a breach of the shape rule —
- *  this depicts a round icon control, the one category the rule exempts. */
-function AssistantLauncherGlyph() {
-  const tr = useT();
-  return (
-    <span
-      role="img"
-      aria-label={tr("assistant button")}
-      className="inline-flex items-center justify-center align-middle mx-[0.12em]
-                 -translate-y-[0.09em] w-[1.35em] h-[1.35em] rounded-full"
-      style={{
-        backgroundColor: 'var(--brand-terracotta)',
-        color: 'var(--brand-on-terracotta)',
-      }}
-    >
-      <SparkleIcon className="w-[0.8em] h-[0.8em]" />
-    </span>
-  )
-}
-
 const FEATURES: Record<Audience, Feature[]> = {
   participants: [
     {
@@ -222,8 +168,8 @@ const FEATURES: Record<Audience, Feature[]> = {
       // Spec: TODO.md §16. (The assistant card below is a DIFFERENT feature and
       // stays.)
       id: 'chat',
-      title: isDummyMode ? 'Talk to the organiser before you go' : 'Find your next event',
-      body: isDummyMode ? 'Every event has its own room. Ask the organiser, meet the people going, even before it starts. Say goodbye to endless emails.' : 'Explore upcoming events, read the details, and find something you want to join.',
+      title: 'Message your event organiser',
+      body: 'After booking, ask your organiser a question in a private conversation. Only you and the organiser can read your messages.',
     },
     // ⚠️ PARKED, NOT DELETED (Gautham, 2026-08-19) — "Everything in one feed" is
     // commented out so Participants runs two cards + the CTA tile. Uncomment to
@@ -237,20 +183,9 @@ const FEATURES: Record<Audience, Feature[]> = {
     //   body: 'Big-name listings and independent organisers, near you or online — one place, not five tabs.',
     // },
     {
-      id: 'assistant',
-      title: isDummyMode ? 'An AI assistant that knows the event inside out' : 'Your tickets, saved',
-      // ⚠️ THE GLYPH IS THE NOUN — it is not decoration beside a description of
-      // the button, it IS the word (Gautham, 2026-08-20: "the emoji/symbol alone
-      // is enough"). An earlier draft read "just tap the terracotta button" and
-      // named the colour, which a reader on a dark theme or with colour-vision
-      // deficiency cannot verify; the picture says it without that problem, and
-      // its `aria-label` ("assistant button") is what a screen reader reads in
-      // its place. **Do not delete it without putting words back.**
-      body: (
-        <>
-          {isDummyMode ? <><T>Ask it what to bring, where to go, what to expect, and more — just tap the</T>{' '}<AssistantLauncherGlyph /> <T>on any event to start chatting.</T></> : <T>Book a free event and find your confirmed ticket in My Dashboard whenever you sign in.</T>}
-        </>
-      ),
+      id: 'tickets',
+      title: 'Your tickets, saved',
+      body: <T>Book a free event and find your confirmed ticket in My Dashboard whenever you sign in.</T>,
     },
   ],
   // ⚠️ ORDER IS THE MESSAGE, not an accident. Array order IS render order — the

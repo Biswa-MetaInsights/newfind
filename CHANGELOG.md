@@ -5,6 +5,12 @@
 - City searches cover 100 km by default instead of 200 km, nearest first, with a one-tap wider search; event cards name the city and country.
 - The website can be read in English, French or Dutch; the language and location selectors sit at the top right of every page.
 
+## 2026-12-27
+
+- Add a site-wide NewFind AI guide with reviewed navigation links and off-topic refusals, separate from private organiser messages.
+
+- Prepare private organiser–attendee messaging with participant isolation and saved history; retire shared rooms and remove the AI event assistant. Production rollout pending.
+
 ## 2026-12-22
 - Explore's empty state now names the searched distance and city, or says online events are not tied to a location.
 - Close the marketing-audit gaps in the web app: listings in the server HTML of home, Explore and event pages; city pages at `/events/<city>` with filters and RSS, French and Dutch Brussels pages; full sitemap, canonicals, Event/Organization/list structured data, noindex on private pages; a visible homepage headline; "At a glance" on event pages. Imported listings no longer read "Free" in link previews.

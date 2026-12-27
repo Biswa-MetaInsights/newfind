@@ -26,6 +26,18 @@ Home, `/explore` and `/event/[id]` send their listings in the HTML (regenerated 
 
 **Prices of imported listings** use published admission metadata from the API, with a fallback for older listings' conditions text (`lib/source-price.ts`). Cards and details show free admission, an amount, a range, a starting price, or "Price not listed". Free/price/currency filtering and price ordering run on the backend before pagination. Native ticket amounts remain separate and unchanged. The public OpenAgenda export does not include v2 structured ticket offers; many listings provide no usable price. Searches retain a 100 km default and can widen to 250 km.
 
+## Site-wide AI website guide — release candidate
+
+“Ask NewFind” is mounted once in the root layout for every page, including home and signed-out pages. It guides visitors to reviewed NewFind routes for discovery, booking, tickets, organiser tools, private messages, account support and policies. Unrelated questions receive an explicit apology and refusal. AI selects only a catalogue intent; generated prose, HTML and URLs are discarded. The guide never reads private conversations or account data and cannot perform actions. French and Dutch website translations cover its controls and reviewed replies.
+
+The Node route uses Vercel workload identity with AI Gateway and a catalog-verified small model; no browser key is included. Each model call first reserves durable admission on the existing backend: six per visitor per minute, twenty per hour and five hundred in total per UTC day. Only a rotating daily visitor hash and expiring counters are stored, never questions. If admission or generation fails, reviewed navigation remains available. Production activation and browser verification are pending.
+
+## Private organiser–attendee chat — deployed 2026-12-27
+
+The shared event room is replaced by one conversation per event and attendee. Only that attendee and the event organiser can list, read, send or mark messages read; another ticket holder and administrators receive no access. New private tables leave historical shared messages untouched and unavailable through the retired endpoints (410). The AI event assistant is removed from the event page and its backend route is removed; no OpenAI key is required.
+
+The event page offers “Message organiser privately”; organisers can choose “Message privately” beside an attendee. Inbox entries identify the other person and the event, messages persist, retries do not duplicate sends, and unread cursors track only messages actually received by the client. Two-way API journeys with distinct accounts, a separate attendee isolation check and backend restart persistence passed. Deployed on 2026-12-27: backend implementation `26a7c590a609e4a24311e1876b833c0ce0e5df48`; frontend implementation `48214c590155a24100bed971393a7915e4e5bd5f`, Vercel production `dpl_9N3kPPhCaeiRpy5uvDaUDP958Yja` at https://www.newfind.events. The guarded backend release passed startup and health checks with other application start times unchanged; rollback manifest: `/opt/newfind/.releases/20261227T151025Z`. All 119 backend tests and 9 subtests passed (one optional test skipped); frontend type-check and focused chat lint passed. Public browser checks confirmed the new private-message wording and removal of the AI widget. Three disposable production QA accounts were registered, but no QA event, ticket or chat message was created: automatic approval review blocked verifying the disposable organiser. Complete live two-way messaging and authenticated browser verification remain pending explicit approval for that temporary QA permission. This entry supersedes older shared-room and AI-assistant readiness statements below.
+
 ## Verification
 
 61 automated tests passed across the session client/store, event registration rules and isolated gateway/service journeys. One optional backup test was skipped. The TypeScript check, production build and focused lint passed; one existing Navbar warning remains. The shipping TypeScript booking client passed booking/retry/restart/account-isolation checks against isolated services. Live read-only checks passed for discovery and the public application pages.
@@ -58,6 +70,6 @@ The owner approval question remains pending; a one-time import does not install 
 
 ## Remaining work
 
-Live organiser registration, event creation and booking still need verification. The requested live organiser submission awaits approval of the exact contact/address details. No production test accounts, tickets or messages were created during this run. Mobile touch, real-device and production concurrency tests remain open. Facebook sign-in and paid checkout are outside the free catalogue release.
+Private chat is deployed; complete live event creation, booking and two-way chat verification awaits explicit permission to temporarily verify the disposable QA organiser, then cancel its test event and revoke verification. Three disposable QA accounts were registered; no QA tickets or messages were created. Authenticated browser, mobile touch, real-device and production concurrency checks remain open. Facebook sign-in and paid checkout are outside this release.
 
 Communities remain parked for Phase 2. Gautham's UI and existing backend permission checks are preserved. Other hosted applications are unchanged.

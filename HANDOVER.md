@@ -348,8 +348,9 @@ checklist: `COMPONENTS.md` and `TODO.md` §12.
 | File | What it is |
 |---|---|
 | `components/navbar/Navbar.tsx` | Sticky top nav, 56px (64px from `lg`) — split by audience (Participants / Organisers) |
+| `components/SiteAssistant.tsx` | Site-wide AI guide with reviewed page links and off-topic refusal |
 | `components/ChatPresence.tsx` | Invisible app-wide listener that lights the navbar chat glow |
-| `components/EventChatWidget.tsx` | AI chat widget on `/event/[id]` |
+| `components/PrivateChatButton.tsx` | Starts a private attendee–organiser conversation |
 | `components/CityPicker.tsx` | City selector — `CITIES[0]` is the Online pseudo-city |
 | `components/LanguageSelect.tsx` | Website language selector (EN / FR / NL) |
 | `components/TranslatedNav.tsx` | Labelled nav for server components |
