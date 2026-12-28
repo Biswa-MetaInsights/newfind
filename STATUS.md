@@ -4,6 +4,8 @@ Last reviewed: 2026-12-28
 
 ## Frontend release
 
+Online discovery displays the effective Online format for the Online location, including its URL and active chip. Choosing All/In-Person or clearing it restores the last physical search location. Cards and event details label Hybrid attendance explicitly; physical venues remain visible for genuine hybrid events. OpenAgenda UID 69033673 is source-confirmed Mixed attendance with an online viewing URL.
+
 General branding uses location-neutral discovery text in the homepage heading, default metadata, app manifest, Explore, city directory and About copy. Specific city pages and the selected results location retain their actual place names.
 
 Organiser signup deployed and Google return to company setup verified: `/auth/organizer` opens the shared Google or email signup in organiser mode and continues to existing company onboarding. `/auth` keeps the attendee flow. Organiser navigation includes “Become an organiser”. This changes navigation only; profile submission and publishing approval remain enforced by the backend.

@@ -394,6 +394,8 @@ export function EventDetailPage({ id, context }: { id: string; context?: ReactNo
               when three tags split the block into two rows. */}
           <div className="mt-6 flex flex-wrap items-end justify-center gap-1.5">
             <CategoryBadge category={category} />
+            {event.event_type === "Hybrid" && <span className="text-meta font-semibold">{tr("Hybrid")} · {tr("Online")} + {tr("In-Person")}</span>}
+            {event.event_type === "Online" && <span className="text-meta font-semibold">{tr("Online")}</span>}
             <EventBadges types={card.badgeTypes} align="center" />
           </div>
         </div>

@@ -288,9 +288,22 @@ export function ExploreContent() {
     return CITIES.find(c=>c.name===searchParams.get('city'))??null;
   });
   const city = localCity ?? selectedCity;
+  const lastPhysicalCity = useRef(isOnlineCity(city) ? DEFAULT_CITY : city);
+  const effectiveEventType = isOnlineCity(city) ? EVENT_FORMATS.online : eventType;
   function selectCity(next: City) {
+    if (isOnlineCity(next) && !isOnlineCity(city)) lastPhysicalCity.current = city;
+    if (!isOnlineCity(next)) {
+      lastPhysicalCity.current = next;
+      if (isOnlineCity(city)) setEventType("All");
+    }
     setCity(next);
     setStoredCity(next);
+  }
+  function selectFormat(next: string) {
+    if (isOnlineCity(city) && next !== EVENT_FORMATS.online) {
+      selectCity(lastPhysicalCity.current);
+    }
+    setEventType(next);
   }
   const locationReady = localCity !== null || hasHydrated;
   // Either end may be null, which means "unbounded that way" — not 0, and not
@@ -322,10 +335,10 @@ export function ExploreContent() {
 
   useEffect(()=>{
     if (!locationReady) return;
-    const params=new URLSearchParams({city:city.name,lat:String(city.lat),lng:String(city.lng),radius:String(radius),sort,q,category,event_type:eventType,currency:priceCurrency,date_from:dateFrom,date_to:dateTo,selling_fast:String(sellingFast)});
+    const params=new URLSearchParams({city:city.name,lat:String(city.lat),lng:String(city.lng),radius:String(radius),sort,q,category,event_type:effectiveEventType,currency:priceCurrency,date_from:dateFrom,date_to:dateTo,selling_fast:String(sellingFast)});
     if(priceMin!=null)params.set('price_min',String(priceMin));if(priceMax!=null)params.set('price_max',String(priceMax));
     window.history.replaceState(null,'',`/explore?${params}`);
-  },[locationReady,city,radius,sort,q,category,eventType,priceCurrency,dateFrom,dateTo,sellingFast,priceMin,priceMax]);
+  },[locationReady,city,radius,sort,q,category,effectiveEventType,priceCurrency,dateFrom,dateTo,sellingFast,priceMin,priceMax]);
   const online = isOnlineCity(city) || eventType === EVENT_FORMATS.online;
   const showEvents = view !== "communities";
   // PARKED 2026-08-14 (MVP) — its only reader was the community query's `enabled`.
@@ -505,7 +518,7 @@ export function ExploreContent() {
 
   const activeFiltersCount = [
     category !== "All",
-    showEventFilters && eventType !== "All",
+    showEventFilters && effectiveEventType !== "All",
     showEventFilters && sellingFast,
     showEventFilters && hasPriceRange,
     showEventFilters && hasDateFilter,
@@ -550,7 +563,7 @@ export function ExploreContent() {
 
   function clearFilters() {
     setCategory("All");
-    setEventType("All");
+    selectFormat("All");
     setSellingFast(false);
     setRadius(DEFAULT_RADIUS);
     clearPrice();
@@ -832,8 +845,8 @@ export function ExploreContent() {
                   <FilterSection label={tr("Format")} row>
                     <SegmentedControl
                       options={EVENT_TYPES}
-                      value={eventType}
-                      onChange={setEventType}
+                      value={effectiveEventType}
+                      onChange={selectFormat}
                       ariaLabel={tr("Format")}
                     />
                   </FilterSection>
@@ -950,8 +963,8 @@ export function ExploreContent() {
                     {category !== "All" && (
                       <ActiveChip label={tr("Category · {category}", { category: tr(category) })} onRemove={() => setCategory("All")} />
                     )}
-                    {showEventFilters && eventType !== "All" && (
-                      <ActiveChip label={tr("Format · {eventType}", { eventType: tr(eventType) })} onRemove={() => setEventType("All")} />
+                    {showEventFilters && effectiveEventType !== "All" && (
+                      <ActiveChip label={tr("Format · {eventType}", { eventType: tr(effectiveEventType) })} onRemove={() => selectFormat("All")} />
                     )}
                     {showEventFilters && sellingFast && (
                       <ActiveChip label={tr("Selling Fast")} onRemove={() => setSellingFast(false)} />

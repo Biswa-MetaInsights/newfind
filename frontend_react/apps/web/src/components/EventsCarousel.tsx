@@ -402,6 +402,13 @@ export function EventCardItem({
           {event.title}
         </h3>
 
+        {event.eventType === "Hybrid" && (
+          <p className="text-meta font-semibold" style={{ color: TEXT }}>
+            {tr("Hybrid")} · {tr("Online")} + {tr("In-Person")}
+          </p>
+        )}
+        {event.eventType === "Online" && <p className="text-meta font-semibold" style={{ color: TEXT }}>{tr("Online")}</p>}
+
         {/* Date + time. Each glyph is bound tight to its own label (gap-[3px]) and the
             pairs are spaced apart (gap-3.5), so the row reads as two fields
             rather than four evenly-spaced things. */}
