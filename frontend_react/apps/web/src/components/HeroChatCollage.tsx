@@ -316,7 +316,7 @@ export function HeroChatCollage({ totalEvents }: { totalEvents?: number }) {
           count is live; without it (API down) the sentence stands on its own. */}
       <div className={`${GUTTERS} pt-5 lg:pt-10 text-center`}>
         <h1 className="mx-auto max-w-[900px] font-extrabold leading-tight tracking-[-0.5px]" style={{ fontSize: "clamp(26px, 3.2vw, 38px)" }}>
-          {tr("Find events in Brussels and across Europe")}
+          {tr("Discover events and experiences")}
         </h1>
         <p className="mt-2 text-body">
           {totalEvents ? tr("{n} upcoming events in one place.", { n: totalEvents.toLocaleString(tr.locale("en-GB")) }) : tr("Upcoming events in one place.")} {tr("Free to browse, no account needed.")}

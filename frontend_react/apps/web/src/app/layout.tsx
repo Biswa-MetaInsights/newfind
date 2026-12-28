@@ -37,12 +37,12 @@ const handFont = Caveat({
 });
 
 // The title and description a search result and a shared link show. They name the
-// launch city and what the site is for. ⚠️ Keep in step with
+// purpose without limiting it to a launch city or region. ⚠️ Keep in step with
 // public/manifest.webmanifest, and keep "communities" out of both while they are
 // parked for Phase 2. Do not promise "free events": imported listings carry no price.
-const SITE_TITLE = "NewFind: events in Brussels and across Europe";
+const SITE_TITLE = "NewFind: discover events and experiences";
 const SITE_DESCRIPTION =
-  "Find concerts, exhibitions, workshops and other things to do in Brussels and cities across Europe, in one place. Free to browse.";
+  "Discover online and in-person events, concerts, workshops and experiences. Find your next event or publish your own. Free to browse.";
 
 export const metadata: Metadata = {
   // Absolute base for og:image and other metadata URLs. Without it Next fell back

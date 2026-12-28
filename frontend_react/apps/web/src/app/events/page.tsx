@@ -7,8 +7,8 @@ import { pageMetadata } from "@/lib/seo";
 
 export const revalidate = 1800;
 export const metadata = pageMetadata({
-  title: "Events by city: Brussels, London, Paris and more · NewFind",
-  description: "Pick a city and see what is on: upcoming events in Brussels, Geneva, Lille, Luxembourg, London, Paris, Helsinki and more. Free to browse.",
+  title: "Events by city · NewFind",
+  description: "Pick a city and discover upcoming events nearby. Browse by location, date and category. Free to browse.",
   path: "/events",
 });
 

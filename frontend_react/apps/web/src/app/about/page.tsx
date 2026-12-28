@@ -3,7 +3,7 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
   title: "About NewFind",
-  description: "NewFind lists online and in-person events in Brussels and across Europe, and gives organisers a place to publish and manage their own.",
+  description: "Discover online and in-person events with NewFind, and publish and manage your own as an organiser.",
   path: "/about",
 });
 

@@ -14,7 +14,6 @@ const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
     title: "Discover",
     links: [
       { label: "Explore Events", href: "/explore?view=events" },
-      { label: "Events in Brussels", href: "/events/brussels" },
       { label: "Events by City", href: "/events" },
       // PARKED 2026-08-14 (MVP) — communities are deferred to Phase 2.
       // { label: "Communities", href: "/explore?view=communities" },

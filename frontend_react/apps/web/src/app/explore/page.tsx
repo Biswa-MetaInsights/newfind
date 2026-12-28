@@ -20,7 +20,7 @@ import { ExploreContent } from "./explore-client";
 export const revalidate = 1800;
 export const metadata = pageMetadata({
   title: "Explore events near you · NewFind",
-  description: "Browse upcoming online and in-person events across Europe by city, date and category: concerts, exhibitions, workshops, networking and more. Free to browse.",
+  description: "Browse upcoming online and in-person events by location, date and category: concerts, exhibitions, workshops, networking and more. Free to browse.",
   path: "/explore",
 });
 

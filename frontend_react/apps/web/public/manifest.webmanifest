@@ -1,7 +1,7 @@
 {
-  "name": "NewFind: events in Brussels and across Europe",
+  "name": "NewFind: discover events and experiences",
   "short_name": "NewFind",
-  "description": "Find concerts, exhibitions, workshops and other things to do in Brussels and cities across Europe, in one place. Free to browse.",
+  "description": "Discover online and in-person events, concerts, workshops and experiences. Find your next event or publish your own. Free to browse.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F2EFEA",
