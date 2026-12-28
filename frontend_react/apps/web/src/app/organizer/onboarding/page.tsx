@@ -98,7 +98,7 @@ export default function OrganizerOnboardingPage() {
 
   useEffect(() => {
     if (!hasHydrated) return;
-    if (!isAuthenticated) { router.replace("/auth"); return; }
+    if (!isAuthenticated) { router.replace("/auth/organizer"); return; }
     /* An organiser who already has a profile normally gets bounced straight to
        the create form. Under the dev bypass that redirect is exactly what stops
        you from LOOKING at this page — and it would fire the moment the create

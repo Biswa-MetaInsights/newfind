@@ -1,6 +1,12 @@
 // Dutch website text. The key is the English sentence exactly as the code writes it.
 // scripts/i18n.test.mjs fails when a sentence in the code has no entry here.
 export const nl: Record<string, string> = {
+  "Become an organiser": "Organisator worden",
+  "Join as an attendee": "Deelnemen als bezoeker",
+  "Organiser sign in": "Inloggen als organisator",
+  "Sign up as an organiser": "Aanmelden als organisator",
+  "Create your account, then add your organisation details.": "Maak je account aan en voeg daarna je organisatiegegevens toe.",
+
   "NewFind AI assistant": "NewFind AI-assistent",
   "Close assistant": "Assistent sluiten",
   "Assistant conversation": "Gesprek met de assistent",
@@ -622,7 +628,6 @@ export const nl: Record<string, string> = {
   "More actions for {name}": "Meer acties voor {name}",
   "The organiser console is for organisers": "De organisatorconsole is voor organisatoren",
   "This is where you'd manage the events you run — tickets sold, questions from attendees, who walked in, and what you earned. Set yourself up as an organiser and it opens, showing only your own events.": "Hier beheer je de evenementen die je organiseert: verkochte tickets, vragen van deelnemers, wie er binnenkwam en wat je verdiende. Stel jezelf in als organisator om de console te openen; je ziet alleen je eigen evenementen.",
-  "Become an organiser": "Organisator worden",
   "Console search arrives with the organiser backend": "Zoeken in de console komt samen met de backend voor organisatoren",
   "Search events, attendees…": "Zoek evenementen, deelnemers…",
   "Sample data —": "Voorbeeldgegevens —",

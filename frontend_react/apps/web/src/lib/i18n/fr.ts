@@ -1,6 +1,12 @@
 // French website text. The key is the English sentence exactly as the code writes it.
 // scripts/i18n.test.mjs fails when a sentence in the code has no entry here.
 export const fr: Record<string, string> = {
+  "Become an organiser": "Devenir organisateur",
+  "Join as an attendee": "Rejoindre en tant que participant",
+  "Organiser sign in": "Connexion organisateur",
+  "Sign up as an organiser": "Inscription organisateur",
+  "Create your account, then add your organisation details.": "Créez votre compte, puis ajoutez les informations de votre organisation.",
+
   "NewFind AI assistant": "Assistant IA NewFind",
   "Close assistant": "Fermer l’assistant",
   "Assistant conversation": "Conversation avec l’assistant",
@@ -622,7 +628,6 @@ export const fr: Record<string, string> = {
   "More actions for {name}": "Plus d’actions pour {name}",
   "The organiser console is for organisers": "La console organisateur est réservée aux organisateurs",
   "This is where you'd manage the events you run — tickets sold, questions from attendees, who walked in, and what you earned. Set yourself up as an organiser and it opens, showing only your own events.": "C’est ici que vous géreriez vos événements : billets vendus, questions des participants, entrées et revenus. Créez votre profil d’organisateur pour l’ouvrir ; vous n’y verrez que vos propres événements.",
-  "Become an organiser": "Devenir organisateur",
   "Console search arrives with the organiser backend": "La recherche arrivera avec le système organisateur",
   "Search events, attendees…": "Rechercher événements, participants…",
   "Sample data —": "Données d’exemple —",

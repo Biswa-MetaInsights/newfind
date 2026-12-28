@@ -9,6 +9,8 @@ import { apiClient, isAxiosError } from "@eventmind/api";
 import { useAuthStore } from "@eventmind/store";
 import type { AuthTokens } from "@eventmind/types";
 
+import { consumeSignInDestination } from "@/lib/organiser-signin";
+
 export function SocialCallback({ provider }: { provider: "google" | "facebook" }) {
   const tr = useT();
   const router = useRouter();
@@ -33,7 +35,7 @@ export function SocialCallback({ provider }: { provider: "google" | "facebook" }
         useAuthStore.getState().setAuth(data.email, {
           access_token: data.access_token, refresh_token: data.refresh_token, token_type: data.token_type,
         });
-        router.replace(data.linked ? "/dashboard?tab=profile" : "/dashboard");
+        router.replace(consumeSignInDestination(state, data.linked, () => window.sessionStorage));
       } catch (cause) {
         setError(isAxiosError(cause) && typeof cause.response?.data?.detail === "string"
           ? cause.response.data.detail : "Sign-in could not be completed. Please return to sign in and try again.");

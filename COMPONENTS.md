@@ -93,6 +93,7 @@
 | `components/ShareModal.tsx` | Desktop fallback when the native share sheet is unavailable | **Portalled to `<body>` via `createPortal` — do not remove.** It opens from inside cards and heroes that are `overflow-hidden` and apply a `transform` on hover; a transformed ancestor becomes the containing block for `position: fixed`, so rendering in place pins the overlay inside the card and clips it away. |
 | `components/Footer.tsx` | Site footer | Deep-green block, **intentionally not themed**.  Tagline and social links come from `/admin/content`; a social icon with no URL renders nothing. |
 | `components/SkipLink.tsx` | Skip link | First focusable element. Not every page has a `<main>`, so the target is found at click time: `<main>`, else the element after the first header/nav. |
+| `components/AuthForm.tsx` | Shared attendee and organiser authentication | `/auth` retains attendee signup; `/auth/organizer` starts signup and routes successful authentication to organisation setup. |
 | `components/SocialSignIn.tsx` | Social sign-in | In sign-in mode renders only enabled providers and owns the OR divider; with none enabled it renders nothing. |
 | `components/ContentPage.tsx` | About/Help | Body is plain text (blank line = new paragraph); nothing is parsed as HTML. The three shortcut links are fixed, not editable. |
 | `app/admin/content/page.tsx` | Site content | The API has a `home_hero` slot; this homepage has no editable hero, so the page filters it out. |

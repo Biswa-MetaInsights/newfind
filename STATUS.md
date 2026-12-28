@@ -1,8 +1,10 @@
 # NewFind — Current State
 
-Last reviewed: 2026-12-18
+Last reviewed: 2026-12-28
 
 ## Frontend release
+
+Organiser signup release candidate: `/auth/organizer` opens the shared Google or email signup in organiser mode and continues to existing company onboarding. `/auth` keeps the attendee flow. Organiser navigation includes “Become an organiser”. This changes navigation only; profile submission and publishing approval remain enforced by the backend.
 
 The European-launch frontend baseline is 700adc527efe4280327e6b9fe25b8a89e8f928f5, assigned to www.newfind.events. It retains Gautham's design, same-origin backend routing and the privacy and terms pages. Bank name and account number are optional at organiser registration.
 

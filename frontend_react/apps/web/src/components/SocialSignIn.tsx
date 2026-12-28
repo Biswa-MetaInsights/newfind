@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient, isAxiosError } from "@eventmind/api";
 
+import { rememberOrganiserSignIn } from "@/lib/organiser-signin";
+
 type Provider = "google" | "facebook";
 type Capabilities = Record<Provider, boolean>;
 const providers = [
@@ -12,7 +14,7 @@ const providers = [
   { id: "facebook", name: "Facebook", color: "#1877F2", initial: "f", host: "www.facebook.com" },
 ] as const;
 
-export function SocialSignIn({ mode = "signin", disabled = false }: { mode?: "signin" | "link"; disabled?: boolean }) {
+export function SocialSignIn({ mode = "signin", disabled = false, organiser = false }: { mode?: "signin" | "link"; disabled?: boolean; organiser?: boolean }) {
   const tr = useT();
   const [busy, setBusy] = useState<Provider | null>(null);
   const [error, setError] = useState("");
@@ -40,6 +42,9 @@ export function SocialSignIn({ mode = "signin", disabled = false }: { mode?: "si
       const { data } = await apiClient.post<{ authorization_url: string }>(`/auth/oauth/${provider.id}/start`, { intent: mode }, { withCredentials: true });
       const target = new URL(data.authorization_url);
       if (target.protocol !== "https:" || target.hostname !== provider.host) throw new Error("Invalid provider destination");
+      if (mode === "signin" && organiser) {
+        rememberOrganiserSignIn(target.searchParams.get("state") ?? "", window.sessionStorage);
+      }
       window.location.assign(target.href);
     } catch (cause) {
       const detail = isAxiosError(cause) ? cause.response?.data?.detail : undefined;

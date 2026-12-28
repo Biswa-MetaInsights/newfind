@@ -1,3 +1,6 @@
+## 2026-12-28
+- Add a separate organiser signup link, keeping attendee signup simple. Email and Google organiser sign-in continue to company setup; publishing still requires approval.
+
 ## 2026-12-24
 - Restore the location selector inside event search and simplify the GeoNames attribution.
 - Admission price filters and sorting apply before API pagination; discovery can widen to 250 km.

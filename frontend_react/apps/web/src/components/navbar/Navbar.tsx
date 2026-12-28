@@ -470,13 +470,14 @@ export function Navbar({ city, onCityChange }: {
   ];
 
   const organiserItems: NavItem[] = [
-    { emoji: "➕", label: tr("Create Event"), onTap: () => { closeAll(); router.push(isAuthenticated ? "/organizer/create" : "/auth"); } },
+    ...(!isOrganizer ? [{ emoji: "🏢", label: tr("Become an organiser"), onTap: () => { closeAll(); router.push(isAuthenticated ? "/organizer/onboarding" : "/auth/organizer"); } }] : []),
+    { emoji: "➕", label: tr("Create Event"), onTap: () => { closeAll(); router.push(isAuthenticated ? "/organizer/create" : "/auth/organizer"); } },
     // ⚠️ The /organizer section this once pointed at no longer exists — it was
     // folded into Events on 2026-09-07 — so the item goes straight to the
     // console's landing section, skipping the redirect. The label was "Organiser
     // Console" for a day; it is "Dashboard" again (Gautham, 2026-09-08), and the
     // Organisers dropdown around it is what says whose dashboard it is.
-    { emoji: "📊", label: tr("Dashboard"), onTap: () => { closeAll(); router.push(isAuthenticated ? "/organizer/events" : "/auth"); } },
+    { emoji: "📊", label: tr("Dashboard"), onTap: () => { closeAll(); router.push(isAuthenticated ? "/organizer/events" : "/auth/organizer"); } },
     // Moved here from the avatar menu / mobile account list (Gautham, 2026-12-01).
     ...(isAuthenticated && isOrganizer
       ? [{ emoji: "📋", label: tr("My Organised Events"), onTap: () => { closeAll(); router.push("/organizer/events"); } }]
