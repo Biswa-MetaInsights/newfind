@@ -1,0 +1,24 @@
+name: NewFind frontend release checks
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: ["fix/release-blockers-20261229"]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend_react
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm type-check
+      - run: pnpm --filter @eventmind/web exec node --test scripts/*.test.mjs
+      - run: pnpm --filter @eventmind/web build
