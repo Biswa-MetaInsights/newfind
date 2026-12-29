@@ -1,6 +1,7 @@
 // Dutch website text. The key is the English sentence exactly as the code writes it.
 // scripts/i18n.test.mjs fails when a sentence in the code has no entry here.
 export const nl: Record<string, string> = {
+  "Conversation unavailable. Please try again.": "Gesprek niet beschikbaar. Probeer het opnieuw.",
   "Become an organiser": "Organisator worden",
   "Join as an attendee": "Deelnemen als bezoeker",
   "Organiser sign in": "Inloggen als organisator",

@@ -61,14 +61,15 @@ export async function POST(request: Request) {
   const token = (process.env.VERCEL ? request.headers.get("x-vercel-oidc-token") : null)
     || process.env.VERCEL_OIDC_TOKEN || process.env.AI_GATEWAY_API_KEY;
   const backend = process.env.NEWFIND_BACKEND_ORIGIN?.replace(/\/$/, "");
-  if (!token || !backend) return fallback();
+  const permitSecret = process.env.NEWFIND_GUIDE_PERMIT_SECRET;
+  if (!token || !backend || !permitSecret || permitSecret.length < 32) return fallback();
   try {
     // Admission is durable on the existing backend, across all Vercel instances.
     // Only a daily rotating hash is sent. Never send the question or an account token.
     const ip = request.headers.get("x-real-ip") ?? "unknown";
     const visitor = createHash("sha256").update(`${new Date().toISOString().slice(0, 10)}:${ip}`).digest("hex");
     const permit = await fetch(`${backend}/event/site-guide/permit`, {
-      method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({visitor}),
+      method: "POST", headers: {"Content-Type": "application/json", "X-Guide-Permit-Secret": permitSecret}, body: JSON.stringify({visitor}),
       cache: "no-store", redirect: "error", signal: AbortSignal.timeout(3000),
     });
     if (!permit.ok || (await permit.json()).allowed !== true) return fallback();

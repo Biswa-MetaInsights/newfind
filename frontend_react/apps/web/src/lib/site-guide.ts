@@ -75,6 +75,12 @@ export function fallbackGuide(message: string, currentPath = ""): GuideReply {
     [/\b(profile|profiel|profil)\b/, "profile"],
     [/\b(language|taal|langue)\b/, "language"],
     [/\b(help|support|aide|hulp)\b/, "help"],
+    [/\b(book|reserve|register|attend|join)\b.{0,30}\b(event|ticket|place|seat)\b/, "book"],
+    [/\b(where|when|what time|how much)\b.{0,40}\b(event|venue|start|admission)\b/, "event_details"],
+    [/\b(change|choose|switch)\b.{0,30}\b(city|location|country)\b/, "location"],
+    [/\b(pay|paid|payment|card)\b.{0,30}\b(ticket|event|checkout)\b/, "payments"],
+    [/\b(cancel)\b.{0,30}\b(booking|ticket|reservation)\b/, "refunds"],
+    [/\b(events?|tickets?|organiser|organizer|newfind)\b/, "clarify"],
   ];
   return guideAnswer(rules.find(([pattern]) => pattern.test(m))?.[1] ?? "off_topic", currentPath);
 }

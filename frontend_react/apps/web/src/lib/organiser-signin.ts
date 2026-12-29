@@ -23,3 +23,21 @@ export function consumeSignInDestination(state: string, linked: boolean, getStor
   }
   return linked ? "/dashboard?tab=profile" : organiser ? "/organizer/onboarding" : "/dashboard";
 }
+
+// Allow only known internal destinations; never trust an arbitrary redirect URL.
+export function safeReturnPath(value: string | null | undefined): string | null {
+  if (!value || value.length > 300 || !/^\/(?:event\/[a-zA-Z0-9-]+|chat(?:\/[a-zA-Z0-9-]+)?|dashboard)(?:\?[^#\\\\\s]*)?$/.test(value)) return null;
+  return value;
+}
+export function rememberReturnPath(state: string, value: string | null, storage: IntentStorage) {
+  const path = safeReturnPath(value);
+  if (state && path) storage.setItem('newfind-return:' + state, JSON.stringify({path, at: Date.now()}));
+}
+export function consumeReturnPath(state: string, storage: IntentStorage): string | null {
+  const key = 'newfind-return:' + state;
+  const saved = storage.getItem(key); storage.removeItem(key);
+  if (!state || !saved) return null;
+  try { const data = JSON.parse(saved); const age = Date.now() - data.at;
+    return age >= 0 && age < lifetimeMs ? safeReturnPath(data.path) : null;
+  } catch { return null; }
+}

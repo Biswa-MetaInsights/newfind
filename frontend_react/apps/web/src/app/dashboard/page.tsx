@@ -2,7 +2,7 @@
 
 import { useT } from "@/lib/i18n";
 import { isDummyMode } from "@/lib/data-source";
-import { useEffect, useState, Suspense, type MouseEvent } from "react";
+import { useEffect, useRef, useState, Suspense, type MouseEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { loadBookings } from "@/lib/bookings";
 import Link from "next/link";
@@ -12,7 +12,7 @@ import { avatarFor, useAuthStore, useProfileStore, useWishlistStore } from "@eve
 import type { StoredTicket, WishlistItem } from "@eventmind/store";
 import { Navbar } from "@/components/navbar/Navbar";
 import { ParticipantProfile } from "@/components/ParticipantProfile";
-import { privateImage } from "@/lib/operations";
+import { collaboration, privateImage } from "@/lib/operations";
 import { ProfilePictureModal } from "@/components/ProfilePictureModal";
 import { BADGE_CONFIG, TAG_SHAPE, type BadgeType } from "@/components/EventBadges";
 import { CARD_CTA, CARD_GRID, EventCardItem, SkeletonCard, type CarouselEvent } from "@/components/EventsCarousel";
@@ -125,8 +125,8 @@ function DashboardContent() {
 
   useEffect(() => {
     if (!hasHydrated) return;
-    if (!isAuthenticated) router.replace("/auth");
-  }, [hasHydrated, isAuthenticated, router]);
+    if (!isAuthenticated) router.replace(`/auth?next=${encodeURIComponent(`/dashboard?tab=${activeTab}`)}`);
+  }, [hasHydrated, isAuthenticated, router, activeTab]);
 
   if (!hasHydrated || !isAuthenticated) return null;
 
@@ -399,6 +399,20 @@ const INTEREST_TAG_ORDER: BadgeType[] = ["this-week", "selling-fast", "free", "t
 function TicketCard({ ticket }: { ticket: StoredTicket }) {
   const tr = useT();
   const router = useRouter();
+  const [chatPending, setChatPending] = useState(false);
+  const [chatError, setChatError] = useState(false);
+  const chatLock = useRef(false);
+  async function openChat() {
+    if (chatLock.current) return;
+    chatLock.current = true;
+    setChatPending(true); setChatError(false);
+    try {
+      const { data } = await collaboration.start(ticket.event_id);
+      if (!data.id) throw new Error('Missing conversation');
+      router.push(`/chat/${encodeURIComponent(data.id)}`);
+    } catch { setChatError(true); }
+    finally { chatLock.current = false; setChatPending(false); }
+  }
   const isFree = ticket.price_paid === 0;
   const qr = useQuery({queryKey: ['ticket-qr', ticket.id], queryFn: async () => privateImage('/api/ticket/qr/' + ticket.id), enabled: !isDummyMode && !ticket.eventUnavailable});
   const number = ticket.id.substring(ticket.id.length - 8).toUpperCase();
@@ -451,12 +465,13 @@ function TicketCard({ ticket }: { ticket: StoredTicket }) {
         <p className="text-meta text-[var(--brand-hint)] truncate">{whenWhere}</p>
         <p className="text-meta font-semibold" style={{ color: GREEN }}>{tr("✓ Confirmed · #{number}", { number })}</p>
         <button
-          onClick={() => router.push(`/chat/${ticket.event_id}?name=${encodeURIComponent(ticket.event_title)}`)}
+          type="button" disabled={chatPending} onClick={() => void openChat()}
           aria-label={tr("Join the chat for {event_title}", { event_title: ticket.event_title })}
           className={`${CARD_CTA} ${CTA_FILL} self-start mt-1`}
         >
-          {tr("Join Chat")}
+          {tr(chatPending ? "Opening conversation…" : "Join Chat")}
         </button>
+        {chatError && <p role="alert">{tr("Conversation unavailable. Please try again.")}</p>}
       </div>
       <ModalShell open={qrOpen} title={tr("Ticket #{number}", { number })} onClose={() => setQrOpen(false)}>
         <div className="flex justify-center pb-4">
@@ -495,13 +510,16 @@ function TicketCard({ ticket }: { ticket: StoredTicket }) {
         </>
       }
       action={(
+        <div>
         <button
-          onClick={(e) => stop(e, () => router.push(`/chat/${ticket.event_id}?name=${encodeURIComponent(ticket.event_title)}`))}
+          type="button" disabled={chatPending} onClick={(e) => stop(e, () => void openChat())}
           aria-label={tr("Join the chat for {event_title}", { event_title: ticket.event_title })}
           className={`${CARD_CTA} ${CTA_FILL}`}
         >
-          {tr("Join Chat")}
+          {tr(chatPending ? "Opening conversation…" : "Join Chat")}
         </button>
+        {chatError && <p role="alert">{tr("Conversation unavailable. Please try again.")}</p>}
+        </div>
       )}
     />
     </div>

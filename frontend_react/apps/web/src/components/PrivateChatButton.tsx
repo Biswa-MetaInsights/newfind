@@ -20,7 +20,7 @@ export function PrivateChatButton({eventId, attendeeId, organizer = false}: {
     onSuccess: response => router.push(`/chat/${response.data.id}`),
   });
   if (!ready) return null;
-  if (!signedIn) return <Link href="/auth" className="block underline py-3">{tr("Sign in to message the organiser")}</Link>;
+  if (!signedIn) return <Link href={`/auth?next=${encodeURIComponent(`/event/${eventId}`)}`} className="block underline py-3">{tr("Sign in to message the organiser")}</Link>;
   if (organizer && !attendeeId) return <Link href={`/organizer/attendees?event=${eventId}`} className="block underline py-3">{tr("Message an attendee")}</Link>;
   return <div className="my-3">
     <button type="button" disabled={start.isPending} onClick={() => start.mutate()}

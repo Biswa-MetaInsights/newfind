@@ -23,6 +23,8 @@ export function SiteAssistant() {
   const activeRequest = useRef<AbortController | null>(null);
   const raised = path.startsWith("/event/") || path === "/organizer/create";
 
+  const hidden = /^\/(?:auth|organizer|checkout|chat|dashboard|admin|forgot-password|reset-password|verify-email)(?:\/|$)/.test(path);
+  useEffect(() => { if (hidden) setOpen(false); }, [hidden]);
   function close() { setOpen(false); launcher.current?.focus(); }
   function newChat() {
     activeRequest.current?.abort();
@@ -68,6 +70,7 @@ export function SiteAssistant() {
     setBusy(false); inFlight.current = false; input.current?.focus();
   }
 
+  if (hidden) return null;
   return <aside className={`nf-chat-widget fixed right-4 sm:right-6 z-50 flex flex-col items-end gap-3 ${raised ? "bottom-[calc(112px_+_env(safe-area-inset-bottom))]" : "bottom-[calc(24px_+_env(safe-area-inset-bottom))]"}`} aria-label={tr("NewFind AI assistant")}>
     {open && <section id="newfind-assistant" role="dialog" aria-modal="false" aria-labelledby="newfind-assistant-title"
       className="w-[min(380px,calc(100vw_-_32px))] max-h-[min(580px,calc(100dvh_-_160px))] flex flex-col rounded-lg border border-[var(--brand-border)] bg-[var(--brand-surface)] text-[var(--brand-text)] shadow-2xl overflow-hidden max-sm:fixed max-sm:inset-x-2 max-sm:bottom-[calc(8px_+_env(safe-area-inset-bottom))] max-sm:w-auto max-sm:max-h-[80dvh]">

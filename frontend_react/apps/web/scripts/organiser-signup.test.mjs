@@ -43,8 +43,8 @@ function fixture(organiser, { authenticated=false, hydrated=true, fail='' }={}) 
     'next/link':{default:'a'},'next/navigation':{useRouter:()=>({push:p=>routes.push(p),replace:p=>routes.push(p)})},
     '@/components/LanguageSelect':{LanguageSelect:'language'},'@/lib/i18n':{useT:()=>s=>s},
     '@eventmind/api':{authApi:api,isAxiosError:e=>e?.axios===true},'@eventmind/store':{useAuthStore:selector=>selector(store)},
-    '@/components/brand':{BrandLogo:'logo'},'@/components/SocialSignIn':{SocialSignIn:'social'},
-  }).AuthForm;
+    '@/lib/organiser-signin':intent,'@/components/brand':{BrandLogo:'logo'},'@/components/SocialSignIn':{SocialSignIn:'social'},
+  },{window:{location:{search:''}},URLSearchParams}).AuthForm;
   function render(){cursor=0;effects=[];return component({organiser});}
   function all(node,predicate){if(!node||typeof node!=='object')return [];if(Array.isArray(node))return node.flatMap(n=>all(n,predicate));return [...(predicate(node)?[node]:[]),...all(node.props?.children,predicate)];}
   const find=(tree,predicate)=>{const found=all(tree,predicate);assert.ok(found.length,'Missing element');return found[0];};
@@ -81,7 +81,7 @@ function socialFixture({organiser=true, mode='signin', target='https://accounts.
   'react/jsx-runtime':{jsx,jsxs:jsx},react:{useState:initial=>[initial,value=>errors.push(value)],useEffect:()=>{},useRef:()=>({current:null})},
   '@/lib/i18n':{useT:()=>s=>s},'@tanstack/react-query':{useQuery:()=>({data:mode==='link'?{includes:()=>false}:{google:true,facebook:false},isPending:false,isError:false})},
   '@eventmind/api':{apiClient:{post:async()=>({data:{authorization_url:target}})},isAxiosError:()=>false},'@/lib/organiser-signin':intent,
- },{window:{get sessionStorage(){if(blocked)throw Error('blocked');return s;},location:{assign:url=>navigations.push(url)}}}).SocialSignIn;
+ },{window:{get sessionStorage(){if(blocked)throw Error('blocked');return s;},location:{search:'',assign:url=>navigations.push(url)}},URLSearchParams}).SocialSignIn;
  function find(node){if(!node||typeof node!=='object')return null;if(Array.isArray(node))return node.map(find).find(Boolean);if(node.type==='button'&&node.props.onClick)return node;return find(node.props?.children);}
  return {start:()=>find(component({organiser,mode})).props.onClick(),s,navigations,errors};
 }
@@ -96,4 +96,12 @@ for(const target of ['http://accounts.google.com/auth?state=x','https://accounts
 });
 test('blocked storage keeps organiser on signup with a usable email fallback',async()=>{
  const f=socialFixture({blocked:true});f.start();await new Promise(setImmediate);assert.deepEqual(f.navigations,[]);assert.ok(f.errors.some(e=>typeof e==='string'&&e.includes('email and password')));
+});
+
+test('safe return paths reject external, protocol-relative and encoded path redirects',()=>{
+ for(const path of ['https://evil.example','//evil.example','/\\evil.example','/event/%2f%2fevil.example','/admin','/auth'])assert.equal(intent.safeReturnPath(path),null);
+ for(const path of ['/event/a-b','/chat/a-b','/dashboard?tab=tickets'])assert.equal(intent.safeReturnPath(path),path);
+});
+test('attendee OAuth return path is state-bound and single use',()=>{
+ const s=storage();intent.rememberReturnPath('state','/event/a-b',s);assert.equal(intent.consumeReturnPath('wrong',s),null);assert.equal(intent.consumeReturnPath('state',s),'/event/a-b');assert.equal(intent.consumeReturnPath('state',s),null);
 });
