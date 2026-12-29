@@ -15,7 +15,7 @@ const guide=compile('lib/site-guide.ts');
 function fixture(options={}) {
  const calls=[];
  const route=compile('app/api/site-assistant/route.ts',{'node:crypto':crypto,'@/lib/site-guide':guide},{
-  Request,Response,Buffer,AbortSignal,process:{env:{VERCEL:'1',NEWFIND_BACKEND_ORIGIN:'https://backend.example'}},
+  Request,Response,Buffer,AbortSignal,process:{env:{VERCEL:'1',NEWFIND_BACKEND_ORIGIN:'https://backend.example',NEWFIND_GUIDE_PERMIT_SECRET:options.secret??'test-only-'.repeat(4)}},
   fetch:async(url,init)=>{
    calls.push({url,init});
    if(url.endsWith('/permit')) return Response.json({allowed:true},{status:options.permitStatus??200});
@@ -48,7 +48,7 @@ test('current-event links never become arbitrary destinations',()=>{
 });
 test('durable admission precedes AI and receives no question or credentials',async()=>{
  const f=fixture();await f.post({message:'Where are my tickets?',history:['How do I book?'],currentPath:'/chat/private-id'});
- assert.ok(f.calls[0].url.endsWith('/permit'));const admission=JSON.parse(f.calls[0].init.body);assert.deepEqual(Object.keys(admission),['visitor']);assert.match(admission.visitor,/^[a-f0-9]{64}$/);assert.equal(f.calls[0].init.headers.Authorization,undefined);
+ assert.ok(f.calls[0].url.endsWith('/permit'));const admission=JSON.parse(f.calls[0].init.body);assert.deepEqual(Object.keys(admission),['visitor']);assert.match(admission.visitor,/^[a-f0-9]{64}$/);assert.equal(f.calls[0].init.headers.Authorization,undefined);assert.equal(f.calls[0].init.headers['X-Guide-Permit-Secret'],'test-only-'.repeat(4));
  const payload=JSON.parse(f.calls[1].init.body);assert.equal(payload.model,'openai/gpt-5.4-nano');assert.ok(!payload.messages[1].content.includes('private-id'));assert.equal(payload.response_format.json_schema.strict,true);
 });
 test('a quota limit or backend outage prevents every model call',async()=>{
@@ -78,3 +78,5 @@ test('all reviewed answers and link labels have French and Dutch translations',(
  const keys=[guide.GUIDE_REFUSAL,...Object.values(guide.GUIDE_TOPICS).flatMap(t=>[t.reply,...t.links.map(l=>l.label)])];
  for(const language of ['fr','nl']){const dictionary=compile('lib/i18n/'+language+'.ts')[language];for(const key of keys)assert.ok(Object.hasOwn(dictionary,key),language+': '+key);}
 });
+
+test('missing permit secret uses navigation without reserving quota or calling AI',async()=>{const f=fixture({secret:''});const body=await(await f.post({message:'Where are my tickets?'})).json();assert.equal(f.calls.length,0);assert.equal(body.source,'navigation');});
