@@ -10,6 +10,7 @@ import { useAuthStore } from "@eventmind/store";
 import type { AuthTokens } from "@eventmind/types";
 import { isAxiosError } from "@eventmind/api";
 import { BrandLogo } from "@/components/brand";
+import { safeReturnPath } from "@/lib/organiser-signin";
 import { SocialSignIn } from "@/components/SocialSignIn";
 
 export function AuthForm({ organiser = false }: { organiser?: boolean }) {
@@ -40,13 +41,13 @@ export function AuthForm({ organiser = false }: { organiser?: boolean }) {
       if (isLogin) {
         const { data } = await authApi.login(email, password);
         setAuth(email, data as AuthTokens);
-        router.push(organiser ? "/organizer/onboarding" : "/");
+        router.push(organiser ? "/organizer/onboarding" : safeReturnPath(new URLSearchParams(window.location.search).get("next")) ?? "/");
       } else {
         await authApi.register(email, password, name);
         // auto-login after register (mirrors Flutter behaviour)
         const { data } = await authApi.login(email, password);
         setAuth(email, data as AuthTokens);
-        router.push(organiser ? "/organizer/onboarding" : "/");
+        router.push(organiser ? "/organizer/onboarding" : safeReturnPath(new URLSearchParams(window.location.search).get("next")) ?? "/");
       }
     } catch (err) {
       console.error("[Auth error]", isAxiosError(err) ? err.response?.status ?? "network" : "unexpected");
