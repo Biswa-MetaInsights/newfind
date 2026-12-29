@@ -2,11 +2,13 @@
 
 Every model request must reserve a permit first. The global daily ceiling also
 bounds usage across Vercel instances; an in-memory frontend limit cannot do that.
-Public callers can consume permits but cannot bypass or increase the ceilings.
+Only the trusted frontend server may reserve permits.
 """
 from datetime import datetime, timedelta
+import os
+import hmac
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Column, DateTime, Integer, String, delete, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -33,13 +35,17 @@ class PermitInput(BaseModel):
 
 
 @router.post('/permit')
-def permit(data: PermitInput, db: Session = Depends(get_db)):
+def permit(data: PermitInput, db: Session = Depends(get_db), x_guide_permit_secret: str = Header(default='')):
+    secret = os.environ.get('NEWFIND_GUIDE_PERMIT_SECRET', '')
+    if len(secret) < 32 or not hmac.compare_digest(secret.encode(), x_guide_permit_secret.encode()):
+        raise HTTPException(403, 'Guide permit unavailable')
     now = datetime.utcnow()
     minute = now.replace(second=0, microsecond=0)
     hour = now.replace(minute=0, second=0, microsecond=0)
     day = hour.replace(hour=0)
     buckets = [
         (f'global:{day.isoformat()}', 500, day + timedelta(days=1)),
+        (f'day:{data.visitor}:{day.isoformat()}', 40, day + timedelta(days=1)),
         (f'minute:{data.visitor}:{minute.isoformat()}', 6, minute + timedelta(minutes=1)),
         (f'hour:{data.visitor}:{hour.isoformat()}', 20, hour + timedelta(hours=1)),
     ]
