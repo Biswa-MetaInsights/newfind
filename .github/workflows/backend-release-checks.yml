@@ -1,0 +1,18 @@
+name: NewFind backend release checks
+on:
+  pull_request:
+    branches: [deployment/hetzner-backend]
+  push:
+    branches: ["fix/guide-quota-20261229"]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pytest -r backend/gateway/requirements.txt -r backend/services/auth/requirements.txt -r backend/services/user/requirements.txt -r backend/services/event/requirements.txt -r backend/services/ticketing/requirements.txt
+      - run: python -m pytest -q backend/tests/test_site_guide.py backend/tests/test_private_chat.py backend/tests/test_core_integration.py

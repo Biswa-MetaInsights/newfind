@@ -30,7 +30,7 @@ def core(tmp_path_factory):
             ports[name] = sock.getsockname()[1]
     urls = {name: f"http://127.0.0.1:{port}" for name, port in ports.items()}
     env = dict(os.environ, PYTHONPATH=str(ROOT), JWT_SECRET=secrets.token_hex(32),
-               API_RATE_LIMIT="10000/minute", INTERNAL_API_KEY=secrets.token_hex(32), KAFKA_ENABLED="false", DEBUG="false",
+               NEWFIND_GUIDE_PERMIT_SECRET="test-guide-permit-only-" * 3, API_RATE_LIMIT="10000/minute", INTERNAL_API_KEY=secrets.token_hex(32), KAFKA_ENABLED="false", DEBUG="false",
                USER_SERVICE_URL=urls["user"], AUTH_SERVICE_URL=urls["auth"], EVENT_SERVICE_URL=urls["event"],
                TICKETING_SERVICE_URL=urls["ticketing"], CORS_ALLOWED_ORIGINS="https://newfind.example")
     env = {key: value for key, value in env.items() if key.lower() not in {"all_proxy", "http_proxy", "https_proxy"}}
@@ -73,6 +73,7 @@ def core(tmp_path_factory):
             client.event_internal_url = urls["event"]
             client.user_internal_url = urls["user"]
             client.internal_api_key = env["INTERNAL_API_KEY"]
+            client.guide_permit_secret = env["NEWFIND_GUIDE_PERMIT_SECRET"]
             yield client, restart
     finally:
         for process in processes.values():
