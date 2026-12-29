@@ -1,10 +1,8 @@
 "use client";
-import { useRef } from "react";
-import { collaboration } from "@/lib/operations";
 
 import { useT } from "@/lib/i18n";
 import { isDummyMode } from "@/lib/data-source";
-import { useEffect, useState, Suspense, type MouseEvent } from "react";
+import { useEffect, useRef, useState, Suspense, type MouseEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { loadBookings } from "@/lib/bookings";
 import Link from "next/link";
@@ -14,7 +12,7 @@ import { avatarFor, useAuthStore, useProfileStore, useWishlistStore } from "@eve
 import type { StoredTicket, WishlistItem } from "@eventmind/store";
 import { Navbar } from "@/components/navbar/Navbar";
 import { ParticipantProfile } from "@/components/ParticipantProfile";
-import { privateImage } from "@/lib/operations";
+import { collaboration, privateImage } from "@/lib/operations";
 import { ProfilePictureModal } from "@/components/ProfilePictureModal";
 import { BADGE_CONFIG, TAG_SHAPE, type BadgeType } from "@/components/EventBadges";
 import { CARD_CTA, CARD_GRID, EventCardItem, SkeletonCard, type CarouselEvent } from "@/components/EventsCarousel";
@@ -127,8 +125,8 @@ function DashboardContent() {
 
   useEffect(() => {
     if (!hasHydrated) return;
-    if (!isAuthenticated) router.replace("/auth");
-  }, [hasHydrated, isAuthenticated, router]);
+    if (!isAuthenticated) router.replace(`/auth?next=${encodeURIComponent(`/dashboard?tab=${activeTab}`)}`);
+  }, [hasHydrated, isAuthenticated, router, activeTab]);
 
   if (!hasHydrated || !isAuthenticated) return null;
 
