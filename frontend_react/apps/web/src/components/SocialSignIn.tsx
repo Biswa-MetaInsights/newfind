@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient, isAxiosError } from "@eventmind/api";
 
-import { rememberOrganiserSignIn } from "@/lib/organiser-signin";
+import { rememberOrganiserSignIn, rememberReturnPath } from "@/lib/organiser-signin";
 
 type Provider = "google" | "facebook";
 type Capabilities = Record<Provider, boolean>;
@@ -44,6 +44,10 @@ export function SocialSignIn({ mode = "signin", disabled = false, organiser = fa
       if (target.protocol !== "https:" || target.hostname !== provider.host) throw new Error("Invalid provider destination");
       if (mode === "signin" && organiser) {
         rememberOrganiserSignIn(target.searchParams.get("state") ?? "", window.sessionStorage);
+      }
+      if (mode === "signin" && !organiser) {
+        try { rememberReturnPath(target.searchParams.get("state") ?? "", new URLSearchParams(window.location.search).get("next"), window.sessionStorage); }
+        catch { /* sign-in remains available without optional return intent */ }
       }
       window.location.assign(target.href);
     } catch (cause) {
