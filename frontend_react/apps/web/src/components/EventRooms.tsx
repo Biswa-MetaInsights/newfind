@@ -28,7 +28,7 @@ function PrivateConversation({roomId}: {roomId?: string}) {
   const stick = useRef(true);
   const heightBeforeOlder = useRef(0);
   const userId = currentUserId();
-  useEffect(()=>{if (ready && !authenticated) router.replace('/auth');},[ready, authenticated, router]);
+  useEffect(()=>{if (ready && !authenticated) router.replace(`/auth?next=${encodeURIComponent(roomId ? `/chat/${roomId}` : '/chat')}`);},[ready, authenticated, router, roomId]);
   const rooms = useQuery({queryKey:['event-rooms',userId],queryFn:()=>collaboration.rooms().then(r=>r.data),enabled:ready&&authenticated,refetchInterval:15000});
   const messages = useInfiniteQuery({queryKey:['event-messages',roomId,userId],initialPageParam:undefined as string|undefined,queryFn:({pageParam})=>collaboration.messages(roomId!,pageParam).then(r=>r.data),getNextPageParam:last=>last.length===50?last[0].created_at:undefined,enabled:ready&&authenticated&&!!roomId,refetchInterval:2000});
   const history=messages.data?.pages.slice().reverse().flat();
