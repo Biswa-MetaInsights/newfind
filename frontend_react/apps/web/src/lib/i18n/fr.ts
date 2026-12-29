@@ -1,6 +1,7 @@
 // French website text. The key is the English sentence exactly as the code writes it.
 // scripts/i18n.test.mjs fails when a sentence in the code has no entry here.
 export const fr: Record<string, string> = {
+  "Conversation unavailable. Please try again.": "Conversation indisponible. Veuillez réessayer.",
   "Become an organiser": "Devenir organisateur",
   "Join as an attendee": "Rejoindre en tant que participant",
   "Organiser sign in": "Connexion organisateur",
