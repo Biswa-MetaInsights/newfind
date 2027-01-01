@@ -156,6 +156,11 @@ def coordinates(lat, lng):
 
 
 def category(title, tags):
+    from backend.shared.event_categories import imported_topic
+
+    topic = imported_topic(title, tags)
+    if topic:
+        return topic
     value = (' '.join([title, *tags])).casefold()
     for words, label in [
         (('concert', 'music', 'musique', 'jazz', 'rock'), 'Creative'),

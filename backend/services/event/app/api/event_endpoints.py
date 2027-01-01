@@ -20,6 +20,7 @@ from backend.shared.security import identity, internal
 from app.api.workspace import require_owner, queue_change, service_get, queue_community_event
 from zoneinfo import ZoneInfo
 from backend.shared.source_price import comparison_price, matches_price, price_sort_key
+from backend.shared.event_categories import category_clause
 
 router = APIRouter(prefix="/events", tags=["Event Management"])
 
@@ -280,7 +281,10 @@ def search_events(
     if organizer_id: query = query.filter(Event.organizer_id == organizer_id)
     if community_id: query = query.filter(Event.community_id == community_id)
     if q: query = query.filter(Event.title.ilike(f'%{q}%') | Event.description.ilike(f'%{q}%'))
-    if category: query = query.filter(Event.category == category)
+    if category:
+        predicate = category_clause(Event, category)
+        if predicate is not None:
+            query = query.filter(predicate)
     if event_type:
         # Shared links and API clients may write "online"; use the stored spelling
         # from here on, including for the location rules below.

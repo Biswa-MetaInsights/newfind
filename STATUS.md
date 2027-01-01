@@ -1,5 +1,9 @@
 # NewFind — Current State
 
+## Category search — release candidate
+
+Search accepts case-insensitive category aliases (including Tech and Food) and comma-separated alternatives before pagination. Music and Travel also match explicit topic words in imported titles/tags, recovering legacy Creative/Other imports without broadening to unrelated events or scanning promotional descriptions. Provider refresh stores Music/Travel when identified. Native organiser categories, publication/visibility, date, format, radius and price constraints remain enforced. Isolated SQL/API regression tests pass; production rollout is pending.
+
 Owner: **Biswajith Gopinathan (Biswa-MetaInsights)**. Reviewed 2026-11-10.
 
 ## Custom domain and authentication navigation — 2026-11-10
