@@ -17,6 +17,12 @@ NYC_API = 'https://data.cityofnewyork.us/resource/w3wp-dpdi.json'
 NYC_DATA = 'https://data.cityofnewyork.us/City-Government/NYC-Parks-Public-Events-Upcoming-14-Days/w3wp-dpdi'
 GRIDZAE_API = 'https://gridzae.com/events.json'
 FOSS_API = 'https://fossunited.org/api/method/fossunited.api.chapter.upcoming_events_ics'
+# Verified venue points from OSM object lookup (2027-01-01), not city centres.
+# Keep this small registry as a persistent cache; unresolved venues stay excluded.
+FOSS_OSM_VENUES = {
+    ('relation', '10561893'): (13.0111910, 74.7960578),  # NIT Karnataka, Surathkal
+    ('node', '12715217654'): (28.6150618, 77.3654257),  # Essentia.dev, Noida
+}
 EMIRATES = {'dubai': 'Dubai', 'abu-dhabi': 'Abu Dhabi', 'sharjah': 'Sharjah',
             'ajman': 'Ajman', 'ras-al-khaimah': 'Ras Al Khaimah',
             'fujairah': 'Fujairah', 'umm-al-quwain': 'Umm Al Quwain'}
@@ -165,11 +171,16 @@ def normalize_foss(raw, *, since, until):
     location_text = raw.get('LOCATION', '')
     online = 'online' in raw.get('CATEGORIES', '').lower().split(',')
     coords = None
-    # Use coordinates actually published in the calendar, never a city centre
-    # or an inferred point for a node/area-only map link.
+    # Accept published points or an explicitly verified OSM venue object.
+    # Never substitute a city centre for an unresolved venue.
     match = re.search(r'https://osmapp\.org/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)\b', location_text)
     if match:
         coords = point(match[1], match[2], (6, 38, 68, 98))
+    osm_venue = re.search(r'https://(?:osmapp\.org|(?:www\.)?openstreetmap\.org)/(node|way|relation)/(\d+)(?=$|[\s?#])', location_text)
+    if not coords and osm_venue:
+        venue_point = FOSS_OSM_VENUES.get((osm_venue[1], osm_venue[2]))
+        if venue_point:
+            coords = point(*venue_point, (6, 38, 68, 98))
     if online:
         coords = {'latitude': 0, 'longitude': 0}
     if not coords:
@@ -180,8 +191,8 @@ def normalize_foss(raw, *, since, until):
     title = text(raw.get('SUMMARY'))
     description = title + '\n\nSource: FOSS United public event calendar — https://docs.fossunited.org/rss/ . '
     description += 'Reformatted event facts for NewFind. Check the original event page for tickets and updates.'
-    if match:
-        description += '\n\nPublished map point: OpenStreetMap contributors (ODbL), https://www.openstreetmap.org/copyright .'
+    if match or (osm_venue and coords and not online):
+        description += '\n\nVenue map point: OpenStreetMap contributors (ODbL), https://www.openstreetmap.org/copyright .'
     result = payload('fossunited', raw.get('UID'), title, start, end, location, url, description,
                      zone='Asia/Kolkata', organization='FOSS United', tags=('Technology',))
     if result:

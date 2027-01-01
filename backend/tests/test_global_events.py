@@ -91,6 +91,24 @@ class GlobalFeedTests(TestCase):
         self.assertEqual(online['event_type'], 'Online')
         self.assertEqual(online['location']['city'], 'Online')
 
+    def test_indian_venue_objects_recover_technology_events_without_city_centres(self):
+        for url, lat, lng in [
+            ('https://osmapp.org/relation/10561893', 13.0111910, 74.7960578),
+            ('https://www.openstreetmap.org/node/12715217654', 28.6150618, 77.3654257),
+        ]:
+            with self.subTest(url=url):
+                raw = {**foss(), 'LOCATION': 'Published venue\n' + url}
+                event = normalize_foss(raw, since=SINCE, until=UNTIL)
+                self.assertEqual(event['location']['latitude'], lat)
+                self.assertEqual(event['location']['longitude'], lng)
+                self.assertEqual(event['category'], 'Technology')
+                self.assertIn('OpenStreetMap', event['description'])
+        for url in ['https://osmapp.org/relation/999999',
+                    'https://osmapp.org/relation/105618930',
+                    'https://openstreetmap.org.evil.test/node/12715217654',
+                    'https://osmapp.org/relation/10561893other']:
+            self.assertIsNone(normalize_foss({**foss(), 'LOCATION': url}, since=SINCE, until=UNTIL))
+
     def test_calendar_unfolds_and_rejects_date_only_or_unknown_time_zone(self):
         body = 'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:FOSS long\r\n title\\, India\r\nDTSTART;VALUE=DATE:20351226\r\nEND:VEVENT\r\nEND:VCALENDAR'
         rows = calendar_rows(body)
