@@ -2,7 +2,7 @@
 
 ## Category search — release candidate
 
-Search accepts case-insensitive category aliases (including Tech and Food) and comma-separated alternatives before pagination. Music and Travel also match explicit topic words in imported titles/tags, recovering legacy Creative/Other imports without broadening to unrelated events or scanning promotional descriptions. Provider refresh stores Music/Travel when identified. Native organiser categories, publication/visibility, date, format, radius and price constraints remain enforced. Isolated SQL/API regression tests pass; production rollout is pending.
+Search accepts case-insensitive category aliases (including Tech and Food) and comma-separated alternatives before pagination. Music and Travel also match explicit topic words in imported titles/tags, recovering legacy Creative/Other imports without broadening to unrelated events or scanning promotional descriptions. Provider refresh stores Music/Travel when identified. Native organiser categories, publication/visibility, date, format, radius and price constraints remain enforced. Isolated SQL/API regression tests pass; production rollout is pending. Indian FOSS United imports additionally recognise two verified OSM venue objects (NIT Karnataka and Essentia.dev Noida), recovering the current Mangalore and Delhi technology events. Unresolved venues remain excluded; India music/travel inventory is not yet available from this source.
 
 Owner: **Biswajith Gopinathan (Biswa-MetaInsights)**. Reviewed 2026-11-10.
 
