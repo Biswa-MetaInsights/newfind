@@ -797,6 +797,7 @@ export const nl: Record<string, string> = {
   "Recommended": "Aanbevolen",
   "Suggested for you": "Voor jou",
   "Music": "Muziek",
+  "Travel": "Reizen",
   "Food": "Eten",
   "Food & Drink": "Eten en drinken",
   "Technology": "Technologie",

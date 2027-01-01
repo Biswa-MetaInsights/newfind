@@ -1,3 +1,6 @@
+## 2027-01-01
+- Fix homepage category searches before pagination; align Music/Travel choices and category-aware empty states with the backend.
+
 ## 2026-12-28
 - Add a separate organiser signup link, keeping attendee signup simple. Email and Google organiser sign-in continue to company setup; publishing still requires approval.
 

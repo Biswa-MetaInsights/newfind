@@ -4,6 +4,8 @@ Last reviewed: 2026-12-28
 
 ## Frontend release
 
+Category-filter release candidate: Explore and organiser forms share one category list, including Music and Travel. The homepage Music/Food controls request a category-filtered page from the backend before pagination; View all and the wider-search link retain the selected category. Explore's empty state identifies the category as well as the location and radius. Requires the matching backend category-alias/topic fix. Production rollout and browser retest are pending.
+
 Online discovery displays the effective Online format for the Online location, including its URL and active chip. Choosing All/In-Person or clearing it restores the last physical search location. Cards and event details label Hybrid attendance explicitly; physical venues remain visible for genuine hybrid events. OpenAgenda UID 69033673 is source-confirmed Mixed attendance with an online viewing URL.
 
 General branding uses location-neutral discovery text in the homepage heading, default metadata, app manifest, Explore, city directory and About copy. Specific city pages and the selected results location retain their actual place names.

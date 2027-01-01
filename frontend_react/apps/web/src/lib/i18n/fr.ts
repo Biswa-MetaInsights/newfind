@@ -797,6 +797,7 @@ export const fr: Record<string, string> = {
   "Recommended": "Recommandé",
   "Suggested for you": "Suggestions pour vous",
   "Music": "Musique",
+  "Travel": "Voyages",
   "Food": "Gastronomie",
   "Food & Drink": "Gastronomie",
   "Technology": "Technologie",
