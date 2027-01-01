@@ -26,15 +26,11 @@ import { isExternalEvent } from "@/lib/external-events";
 import { sourcePrice } from "@/lib/source-price";
 import { DISCOVERY_RADIUS_KM, MAX_RADIUS_KM, widerRadius } from "@/lib/discovery-query";
 import { PAGE_MAX_WIDTH } from "@/lib/layout";
+import { CATEGORIES as EVENT_CATEGORIES } from "@/lib/event-options";
 
 const GREEN = "var(--brand-green)";
 
-const CATEGORIES = [
-  "All",
-  "Technology", "Business", "Creative", "Summit",
-  "Networking", "Gaming", "Health & Wellness",
-  "Education", "Arts & Culture", "Sports", "Food & Drink",
-];
+const CATEGORIES = ["All", ...EVENT_CATEGORIES];
 
 // No "Hybrid" chip on purpose. A hybrid event is attendable both ways, and the
 // event service already folds it into BOTH the In-Person and the Online filter
@@ -1016,6 +1012,7 @@ export function ExploreContent() {
             </svg>
             <p className="text-body font-semibold" style={{ color: "var(--brand-hint)" }}>{online ? tr("No online events match your search") : tr("Nothing matches your search")}</p>
             <p className="text-small text-center" style={{ color: "var(--brand-hint)" }}>
+              {category !== "All" && <>{tr("Category · {category}", { category: tr(category) })}. </>}
               {online
                 ? tr("Online events are shown across all locations. ")
                 : tr("No listings within {radius} km of {name}. ", { radius, name: tr(city.name) })}

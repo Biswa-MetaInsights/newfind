@@ -84,6 +84,9 @@ export interface EventsCarouselProps {
   /** How far the city row looked, and where to look further. Shown when the city has no events. */
   nearbyKm?: number
   wider?: { km: number; href: string }
+  /** Category tabs request a full filtered page instead of filtering the first page locally. */
+  onCategoryChange?: (category: string | undefined) => void
+  categoryFiltered?: boolean
 }
 
 // ─── Brand constants ───────────────────────────────────────────────────────────
@@ -798,6 +801,8 @@ export function EventsCarousel({
   suggestedEvents,
   nearbyKm,
   wider,
+  onCategoryChange,
+  categoryFiltered = false,
 }: EventsCarouselProps) {
   const tr = useT();
   const [pickedTab, setActiveTab] = useState('All')
@@ -810,6 +815,10 @@ export function EventsCarousel({
   // Derived, not reset in an effect: if the picked tab disappears (sign-out, a
   // city change that empties the suggestions) the row falls back to "All".
   const activeTab = tabs.includes(pickedTab) ? pickedTab : 'All'
+  function selectTab(tab: string) {
+    setActiveTab(tab)
+    onCategoryChange?.(tab === 'Music' ? 'Music' : tab === 'Food' ? 'Food & Drink' : undefined)
+  }
 
   const filteredEvents: CarouselEvent[] = (() => {
     if (activeTab === 'All') return offlineEvents
@@ -818,7 +827,9 @@ export function EventsCarousel({
       return offlineEvents.filter((e) => e.price === 'Free')
     if (activeTab === 'This Week')
       return offlineEvents.filter((e) => e.badgeTypes?.includes('this-week'))
-    return offlineEvents.filter((e) => e.category.toLowerCase() === activeTab.toLowerCase())
+    if (categoryFiltered) return offlineEvents
+    const wanted = activeTab === 'Food' ? 'food & drink' : activeTab.toLowerCase()
+    return offlineEvents.filter((e) => e.category.toLowerCase() === wanted)
   })()
 
   // When there are more events than the grid limit, show 7 cards + See All tile = 8 cells.
@@ -859,12 +870,12 @@ export function EventsCarousel({
             <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
           </svg>
         </Link>
-        <FilterDropdown tabs={tabs} active={activeTab} onChange={setActiveTab} label={tr("Filter events in {location}", { location })} />
+        <FilterDropdown tabs={tabs} active={activeTab} onChange={selectTab} label={tr("Filter events in {location}", { location })} />
       </div>
 
       {/* ── Filter tabs — tab row from sm; phones get FilterDropdown in the
           header above ── */}
-      <FilterTabs tabs={tabs} active={activeTab} onChange={setActiveTab} label={tr("Filter events in {location}", { location })} />
+      <FilterTabs tabs={tabs} active={activeTab} onChange={selectTab} label={tr("Filter events in {location}", { location })} />
 
       {/* ── Event grid ── */}
       <div className="px-4 sm:px-6 lg:px-12 pb-5 lg:pb-8">

@@ -27,10 +27,12 @@ export const CATEGORIES = [
   "Food & Drink",
   "Gaming",
   "Health & Wellness",
+  "Music",
   "Networking",
   "Sports",
   "Summit",
   "Technology",
+  "Travel",
   "Other",
 ];
 

@@ -20,15 +20,18 @@ export function widerRadius(radius: number, hasResults: boolean): number | null 
 
 type Place = Pick<City, "name" | "lat" | "lng">;
 
-export const homeCityKey = (city: Place) => ["events", city.name, city.lat, city.lng] as const;
+export const homeCityKey = (city: Place, category?: string) => category
+  ? ["events", city.name, city.lat, city.lng, category] as const
+  : ["events", city.name, city.lat, city.lng] as const;
 // event_type keeps the city row to events you can physically attend (In-Person
 // + Hybrid). The geo radius alone is not enough: online events sit at lat/lng
 // 0,0 in real mode, but dummy mode ignores geo entirely, so without this the
 // online events would leak into the city row there.
 // Nearest first: 100 km reaches into neighbouring cities, and the row shows only
 // the first few, so without the sort it can open on a town in another country.
-export const homeCityParams = (city: Place): EventSearchParams => ({
+export const homeCityParams = (city: Place, category?: string): EventSearchParams => ({
   event_type: EVENT_FORMATS.inPerson, lat: city.lat, lng: city.lng, radius: DISCOVERY_RADIUS_KM, sort: "distance",
+  ...(category ? { category } : {}),
 });
 
 export const HOME_ONLINE_KEY = ["events", "online"] as const;

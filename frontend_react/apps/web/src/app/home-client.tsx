@@ -3,6 +3,7 @@
 import { useT } from "@/lib/i18n";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 // PARKED 2026-08-14 (MVP) â€” `communitiesSource` dropped from this import.
 import { eventsSource, isUncancelledEvent } from "@/lib/data-source";
 import { useLocationStore, DEFAULT_CITY, isOnlineCity } from "@eventmind/store";
@@ -35,10 +36,11 @@ export function HomePage({ totalEvents }: { totalEvents?: number }) {
   const _selectedCity = useLocationStore((s) => s.selectedCity);
   const hasHydrated = useLocationStore((s) => s._hasHydrated);
   const selectedCity = hasHydrated ? _selectedCity : DEFAULT_CITY;
+  const [homeCategory, setHomeCategory] = useState<string>();
 
   const { data: events, isLoading: eventsLoading } = useQuery({
-    queryKey: homeCityKey(selectedCity),
-    queryFn: () => eventsSource.search(homeCityParams(selectedCity)).then((r) => r.data),
+    queryKey: homeCityKey(selectedCity, homeCategory),
+    queryFn: () => eventsSource.search(homeCityParams(selectedCity, homeCategory)).then((r) => r.data),
   });
 
   /* PARKED 2026-08-14 (MVP) â€” communities are deferred to Phase 2, so the city
@@ -104,12 +106,14 @@ export function HomePage({ totalEvents }: { totalEvents?: number }) {
         events={(events ?? []).map(toCarouselEvent)}
         onlineEvents={(onlineEvents ?? []).map(toCarouselEvent)}
         location={tr(selectedCity.name)}
-        seeAllHref={exploreHref("events", selectedCity.name, selectedCity.lat, selectedCity.lng)}
+        seeAllHref={exploreHref("events", selectedCity.name, selectedCity.lat, selectedCity.lng, homeCategory ? { category: homeCategory } : undefined)}
+        onCategoryChange={setHomeCategory}
+        categoryFiltered={!!homeCategory}
         onlineSeeAllHref={exploreHref("events", "Online")}
         nearbyKm={isOnlineCity(selectedCity) ? undefined : DISCOVERY_RADIUS_KM}
         wider={isOnlineCity(selectedCity) ? undefined : {
           km: MAX_RADIUS_KM,
-          href: exploreHref("events", selectedCity.name, selectedCity.lat, selectedCity.lng, { radius: String(MAX_RADIUS_KM) }),
+          href: exploreHref("events", selectedCity.name, selectedCity.lat, selectedCity.lng, { radius: String(MAX_RADIUS_KM), ...(homeCategory ? { category: homeCategory } : {}) }),
         }}
         isLoading={eventsLoading || onlineLoading}
         onBookNow={(id) => router.push(`/event/${id}`)}
