@@ -74,6 +74,7 @@ async function renderExplore(query = '', rows = []) {
     '@/lib/currency': { formatPrice: amount => String(amount), currencySymbol: () => '€' },
     '@/components/FormControls': { inputCls: () => '' },
     '@/lib/discovery-query': discoveryQuery,
+    '@/lib/event-options': load('../src/lib/event-options.ts'),
     '@/lib/source-price': sourcePrice,
     '@/lib/card-adapters': { toCarouselEvent: event => event },
     '@/lib/date-range': {
