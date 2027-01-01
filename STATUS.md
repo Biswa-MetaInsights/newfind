@@ -1,10 +1,10 @@
 # NewFind — Current State
 
-Last reviewed: 2026-12-28
+Last reviewed: 2027-01-01
 
 ## Frontend release
 
-Category-filter release candidate: Explore and organiser forms share one category list, including Music and Travel. The homepage Music/Food controls request a category-filtered page from the backend before pagination; View all and the wider-search link retain the selected category. Explore's empty state identifies the category as well as the location and radius. Requires the matching backend category-alias/topic fix. Production rollout and browser retest are pending.
+Category controls deployed on 2027-01-01 (frontend commit 1cf7a8b71ffc017106ef775922a74900dff9b7c5, Vercel dpl_asGL7VC7oooHyKV2xU8icmzybtay). Explore and organiser forms share one category list, including Music and Travel; homepage requests and View all retain the selected category. CI passed type-check, 131 frontend tests and build. A signed-out production browser retest at 1920×1080 verified the controls, category-preserving links and Technology radius changes (Brussels 100 km: 0; 250 km: 1). Music and Travel still return zero on production; the matching backend category fix (PR 74) and Indian FOSS venue import fix (PR 76) are merged but backend rollout is unconfirmed. Delhi Technology still returns zero. The India importer accepts the current Mangalore and Delhi FOSS events in a live read-only feed check; this is limited Technology coverage, not India music/travel inventory. Hetzner sign-in returned to the login form after automatic verification; manual sign-in is required before the guarded backend release can be completed.
 
 Online discovery displays the effective Online format for the Online location, including its URL and active chip. Choosing All/In-Person or clearing it restores the last physical search location. Cards and event details label Hybrid attendance explicitly; physical venues remain visible for genuine hybrid events. OpenAgenda UID 69033673 is source-confirmed Mixed attendance with an online viewing URL.
 
