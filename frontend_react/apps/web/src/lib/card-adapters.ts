@@ -122,7 +122,8 @@ export function toCarouselEvent(event: Event): CarouselEvent {
     // Format, carried separately from category so an online event keeps its real
     // category (Music, Technology, …) instead of being categorised as "online".
     eventType: event.event_type,
-    attribution: event.source === "techsnap" ? { label: "Techsnap · CC BY 4.0", url: "https://techsnap.in/events" } : undefined,
+    attribution: event.source === "techsnap" ? { label: "Techsnap · CC BY 4.0", url: "https://techsnap.in/events" }
+      : event.source === "blr-today" ? { label: "BLR.Today · ODbL 1.0", url: "https://blr.today/dataset" } : undefined,
   };
 }
 
