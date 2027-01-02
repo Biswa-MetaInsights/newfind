@@ -10,6 +10,7 @@ import re
 import sqlite3
 from datetime import datetime, timedelta, timezone
 from urllib.request import Request, urlopen
+from urllib.parse import urlsplit
 
 from backend.shared.free_events import instant, payload, request_json, safe_provider_url, text
 from backend.shared.global_events import point
@@ -55,6 +56,7 @@ def normalize(raw, *, since, until):
         return None
     geo = place['geo']
     coords = point(geo.get('latitude'), geo.get('longitude'), (6, 38, 68, 98))
+    identity_coords = coords  # Preserve source/session identity when correcting venue metadata.
     address = place.get('address') or {}
     # Require explicit Indian locality; never use a city centre for a missing venue.
     if isinstance(address, dict):
@@ -72,16 +74,33 @@ def normalize(raw, *, since, until):
     city = 'Bengaluru' if city.lower() in ('bangalore', 'bengaluru') else city
     if not coords or not city or not (text(place.get('name')) or street):
         return None
+    geo_source = None
+    # The upstream chain template attaches Whitefield's point to Hyderabad shows.
+    # Venue-specific point verified 2027-01-02 on Windmills' OWN embedded map:
+    # https://windmills-india.com/index.html -> placemark Gachibowli, not a city centroid.
+    if (urlsplit(url).hostname in ('total-environment.com', 'www.total-environment.com')
+            and urlsplit(url).path.startswith('/music-and-events/')
+            and text(place.get('name')).casefold() == 'windmills craftworks'
+            and 'raheja commerzone' in street.casefold() and 'hyderabad' in street.casefold()):
+        coords, city = {'latitude': 17.429903, 'longitude': 78.381441}, 'Hyderabad'
+        geo_source = 'https://www.google.com/maps/d/kml?mid=1E38TvBjQYxuvdm8TZItOvc82ZiBOsK8&forcekml=1'
+    # Never publish an explicit Hyderabad address under Bengaluru's map point.
+    if 'hyderabad' in (city + ' ' + street).casefold() and not (17.1 <= coords['latitude'] <= 17.9 and 78.0 <= coords['longitude'] <= 79.0):
+        return None
     location = {**coords, 'city': city, 'country': 'IN', 'name': text(place.get('name')) or street,
                 'address': street, 'discovery_region': 'Asia', 'source_price': None,
                 'price_known': False, 'source_license': LICENCE, 'source_export': EXPORT}
+    if geo_source:
+        location['venue_coordinate_source'] = geo_source
     # Ticket grids may contain conditional free entry, cover charges or sold tiers.
     # Link through for current admission instead of turning ambiguous offers into Free.
     description = text(raw.get('name')) + '\n\nSource: BLR.Today — https://blr.today/dataset . '
     description += 'Database: ODbL 1.0; individual contents: DbCL 1.0. ' + LICENCE + '\n'
     description += 'Event facts selected and reformatted for NewFind. Download the adapted database: ' + EXPORT + '\n'
     description += 'Check the original listing for current prices, registration, availability and updates.'
-    identifier = hashlib.sha256((url + '|' + start.isoformat() + '|' + str(coords)).encode()).hexdigest()
+    if geo_source:
+        description += '\nVenue coordinates corrected from Windmills official venue map: ' + geo_source
+    identifier = hashlib.sha256((url + '|' + start.isoformat() + '|' + str(identity_coords)).encode()).hexdigest()
     organizer = raw.get('organizer') or {}
     organization = organizer.get('name', '') if isinstance(organizer, dict) else ''
     result = payload('blr-today', identifier, raw.get('name'), start, end, location, url, description,
