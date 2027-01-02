@@ -16,6 +16,7 @@ const PROVIDERS: Record<string, { name: string; domains: readonly string[] }> = 
   "nyc-parks": { name: "NYC Parks", domains: ["nycgovparks.org", "nycparks.gov"] },
   gridzae: { name: "Gridzae", domains: ["gridzae.com"] },
   fossunited: { name: "FOSS United", domains: ["fossunited.org"] },
+  techsnap: { name: "Techsnap", domains: ["techsnap.in"] },
 };
 
 export const isExternalEvent = (event: Pick<Event, "source">): boolean =>

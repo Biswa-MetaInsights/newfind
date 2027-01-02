@@ -14,6 +14,7 @@ import { CalendarIcon, ClockIcon, LocationPinIcon } from './EventIcons'
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
 export interface CarouselEvent {
+  attribution?: { label: string; url: string }
   id: string
   title: string
   date: string
@@ -333,6 +334,14 @@ export const priceText = (tr: Translate, price: string) =>
  * `preventDefault()` + `stopPropagation()` like the default one does, or its
  * click also opens the event.
  */
+function CreditedCard({ credit, children }: { credit?: CarouselEvent['attribution']; children: ReactNode }) {
+  if (!credit) return <>{children}</>;
+  return <div className="min-w-0 flex flex-col gap-1">
+    {children}
+    <a href={credit.url} target="_blank" rel="noopener noreferrer" className="text-[12px] underline text-[var(--brand-hint)]">{credit.label}</a>
+  </div>;
+}
+
 export function EventCardItem({
   event,
   onBookNow,
@@ -356,6 +365,7 @@ export function EventCardItem({
   const priceFg = event.isSoldOut ? MUTED : GREEN
 
   return (
+    <CreditedCard credit={event.attribution}>
     <Link
       href={href ?? `/event/${event.id}`}
       onMouseEnter={() => setHovered(true)}
@@ -475,6 +485,7 @@ export function EventCardItem({
         </div>
       </div>
     </Link>
+    </CreditedCard>
   )
 }
 
@@ -495,6 +506,7 @@ function OnlineEventCard({
   const priceFg = event.isSoldOut ? MUTED : GREEN
 
   return (
+    <CreditedCard credit={event.attribution}>
     <Link
       href={`/event/${event.id}`}
       onMouseEnter={() => setHovered(true)}
@@ -594,6 +606,7 @@ function OnlineEventCard({
         </div>
       </div>
     </Link>
+    </CreditedCard>
   )
 }
 
