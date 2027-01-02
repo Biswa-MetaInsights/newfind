@@ -191,8 +191,9 @@ def test_organiser_events_are_never_hidden_as_duplicates(core):
 
 
 def test_import_compares_the_stored_catalogue_and_survives_that_failing(monkeypatch):
-    from backend.shared import free_events, global_events, india_events
+    from backend.shared import free_events, global_events, india_events, blr_events
     monkeypatch.setattr(india_events, 'collect', lambda **_: ([], []))
+    monkeypatch.setattr(blr_events, 'collect', lambda **_: ([], []))
     monkeypatch.setattr(global_events, 'collect', lambda **_: ([], []))
     event = normalize_openagenda(oa(), since=SINCE)
     event['location']['discovery_region'] = 'Europe'

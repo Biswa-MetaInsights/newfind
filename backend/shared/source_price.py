@@ -78,7 +78,7 @@ def source_price(event):
     if source == 'native':
         return None
     loc = get('location') or {}
-    if source in ('openagenda', 'gridzae', 'nyc-parks', 'fossunited', 'techsnap'):
+    if source in ('openagenda', 'gridzae', 'nyc-parks', 'fossunited', 'techsnap', 'blr-today'):
         if 'source_price' in loc:
             return loc['source_price']
         if source == 'openagenda':
