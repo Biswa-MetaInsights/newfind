@@ -69,6 +69,10 @@ PROVIDER_DOMAINS = {
     'gridzae': frozenset({'gridzae.com'}),
     'fossunited': frozenset({'fossunited.org'}),
     'techsnap': frozenset({'techsnap.in'}),
+    'blr-today': frozenset({'bookmyshow.com', 'district.in', 'total-environment.com', 'urbanaut.app',
+        'iiwc.in', 'highape.com', 'allevents.in', 'bangaloreinternationalcentre.org', 'sofarsounds.com',
+        'skillboxes.com', 'sabhablr.in', 'offlyn.life', 'puttingscene.com', 'docs.google.com',
+        'bangaloreastronomyclub.com', 'gully.tours', 'attagalatta.com'}),
     'openagenda': frozenset({'openagenda.com'}),
     'helsinki': frozenset({'tapahtumat.hel.fi', 'hel.fi', 'helsinki.fi',
                           'helmet.fi', 'myhelsinki.fi', 'lippu.fi', 'tiketti.fi',
@@ -503,6 +507,10 @@ def run(*, dry_run=False, since=None, per_country=300):
     extra, failures = collect_global(since=since, until=since + timedelta(days=180), quota=per_country)
     from backend.shared.india_events import collect as collect_india
     india, india_errors = collect_india(since=since, until=since + timedelta(days=180), quota=per_country)
+    from backend.shared.blr_events import collect as collect_blr
+    blr, blr_errors = collect_blr(since=since, until=since + timedelta(days=180), quota=per_country)
+    extra.extend(blr)
+    failures.extend(blr_errors)
     extra.extend(india)
     failures.extend(india_errors)
     events = deduplicate(events + extra)
