@@ -17,6 +17,8 @@ for (const [source, name, domain] of [
   ['openagenda', 'OpenAgenda', 'openagenda.com'],
   ['helsinki', 'Helsinki Events', 'hel.fi'],
   ['ticketmaster', 'Ticketmaster', 'ticketmaster.com'],
+  ['techsnap', 'Techsnap', 'techsnap.in'],
+  ['blr-today', 'original listing', 'iiwc.in'],
 ]) test(`${name}: original listing works and unrelated URLs stay blocked`, () => {
   const event = { source, event_website: `https://${domain}/events/example` };
   assert.equal(isExternalEvent(event), true);

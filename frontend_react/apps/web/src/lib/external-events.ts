@@ -17,6 +17,9 @@ const PROVIDERS: Record<string, { name: string; domains: readonly string[] }> = 
   gridzae: { name: "Gridzae", domains: ["gridzae.com"] },
   fossunited: { name: "FOSS United", domains: ["fossunited.org"] },
   techsnap: { name: "Techsnap", domains: ["techsnap.in"] },
+  "blr-today": { name: "original listing", domains: ["bookmyshow.com", "district.in", "total-environment.com", "urbanaut.app",
+    "iiwc.in", "highape.com", "allevents.in", "bangaloreinternationalcentre.org", "sofarsounds.com", "skillboxes.com",
+    "sabhablr.in", "offlyn.life", "puttingscene.com", "docs.google.com", "bangaloreastronomyclub.com", "gully.tours", "attagalatta.com"] },
 };
 
 export const isExternalEvent = (event: Pick<Event, "source">): boolean =>
