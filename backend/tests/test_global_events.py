@@ -134,6 +134,7 @@ class GlobalFeedTests(TestCase):
         row = normalize_nyc(nyc(), since=SINCE, until=UNTIL)
         with patch('backend.shared.free_events.collect', return_value=([row], [])), \
              patch('backend.shared.global_events.collect', return_value=([deepcopy(row)], [])), \
+             patch('backend.shared.india_events.collect', return_value=([], [])), \
              patch('backend.shared.free_events.request_json', side_effect=AssertionError('write')), \
              patch.dict('os.environ', {}, clear=True):
             result = run(dry_run=True, since=SINCE)
