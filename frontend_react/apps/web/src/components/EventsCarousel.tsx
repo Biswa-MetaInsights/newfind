@@ -336,9 +336,9 @@ export const priceText = (tr: Translate, price: string) =>
  */
 function CreditedCard({ credit, children }: { credit?: CarouselEvent['attribution']; children: ReactNode }) {
   if (!credit) return <>{children}</>;
-  return <div className="min-w-0 flex flex-col gap-1">
+  return <div className="min-w-0 flex flex-col gap-1 pb-1">
     {children}
-    <a href={credit.url} target="_blank" rel="noopener noreferrer" className="text-[12px] underline text-[var(--brand-hint)]">{credit.label}</a>
+    <a href={credit.url} target="_blank" rel="noopener noreferrer" className="text-sm leading-6 underline text-[var(--brand-hint)]">{credit.label}</a>
   </div>;
 }
 
