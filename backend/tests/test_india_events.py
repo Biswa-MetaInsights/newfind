@@ -74,3 +74,14 @@ def test_failure_is_isolated():
     def fail(_):
         raise RuntimeError('HTTP 503')
     assert collect(since=SINCE, until=UNTIL, fetch=fail)[1][0]['scope'] == 'techsnap'
+
+
+def test_explicit_online_label_overrides_geocoded_physical_fallback():
+    for raw, data in [({**row(), 'title': 'Community meetup (Online)'}, schema()),
+                      (row(), {**schema(), 'eventAttendanceMode': 'https://schema.org/OnlineEventAttendanceMode'})]:
+        event = normalize(raw, data, since=SINCE, until=UNTIL)
+        assert event['event_type'] == 'Online'
+        assert event['location']['city'] == 'Online'
+        assert event['location']['name'] == 'Online'
+        assert event['location']['latitude'] == event['location']['longitude'] == 0
+        assert event['location']['address'] == ''

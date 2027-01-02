@@ -49,6 +49,9 @@ def normalize(raw, schema, *, since, until):
     if schema.get('eventStatus') not in (None, 'https://schema.org/EventScheduled', 'https://schema.org/EventCancelled'):
         return None
     mode = raw.get('mode')
+    attendance = schema.get('eventAttendanceMode')
+    if attendance == 'https://schema.org/OnlineEventAttendanceMode' or re.search(r'\((?:online|virtual)\)', text(raw.get('title')), re.I):
+        mode = 'online'
     if mode not in ('online', 'in_person', 'hybrid'):
         return None
     place = schema.get('location') or {}
@@ -70,8 +73,8 @@ def normalize(raw, schema, *, since, until):
     category = 'Business' if 'startup-events' in topics or 'entrepreneur-events' in topics else 'Technology'
     free = raw.get('free') is True
     price = {'min': 0, 'max': 0, 'currency': 'INR', 'from': False, 'type': 'free'} if free else None
-    location = {**coords, 'city': city, 'country': 'IN', 'venue': text(raw.get('venue') or place.get('name')),
-                'address': text(raw.get('address')), 'discovery_region': 'Asia',
+    location = {**coords, 'city': city, 'country': 'IN', 'venue': 'Online' if mode == 'online' else text(raw.get('venue') or place.get('name')),
+                'address': '' if mode == 'online' else text(raw.get('address')), 'discovery_region': 'Asia',
                 'source_price': price, 'price_known': free}
     description = text(raw.get('title')) + '\n\nTech events in India, updated by Techsnap — https://techsnap.in/events .\n'
     description += 'Source: https://techsnap.in/events/widget . CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/ . '
