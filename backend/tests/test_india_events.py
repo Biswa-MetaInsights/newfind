@@ -85,3 +85,16 @@ def test_explicit_online_label_overrides_geocoded_physical_fallback():
         assert event['location']['name'] == 'Online'
         assert event['location']['latitude'] == event['location']['longitude'] == 0
         assert event['location']['address'] == ''
+
+
+def test_coverage_scans_beyond_first_sixty_and_interleaves_cities():
+    import json
+    rows = [{**row(), 'city': 'Bengaluru', 'url': URL + str(i)} for i in range(65)]
+    rows += [{**row(), 'city': 'Mumbai', 'url': URL + '-mumbai'}]
+    def detail(url):
+        return '<script type="application/ld+json">' + json.dumps({**schema(), 'url': url}) + '</script>'
+    with TemporaryDirectory() as root:
+        events, errors = collect(since=SINCE, until=UNTIL, quota=2,
+            fetch=lambda _: {'items': rows}, fetch_text=detail, cache_path=root+'/cache.json')
+    assert not errors
+    assert {e['location']['city'] for e in events} == {'Bengaluru', 'Mumbai'}

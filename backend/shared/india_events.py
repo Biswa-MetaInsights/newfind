@@ -103,7 +103,21 @@ def collect(*, since, until, quota=300, fetch=None, fetch_text=None, cache_path=
         except (OSError, ValueError):
             pass
         candidates = [r for r in rows if hours(r)[0] and since <= hours(r)[0] < until
-                      and safe_provider_url('techsnap', r.get('url'))][:min(quota, 60)]
+                      and safe_provider_url('techsnap', r.get('url'))]
+        # Interleave cities before applying the accepted-event quota so a busy
+        # metro cannot consume the whole import. Inspect the complete bounded
+        # feed instead of stopping at the first 60 detail pages.
+        from collections import defaultdict, deque
+        cities = defaultdict(deque)
+        for raw in candidates:
+            cities[text(raw.get('city')).casefold()].append(raw)
+        candidates = []
+        while cities:
+            for city in list(cities):
+                candidates.append(cities[city].popleft())
+                if not cities[city]:
+                    del cities[city]
+        candidates = candidates[:min(max(quota * 4, 60), 300)]
         now = datetime.now(timezone.utc).timestamp()
         def load(raw):
             url = raw['url']
@@ -138,6 +152,6 @@ def collect(*, since, until, quota=300, fetch=None, fetch_text=None, cache_path=
             temporary.replace(path)
         except OSError:
             pass  # An unwritable cache must never turn valid events into a failed feed.
-        return events, errors
+        return events[:quota], errors
     except (RuntimeError, KeyError, ValueError, TypeError) as error:
         return [], [{'scope': 'techsnap', 'error': str(error)}]
