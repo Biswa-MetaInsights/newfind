@@ -123,3 +123,50 @@ def test_ingestion_filters_upsert_cancellation_and_open_export(core):
         assert private.post(url, json={**event, 'status': 'cancelled'}, headers=headers).status_code == 200
         assert search(category='Music') == []
         assert len(client.get('/event/sources/blr-today/export').json()['events']) == 2
+
+
+def test_hyderabad_chain_template_uses_official_venue_point_without_changing_identity():
+    import hashlib
+    from backend.shared.free_events import instant
+    r = row()
+    r['name'] = 'BLR feed QA Windmills Music Night - HYD'
+    r['url'] = 'https://www.total-environment.com/music-and-events/example-hyd'
+    r['location'] = {'name': 'Windmills Craftworks',
+        'address': {'addressCountry': 'India', 'addressLocality': 'Raheja Commerzone',
+                    'streetAddress': 'Windmills Craftworks, Raheja Commerzone, Knowledge City, Rai Durg, Hyderabad - 500032'},
+        'geo': {'latitude': 12.98253, 'longitude': 77.72177}}
+    old_id = hashlib.sha256((r['url']+'|'+instant(r['startDate']).isoformat()+'|'+str(r['location']['geo'])).encode()).hexdigest()
+    event = normalize(r, since=SINCE, until=UNTIL)
+    assert event['external_id'] == old_id
+    assert event['location']['city'] == 'Hyderabad'
+    assert event['location']['latitude'] == 17.429903
+    assert event['location']['longitude'] == 78.381441
+    assert 'venue_coordinate_source' in event['location']
+    assert 'official venue map' in event['description']
+    # No generic city-centre substitution for another venue with mismatched data.
+    r['location']['name'] = 'Unverified Hall'
+    assert normalize(r, since=SINCE, until=UNTIL) is None
+
+
+def test_corrected_venue_moves_existing_event_between_city_radius_results(core):
+    client, _ = core
+    r = row()
+    r['name'] = 'Venue correction QA Windmills concert HYD'
+    r['url'] = 'https://www.total-environment.com/music-and-events/venue-correction-hyd'
+    r['location'] = {'name': 'Windmills Craftworks',
+        'address': {'addressCountry': 'India', 'addressLocality': 'Raheja Commerzone',
+                    'streetAddress': 'Windmills Craftworks, Raheja Commerzone, Hyderabad'},
+        'geo': {'latitude': 12.98253, 'longitude': 77.72177}}
+    corrected = normalize(r, since=SINCE, until=UNTIL)
+    old = {**corrected, 'location': {**corrected['location'], 'latitude': 12.98253, 'longitude': 77.72177}}
+    with httpx.Client(trust_env=False) as private:
+        url = client.event_internal_url + '/events/ingest'
+        headers = {'X-Internal-Key': client.internal_api_key}
+        before = private.post(url, json=old, headers=headers)
+        after = private.post(url, json=corrected, headers=headers)
+        assert before.status_code == after.status_code == 200
+        assert before.json()['id'] == after.json()['id']
+    for lat, lng, expected in [(17.385, 78.4867, 1), (12.9716, 77.5946, 0)]:
+        response = client.get('/event/search', params={'q': 'Venue correction QA', 'category': 'Music',
+                                                      'lat': lat, 'lng': lng, 'radius': 100})
+        assert response.status_code == 200 and len(response.json()) == expected
