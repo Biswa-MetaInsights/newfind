@@ -182,6 +182,10 @@ def payload(source, identifier, title, start, end, location, url, description,
         return None
     if not start or not end or end <= start:
         return None
+    # Cards and event details read location.name; feeds may call it venue.
+    location = dict(location)
+    if not text(location.get('name')) and text(location.get('venue')):
+        location['name'] = text(location['venue'])
     return {
         'organizer_id': str(uuid5(NAMESPACE_URL, 'https://newfind.events/sources/' + source)),
         'title': title[:200], 'description': description[:20000],
