@@ -68,6 +68,7 @@ PROVIDER_DOMAINS = {
     'nyc-parks': frozenset({'nycgovparks.org', 'nycparks.gov'}),
     'gridzae': frozenset({'gridzae.com'}),
     'fossunited': frozenset({'fossunited.org'}),
+    'techsnap': frozenset({'techsnap.in'}),
     'openagenda': frozenset({'openagenda.com'}),
     'helsinki': frozenset({'tapahtumat.hel.fi', 'hel.fi', 'helsinki.fi',
                           'helmet.fi', 'myhelsinki.fi', 'lippu.fi', 'tiketti.fi',
@@ -500,6 +501,10 @@ def run(*, dry_run=False, since=None, per_country=300):
     since = max(since or datetime.now(timezone.utc), datetime.now(timezone.utc))
     events, errors = collect(since=since, per_country=per_country)
     extra, failures = collect_global(since=since, until=since + timedelta(days=180), quota=per_country)
+    from backend.shared.india_events import collect as collect_india
+    india, india_errors = collect_india(since=since, until=since + timedelta(days=180), quota=per_country)
+    extra.extend(india)
+    failures.extend(india_errors)
     events = deduplicate(events + extra)
     errors.extend(failures)
     summary = {'providers': dict(Counter(e['source'] for e in events)),
